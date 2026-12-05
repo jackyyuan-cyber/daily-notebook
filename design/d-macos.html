@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily Notebook · macOS 原生布局（三个方案）</title>
+<style>
+/* Three takes on a "macOS native" layout for Daily Notebook, side by side
+   with the current 工作台 Console. One window, three compositions:
+   ① 备忘录式  source list + note list + editor, a toolbar per column
+   ② 邮件式    source list + one unified toolbar, tabs and a path bar
+   ③ 液态玻璃  macOS 26: a floating glass sidebar, toolbar capsules */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --accent: #b7791f;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --wall: radial-gradient(1200px 700px at 15% 10%, #f3c9a6 0%, transparent 60%), radial-gradient(900px 700px at 90% 90%, #9fb8e6 0%, transparent 60%), linear-gradient(135deg, #e8d9cf, #c9d3e6);
+  --side: rgba(236, 236, 240, 0.62);
+  --side-glass: rgba(250, 250, 252, 0.55);
+  --side-text: #1d1d1f;
+  --main: #ffffff;
+  --list: #ffffff;
+  --toolbar: rgba(255, 255, 255, 0.86);
+  --sep: rgba(0, 0, 0, 0.09);
+  --sep-strong: rgba(0, 0, 0, 0.16);
+  --text: #1d1d1f;
+  --text-2: #4d4d52;
+  --text-3: #86868b;
+  --text-4: #b4b4b9;
+  --hover: rgba(0, 0, 0, 0.045);
+  --row-sel: rgba(0, 0, 0, 0.085);
+  --btn-hover: rgba(0, 0, 0, 0.06);
+  --field: rgba(0, 0, 0, 0.055);
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-line: rgba(255, 255, 255, 0.85);
+  --shadow-win: 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 24px 70px rgba(30, 30, 50, 0.28);
+  --code: #f5f5f7;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wall: radial-gradient(1200px 700px at 15% 10%, #5a3d2c 0%, transparent 60%), radial-gradient(900px 700px at 90% 90%, #24365e 0%, transparent 60%), linear-gradient(135deg, #1d1a1a, #121722);
+  --side: rgba(40, 40, 44, 0.6);
+  --side-glass: rgba(48, 48, 52, 0.5);
+  --side-text: #ececee;
+  --main: #1e1e20;
+  --list: #1e1e20;
+  --toolbar: rgba(30, 30, 32, 0.86);
+  --sep: rgba(255, 255, 255, 0.08);
+  --sep-strong: rgba(255, 255, 255, 0.15);
+  --text: #ececee;
+  --text-2: #b3b3b8;
+  --text-3: #7f7f86;
+  --text-4: #55555b;
+  --hover: rgba(255, 255, 255, 0.05);
+  --row-sel: rgba(255, 255, 255, 0.1);
+  --btn-hover: rgba(255, 255, 255, 0.08);
+  --field: rgba(255, 255, 255, 0.07);
+  --glass: rgba(60, 60, 64, 0.55);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --shadow-win: 0 0 0 0.5px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07) inset, 0 24px 70px rgba(0, 0, 0, 0.55);
+  --code: #161618;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 13px/1.45 var(--font);
+  color: var(--text);
+  background: var(--wall);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+svg { display: block; flex: none; }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }
+
+/* ---------- Prototype toolbar (outside the window) ---------- */
+.proto {
+  display: flex; align-items: center; gap: 14px;
+  margin: 18px 0 14px; padding: 6px 8px 6px 14px;
+  border-radius: 12px;
+  background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 0 0 0.5px var(--sep-strong), 0 4px 16px rgba(0,0,0,.08);
+}
+.proto b { font-weight: 600; }
+.proto .sub { color: var(--text-3); font-size: 12px; }
+.seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--field); gap: 2px; }
+.seg button { height: 24px; padding: 0 11px; border-radius: 6px; color: var(--text-2); font-size: 12px; transition: background .12s, color .12s; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--main); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 0 0 0.5px rgba(0,0,0,.06); }
+.seg kbd { font: 10px var(--mono); color: var(--text-3); margin-left: 4px; }
+.dots { display: flex; gap: 6px; }
+.dots button { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.2); }
+.dots button.on { outline: 2px solid var(--c); outline-offset: 2px; }
+
+/* ---------- Window ---------- */
+.win {
+  position: relative;
+  width: 1180px; height: 740px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  box-shadow: var(--shadow-win);
+  isolation: isolate;
+}
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.18); }
+.lights i:nth-child(1) { background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; }
+.lights i:nth-child(3) { background: #28c840; }
+
+.tb-btn {
+  height: 28px; min-width: 28px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 6px; color: var(--text-2);
+  transition: background .12s;
+}
+.tb-btn:hover { background: var(--btn-hover); color: var(--text); }
+.tb-btn.on { color: var(--accent); }
+.search {
+  height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+  border-radius: 7px; background: var(--field); color: var(--text-3); font-size: 13px;
+}
+.search kbd { margin-left: auto; font: 11px var(--font); color: var(--text-4); }
+
+/* ---------- Sidebar (source list) ---------- */
+.side {
+  width: 220px; flex: none;
+  display: flex; flex-direction: column;
+  background: var(--side);
+  backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  border-right: 0.5px solid var(--sep-strong);
+  color: var(--side-text);
+  transition: margin .26s var(--ease), opacity .2s;
+}
+.side-top { height: 52px; flex: none; display: flex; align-items: center; padding: 0 10px 0 20px; gap: 8px; }
+.side-top .grow { flex: 1; }
+.side-scroll { flex: 1; overflow: auto; padding: 4px 10px 10px; }
+.side-h { font-size: 11px; font-weight: 600; color: var(--text-3); padding: 12px 10px 4px; display: flex; align-items: center; }
+.side-h .grow { flex: 1; }
+.side-item {
+  width: 100%; height: 28px; display: flex; align-items: center; gap: 8px;
+  padding: 0 10px; border-radius: 6px; font-size: 13px; text-align: left;
+}
+.side-item svg { color: var(--accent); }
+.side-item.sub { padding-left: 28px; }
+.side-item .n { margin-left: auto; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.side-item:hover { background: var(--hover); }
+.side-item.on { background: var(--row-sel); }
+.side-item .tag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin: 0 3px; }
+.side-foot { flex: none; height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 20px; font-size: 11.5px; color: var(--text-3); }
+.side-foot .ok { width: 6px; height: 6px; border-radius: 50%; background: #34c759; }
+
+/* ---------- List column ---------- */
+.list { width: 290px; flex: none; display: flex; flex-direction: column; background: var(--list); border-right: 0.5px solid var(--sep); min-width: 0; }
+.list-head { height: 52px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 16px; }
+.list-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.list-head .cnt { color: var(--text-3); font-size: 12px; margin-left: 6px; }
+.list-head .grow { flex: 1; }
+.list-scroll { flex: 1; overflow: auto; padding: 0 8px 8px; }
+.list-group { font-size: 11.5px; font-weight: 600; color: var(--text-3); padding: 12px 10px 4px; }
+.row {
+  width: 100%; display: block; text-align: left;
+  padding: 9px 10px 10px; border-radius: 8px; position: relative;
+}
+.row + .row::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: 0.5px; background: var(--sep); }
+.row.on::before, .row.on + .row::before { display: none; }
+.row-t { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-s { font-size: 12px; color: var(--text-2); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.row-s .d { color: var(--text); margin-right: 6px; }
+.row-m { font-size: 11px; color: var(--text-3); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+.row.on { background: var(--accent); color: #fff; }
+.row.on .row-s, .row.on .row-m, .row.on .row-s .d { color: rgba(255,255,255,.88); }
+.win:not(.focus-list) .row.on { background: var(--row-sel); color: inherit; }
+.win:not(.focus-list) .row.on .row-s { color: var(--text-2); }
+.win:not(.focus-list) .row.on .row-m { color: var(--text-3); }
+.win:not(.focus-list) .row.on .row-s .d { color: var(--text); }
+.amt { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.amt.in { color: #2f9e57; }
+.chk { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-4); flex: none; display: grid; place-items: center; }
+.chk.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+.todo-row { display: flex; gap: 10px; align-items: flex-start; }
+.todo-row .chk { margin-top: 1px; }
+
+/* ---------- Detail ---------- */
+.detail { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--main); position: relative; }
+.detail-tb { height: 52px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 12px; }
+.detail-tb .grow { flex: 1; }
+.detail-tb .vsep { width: 0.5px; height: 18px; background: var(--sep-strong); margin: 0 6px; }
+.doc { flex: 1; overflow: auto; padding: 18px 56px 60px; }
+.doc-in { max-width: 640px; margin: 0 auto; }
+.doc .date { text-align: center; color: var(--text-3); font-size: 11.5px; margin-bottom: 18px; }
+.doc h1 { font-size: 26px; font-weight: 700; margin: 0 0 14px; letter-spacing: -0.01em; }
+.doc p { font-size: 15px; line-height: 1.75; margin: 0 0 12px; color: var(--text); }
+.doc .tag { color: var(--accent); }
+.doc ul.task { list-style: none; padding: 0; margin: 0 0 14px; }
+.doc ul.task li { display: flex; gap: 10px; align-items: center; font-size: 15px; line-height: 2; }
+.doc ul.task li.done span { color: var(--text-3); text-decoration: line-through; }
+.doc pre { font: 12.5px/1.6 var(--mono); background: var(--code); padding: 12px 14px; border-radius: 8px; margin: 0 0 14px; overflow: auto; }
+.doc .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 18px; }
+.doc .kpi { padding: 12px 14px; border-radius: 10px; background: var(--code); }
+.doc .kpi i { font-style: normal; font-size: 11.5px; color: var(--text-3); }
+.doc .kpi b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.bars { display: flex; align-items: flex-end; gap: 5px; height: 110px; padding: 8px 0; border-bottom: 0.5px solid var(--sep); margin-bottom: 14px; }
+.bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--accent); opacity: .85; }
+.bars i.low { opacity: .35; }
+
+/* ---------- Tabs and path bar (方案 ②) ---------- */
+.tabs { height: 30px; flex: none; display: flex; background: color-mix(in srgb, var(--main) 92%, #000); border-bottom: 0.5px solid var(--sep); }
+:root[data-theme="dark"] .tabs { background: #18181a; }
+.tab { flex: 1; max-width: 220px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--text-3); border-right: 0.5px solid var(--sep); position: relative; }
+.tab.on { background: var(--main); color: var(--text); }
+.tab .x { position: absolute; left: 8px; opacity: 0; color: var(--text-3); }
+.tab:hover .x { opacity: 1; }
+.tab-add { width: 30px; display: grid; place-items: center; color: var(--text-3); }
+.pathbar { height: 24px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 12px; font-size: 11px; color: var(--text-3); border-top: 0.5px solid var(--sep); background: var(--main); }
+.pathbar .grow { flex: 1; }
+
+/* ---------- ① 备忘录式 ---------- */
+/* Each column draws its own part of the toolbar; the window has no title strip. */
+
+/* ---------- ② 邮件式 ---------- */
+.v2 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--main); }
+.v2 .utb { height: 52px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 12px 0 16px; border-bottom: 0.5px solid var(--sep); background: var(--toolbar); }
+.v2 .utb .ttl { display: flex; flex-direction: column; line-height: 1.2; margin-right: 12px; }
+.v2 .utb .ttl b { font-size: 13px; font-weight: 700; }
+.v2 .utb .ttl i { font-style: normal; font-size: 11px; color: var(--text-3); }
+.v2 .utb .grow { flex: 1; }
+.v2 .utb .search { width: 220px; margin-left: 8px; }
+.v2 .cols { flex: 1; display: flex; min-height: 0; }
+.v2 .list-head { display: none; }
+.v2 .list-scroll { padding-top: 6px; }
+.v2 .detail-tb { display: none; }
+
+/* ---------- ③ 液态玻璃 (macOS 26) ---------- */
+.v3 { background: var(--main); }
+.v3 .side {
+  position: absolute; z-index: 3; top: 8px; bottom: 8px; left: 8px; width: 214px;
+  border-radius: 18px; border: 0;
+  background: var(--side-glass);
+  box-shadow: 0 0 0 0.5px var(--glass-line) inset, 0 0 0 0.5px rgba(0,0,0,.12), 0 8px 28px rgba(0,0,0,.14);
+}
+.v3 .side-top { padding-left: 14px; height: 44px; }
+.v3 .side-item { border-radius: 10px; height: 30px; }
+.v3 .side-item.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.v3 .side-item.on, .v3 .side-item.on svg { color: var(--accent); font-weight: 600; }
+.v3 .stage { flex: 1; display: flex; min-width: 0; padding-left: 230px; transition: padding .26s var(--ease); }
+.v3.side-off .stage { padding-left: 0; }
+.v3 .list { background: transparent; border-right: 0.5px solid var(--sep); width: 300px; }
+.v3 .list-head { height: 60px; padding-top: 6px; }
+.v3 .list-head h2 { font-size: 20px; }
+.v3 .row { border-radius: 12px; }
+.v3 .detail { background: transparent; }
+.v3 .detail-tb { position: absolute; top: 10px; left: 12px; right: 12px; height: 40px; padding: 0; z-index: 2; pointer-events: none; }
+.v3 .detail-tb > * { pointer-events: auto; }
+.v3 .detail-tb .vsep { display: none; }
+.caps {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 4px; border-radius: 18px; gap: 0;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: 0 0 0 0.5px var(--glass-line) inset, 0 0 0 0.5px rgba(0,0,0,.1), 0 4px 14px rgba(0,0,0,.1);
+}
+.caps + .caps { margin-left: 8px; }
+.caps .tb-btn { height: 28px; min-width: 32px; border-radius: 14px; }
+.v3 .doc { padding-top: 64px; }
+.v3 .side-toggle-float { position: absolute; z-index: 4; top: 14px; left: 86px; transition: left .26s var(--ease); }
+.v3.side-off .side-toggle-float { left: 86px; }
+.v3 .float-lights { position: absolute; z-index: 4; top: 22px; left: 22px; }
+.v3 .side .lights { visibility: hidden; }
+
+/* Hiding the sidebar */
+.win.side-off .side { margin-left: -220px; opacity: 0; }
+.v3.side-off .side { margin-left: 0; transform: translateX(-240px); opacity: 0; }
+.v3 .side { transition: transform .26s var(--ease), opacity .2s; }
+
+/* ---------- Notes beneath the window ---------- */
+.about { width: 1180px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; margin: 22px 0 40px; padding: 18px 22px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 0 0 0.5px var(--sep-strong); }
+.about h3 { margin: 0 0 6px; font-size: 15px; }
+.about p { margin: 0 0 8px; color: var(--text-2); }
+.about ul { margin: 0; padding-left: 18px; color: var(--text-2); }
+.about li { margin: 3px 0; }
+.about li b { color: var(--text); font-weight: 600; }
+.about .k { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <b>macOS 原生布局</b><span class="sub">三个方案，和现在的「工作台」并存，可在设置里切换</span>
+  <div class="seg" id="variants">
+    <button data-v="1">① 备忘录式<kbd>1</kbd></button>
+    <button data-v="2">② 邮件式<kbd>2</kbd></button>
+    <button data-v="3">③ 液态玻璃<kbd>3</kbd></button>
+  </div>
+  <div class="seg" id="themes">
+    <button data-t="light">浅色</button>
+    <button data-t="dark">深色</button>
+  </div>
+  <div class="dots" id="accents"></div>
+</div>
+
+<div class="win" id="win"></div>
+
+<div class="about" id="about"></div>
+
+<script>
+const I = {
+  sidebar: '<path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 3v18"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  wallet: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3m0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M21 12h-5a2 2 0 0 0 0 4h5z"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
+  trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  compose: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  aa: '<path d="M4 18 8.5 6h1L14 18M5.5 14h6.5"/><path d="M15.5 18v-5.5a2.5 2.5 0 0 1 5 0V18M15.5 15h5"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3a2 2 0 0 0-3 0l-9 9"/>',
+  share: '<path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  split: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>',
+  focus: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  chevd: '<path d="m6 9 6 6 6-6"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  tick: '<path d="m5 12 5 5 9-10"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  hash: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+};
+const ic = (n, s = 16, w = 1.6) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+const ACCENTS = [
+  ['#b7791f', '#e5a03a'], ['#1f6fd6', '#5a9cf8'], ['#7d4fc4', '#b18cf0'], ['#c93b78', '#ef7aac'],
+  ['#2f8a52', '#62c088'], ['#5c636d', '#a4a9b1'],
+];
+
+const DATA = {
+  journal: {
+    title: '日记', count: '本月 18 篇',
+    groups: [
+      ['本周', [
+        { id: 'j1', t: '12月1日 周二', s: '<span class="d">今天</span>早上跑了 5 公里，回来把同步设置的测试按钮做完了。', m: '426 字' },
+        { id: 'j2', t: '11月30日 周一', s: '<span class="d">昨天</span>读完《设计心理学》第三章，记了几个要点。', m: '1 张图片 · 812 字' },
+        { id: 'j3', t: '11月29日 周日', s: '和小林去了趟植物园，银杏全黄了。', m: '3 张图片' },
+      ]],
+      ['十一月', [
+        { id: 'j4', t: '11月27日 周五', s: '项目周会：MCP 接入延后一周，先把加密同步收尾。', m: '305 字' },
+        { id: 'j5', t: '11月24日 周二', s: '降温了，第一次开暖气。晚上煮了排骨汤。', m: '188 字' },
+        { id: 'j6', t: '11月20日 周五', s: '体检报告出来了，一切正常，就是要多运动。', m: '96 字' },
+      ]],
+    ],
+    doc: (r) => `<div class="date">2026年${r.t.replace(' ', ' · ')} · 晴 12°</div>
+      <h1>${r.t.split(' ')[0]}</h1>
+      <p>早上跑了 5 公里，配速比上周快了二十秒。回来洗完澡把同步设置里的「测试连接」按钮做完了，顺手修了一个加密开关在断网时卡住的问题。 <span class="tag">#开发</span></p>
+      <p>下午读《设计心理学》第三章，「知识在头脑中，也在世界中」那一节很有意思：好的界面会把需要记住的东西放到世界里。</p>
+      <ul class="task">
+        <li class="done"><span class="chk done">${ic('tick', 10, 3)}</span><span>给妈妈打电话</span></li>
+        <li><span class="chk"></span><span>整理读书笔记</span></li>
+        <li><span class="chk"></span><span>明天去银行办卡</span></li>
+      </ul>`,
+  },
+  notes: {
+    title: '全部笔记', count: '42 篇',
+    groups: [
+      ['置顶', [
+        { id: 'n1', t: 'Daily Notebook 路线图', s: '<span class="d">12/1</span>v0.2：macOS 原生布局、主题色、iPad 版准备', m: '#产品' },
+      ]],
+      ['最近 7 天', [
+        { id: 'n2', t: 'WKWebView 拖放踩坑', s: '<span class="d">昨天</span>dragover 里不 preventDefault 就收不到 drop', m: '技术 / 桌面端' },
+        { id: 'n3', t: '《设计心理学》读书笔记', s: '<span class="d">11/29</span>示能、意符、约束、映射、反馈', m: '#读书' },
+        { id: 'n4', t: '年终旅行备选', s: '<span class="d">11/28</span>大理 7 天 / 清迈 6 天，预算 8000', m: '生活 / 旅行' },
+        { id: 'n5', t: '周会纪要 11/27', s: '<span class="d">11/27</span>MCP 延后一周，加密同步优先', m: '工作' },
+      ]],
+      ['更早', [
+        { id: 'n6', t: 'SQLite 全文检索与中文分词', s: '<span class="d">11/18</span>FTS5 + 拼音首字母，trigram 也够用', m: '技术' },
+        { id: 'n7', t: '冬季食谱', s: '<span class="d">11/12</span>排骨莲藕汤、萝卜牛腩、腊味煲仔饭', m: '生活' },
+      ]],
+    ],
+    doc: (r) => `<div class="date">2026年12月1日 09:42 · 编辑于今天</div>
+      <h1>${r.t}</h1>
+      <p>下个版本的重点是让应用在 Mac 上更像一个原生应用，同时保留键盘优先的工作台布局给重度用户。 <span class="tag">#产品</span> <span class="tag">#规划</span></p>
+      <ul class="task">
+        <li class="done"><span class="chk done">${ic('tick', 10, 3)}</span><span>主题色：9 种预设 + 自定义</span></li>
+        <li><span class="chk"></span><span>布局：工作台 / macOS 原生，可在设置里切换</span></li>
+        <li><span class="chk"></span><span>侧栏用系统材质（NSVisualEffectView）</span></li>
+      </ul>
+      <pre>Vibrancy: mygo.VibrancySidebar,
+Transparent: true,</pre>
+      <p>iPad 版沿用 macOS 布局的三栏结构，窄屏时折叠成逐层导航。</p>`,
+  },
+  todos: {
+    title: '今天', count: '5 项',
+    groups: [
+      ['今天', [
+        { id: 't1', todo: true, t: '整理读书笔记', s: '来自日记 · 11月30日', m: '中' },
+        { id: 't2', todo: true, t: '修复加密开关断网卡住', s: '截止今天 18:00', m: '高' },
+        { id: 't3', todo: true, t: '给房东转本月房租', s: '¥3,200', m: '高' },
+      ]],
+      ['已完成', [
+        { id: 't4', todo: true, done: true, t: '给妈妈打电话', s: '09:12 完成', m: '' },
+        { id: 't5', todo: true, done: true, t: '跑步 5 公里', s: '07:40 完成', m: '' },
+      ]],
+    ],
+    doc: (r) => `<div class="date">待办 · 今天</div>
+      <h1>${r.t}</h1>
+      <p style="color:var(--text-2)">截止：今天 18:00　·　优先级：高　·　来自日记 11月30日</p>
+      <p>断网时打开加密开关会一直转圈。应该先检查连通性，失败时给出提示并恢复开关状态。</p>`,
+  },
+  ledger: {
+    title: '十二月', count: '支出 ¥1,286',
+    groups: [
+      ['今天', [
+        { id: 'l1', t: '早餐', s: '餐饮 · 包子豆浆', m: '07:55', amt: '-¥12.00' },
+        { id: 'l2', t: '地铁', s: '交通', m: '08:20', amt: '-¥5.00' },
+        { id: 'l3', t: '午饭', s: '餐饮 · 牛肉面', m: '12:10', amt: '-¥28.00' },
+      ]],
+      ['11月30日', [
+        { id: 'l4', t: '工资', s: '工资 · 十一月', m: '10:00', amt: '+¥18,500.00', inc: true },
+        { id: 'l5', t: '超市', s: '购物 · 一周食材', m: '19:32', amt: '-¥236.40' },
+        { id: 'l6', t: '电影', s: '娱乐 · 两张票', m: '20:15', amt: '-¥96.00' },
+      ]],
+    ],
+    doc: () => `<div class="date">2026年12月</div>
+      <h1>本月概览</h1>
+      <div class="kpis"><div class="kpi"><i>收入</i><b>¥18,500</b></div><div class="kpi"><i>支出</i><b>¥1,286</b></div><div class="kpi"><i>结余</i><b>¥17,214</b></div></div>
+      <div class="bars">${[30, 52, 18, 76, 40, 22, 64, 35, 90, 28, 44, 58].map((h, i) => `<i class="${i > 9 ? '' : 'low'}" style="height:${h}%"></i>`).join('')}</div>
+      <p style="color:var(--text-2)">餐饮占 41%，比上月同期少 ¥120。</p>`,
+  },
+};
+
+const S = {
+  v: +(localStorage.getItem('dnm-v') || 1),
+  theme: localStorage.getItem('dnm-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+  accent: +(localStorage.getItem('dnm-accent') || 0),
+  section: 'notes',
+  row: 'n1',
+  sideOff: false,
+  focusList: true,
+};
+
+const SIDE = [
+  ['journal', '日记', 'cal', '18'],
+  ['notes', '笔记', 'book', '42'],
+  ['todos', '待办', 'check', '3'],
+  ['ledger', '记账', 'wallet', ''],
+];
+
+function sidebar() {
+  const item = ([id, label, icon, n]) => `<button class="side-item${S.section === id ? ' on' : ''}" data-sec="${id}">${ic(icon)}${label}<span class="n">${n}</span></button>`;
+  return `<aside class="side">
+    <div class="side-top"><div class="lights"><i></i><i></i><i></i></div><div class="grow"></div>
+      ${S.v === 3 ? '' : `<button class="tb-btn" data-act="side" title="隐藏边栏 ⌘\\">${ic('sidebar')}</button>`}</div>
+    <div class="side-scroll">
+      ${S.v === 1 ? `<div class="search" style="margin:0 0 6px">${ic('search', 14)}<span>搜索</span><kbd>⌘K</kbd></div>` : ''}
+      ${SIDE.map(item).join('')}
+      <div class="side-h">文件夹<span class="grow"></span>${ic('plus', 13)}</div>
+      <button class="side-item" data-sec="notes">${ic('folder')}工作<span class="n">9</span></button>
+      <button class="side-item" data-sec="notes">${ic('chevd', 12)}${ic('folder')}技术<span class="n">14</span></button>
+      <button class="side-item sub" data-sec="notes">${ic('folder')}桌面端<span class="n">6</span></button>
+      <button class="side-item" data-sec="notes">${ic('folder')}生活<span class="n">11</span></button>
+      <div class="side-h">标签</div>
+      <button class="side-item" data-sec="notes"><span class="tag-dot" style="--c:#e5484d"></span>产品<span class="n">5</span></button>
+      <button class="side-item" data-sec="notes"><span class="tag-dot" style="--c:#3e63dd"></span>读书<span class="n">8</span></button>
+      <button class="side-item" data-sec="notes"><span class="tag-dot" style="--c:#46a758"></span>想法<span class="n">12</span></button>
+      <div class="side-h"></div>
+      <button class="side-item">${ic('trash')}回收站<span class="n">3</span></button>
+    </div>
+    <div class="side-foot"><span class="ok"></span>已同步 · 腾讯云 COS · 2 分钟前</div>
+  </aside>`;
+}
+
+function rowHTML(r) {
+  const on = S.row === r.id ? ' on' : '';
+  if (r.todo) return `<button class="row${on}" data-row="${r.id}"><div class="todo-row"><span class="chk${r.done ? ' done' : ''}">${r.done ? ic('tick', 10, 3) : ''}</span><div style="min-width:0;flex:1"><div class="row-t" style="${r.done ? 'opacity:.55;text-decoration:line-through' : ''}">${r.t}</div><div class="row-m">${r.s}${r.m ? ` · 优先级${r.m}` : ''}</div></div></div></button>`;
+  if (r.amt) return `<button class="row${on}" data-row="${r.id}"><div class="row-m" style="margin:0;font-size:13px;color:inherit"><span class="row-t">${r.t}</span><span class="amt${r.inc ? ' in' : ''}">${r.amt}</span></div><div class="row-m">${r.s} · ${r.m}</div></button>`;
+  return `<button class="row${on}" data-row="${r.id}"><div class="row-t">${r.t}</div><div class="row-s">${r.s}</div><div class="row-m">${ic(S.section === 'journal' ? 'image' : 'folder', 11)}${r.m}</div></button>`;
+}
+
+function list() {
+  const d = DATA[S.section];
+  const head = S.v === 3
+    ? `<div class="list-head"><h2>${d.title}</h2><span class="cnt">${d.count}</span></div>`
+    : `<div class="list-head">${S.sideOff && S.v === 1 ? `<div class="lights" style="margin:0 12px 0 4px"><i></i><i></i><i></i></div><button class="tb-btn" data-act="side">${ic('sidebar')}</button>` : ''}<h2>${d.title}</h2><span class="cnt">${d.count}</span><span class="grow"></span><button class="tb-btn" title="新建 ⌘N">${ic('compose')}</button></div>`;
+  return `<section class="list">${head}<div class="list-scroll">${d.groups.map(([g, rows]) => `<div class="list-group">${g}</div>${rows.map(rowHTML).join('')}`).join('')}</div></section>`;
+}
+
+function currentRow() {
+  for (const [, rows] of DATA[S.section].groups) for (const r of rows) if (r.id === S.row) return r;
+  return DATA[S.section].groups[0][1][0];
+}
+
+function detailTools() {
+  if (S.section === 'ledger') return `<button class="tb-btn">${ic('plus')}</button><button class="tb-btn">${ic('share')}</button>`;
+  return `<button class="tb-btn" title="格式">${ic('aa')}</button><button class="tb-btn" title="清单">${ic('list')}</button><button class="tb-btn" title="表格">${ic('table')}</button><button class="tb-btn" title="图片">${ic('image')}</button>`;
+}
+
+function detail() {
+  const r = currentRow();
+  let tb;
+  if (S.v === 3) {
+    tb = `<div class="detail-tb"><span class="grow"></span><span class="caps">${detailTools()}</span><span class="caps"><button class="tb-btn" title="分屏">${ic('split')}</button><button class="tb-btn" title="专注 ⌘.">${ic('focus')}</button><button class="tb-btn">${ic('share')}</button></span><span class="caps"><button class="tb-btn" title="搜索 ⌘K">${ic('search')}</button></span></div>`;
+  } else {
+    tb = `<div class="detail-tb">${detailTools()}<span class="vsep"></span><button class="tb-btn" title="分屏">${ic('split')}</button><button class="tb-btn" title="专注 ⌘.">${ic('focus')}</button><span class="grow"></span><button class="tb-btn">${ic('share')}</button><div class="search" style="width:180px;margin-left:6px">${ic('search', 14)}<span>搜索</span><kbd>⌘K</kbd></div></div>`;
+  }
+  return `<main class="detail">${tb}<div class="doc"><div class="doc-in">${DATA[S.section].doc(r)}</div></div></main>`;
+}
+
+function v1() { return sidebar() + list() + detail(); }
+
+function v2() {
+  const d = DATA[S.section];
+  const r = currentRow();
+  const crumb = { journal: '日记', notes: '笔记 › 产品', todos: '待办 › 今天', ledger: '记账 › 2026年12月' }[S.section];
+  return sidebar() + `<div class="content">
+    <div class="utb">
+      ${S.sideOff ? `<div class="lights" style="margin-right:14px"><i></i><i></i><i></i></div><button class="tb-btn" data-act="side">${ic('sidebar')}</button>` : ''}
+      <div class="ttl"><b>${d.title}</b><i>${d.count}</i></div>
+      <button class="tb-btn" title="新建 ⌘N">${ic('compose')}</button>
+      <span class="grow"></span>
+      ${detailTools()}<span style="width:10px"></span>
+      <button class="tb-btn" title="分屏">${ic('split')}</button><button class="tb-btn" title="专注 ⌘.">${ic('focus')}</button><button class="tb-btn">${ic('share')}</button>
+      <div class="search">${ic('search', 14)}<span>搜索全部内容</span><kbd>⌘K</kbd></div>
+    </div>
+    <div class="cols">${list()}<div style="flex:1;display:flex;flex-direction:column;min-width:0">
+      <div class="tabs"><div class="tab on"><span class="x">${ic('x', 11)}</span>${r.t}</div><div class="tab"><span class="x">${ic('x', 11)}</span>WKWebView 拖放踩坑</div><div class="tab"><span class="x">${ic('x', 11)}</span>11月30日</div><button class="tab-add">${ic('plus', 14)}</button></div>
+      ${detail()}
+      <div class="pathbar">${ic('folder', 11)}${crumb}<span class="grow"></span>426 字 · 已保存</div>
+    </div></div>
+  </div>`;
+}
+
+function v3() {
+  return `<div class="lights float-lights"><i></i><i></i><i></i></div>
+    <button class="tb-btn side-toggle-float caps" style="height:36px;min-width:36px;border-radius:18px" data-act="side" title="边栏 ⌘\\">${ic('sidebar')}</button>
+    ${sidebar()}<div class="stage">${list()}${detail()}</div>`;
+}
+
+const ABOUT = {
+  1: {
+    name: '① 备忘录式',
+    lede: '照着「备忘录」「提醒事项」做：系统材质的边栏，三栏各自管自己的顶部，没有单独的标题栏和状态栏。',
+    pts: [
+      '<b>边栏</b>合并了现在的图标栏和文件夹列表：模块、文件夹、标签、回收站一列排下来，图标用主题色',
+      '<b>交通灯</b>放在边栏顶部，边栏用 NSVisualEffectView 半透明材质，能透出桌面颜色',
+      '<b>列表栏</b>顶部是标题和新建按钮；<b>编辑区</b>顶部是格式、分屏、专注和搜索',
+      '<b>选中行</b>在列表获得焦点时填满主题色，焦点移走变灰，和 Finder 一致',
+      '没有标签栏：多文档用分屏或 macOS 原生窗口标签（⌘T）',
+    ],
+    cost: '改动最小：TitleBar、Rail、StatusBar 换一套组件，列表和编辑器原样复用。',
+  },
+  2: {
+    name: '② 邮件式',
+    lede: '照着「邮件」「Finder」做：一条贯穿内容区的统一工具栏，保留标签页和底部信息栏。',
+    pts: [
+      '<b>统一工具栏</b>：左边是当前位置和数量，右边是全部操作和一个常驻搜索框',
+      '<b>保留标签页</b>（Safari 风格的紧凑标签），⌘1–9 照旧可用',
+      '<b>路径栏</b>代替状态栏：所在文件夹、字数、保存状态',
+      '边栏同 ①；隐藏边栏后，交通灯和边栏按钮移进工具栏',
+      '适合从工作台切过来、仍想要标签和信息密度的人',
+    ],
+    cost: '中等：工具栏要按模块给出不同按钮，标签栏挪位置。',
+  },
+  3: {
+    name: '③ 液态玻璃',
+    lede: '照着 macOS 26（Tahoe）的新样式做：边栏是一块浮起的圆角玻璃，工具栏按钮成组放在胶囊里，内容铺满整个窗口。',
+    pts: [
+      '<b>浮动边栏</b>：离窗口四边留 8px，大圆角，内容从下面延伸过去',
+      '<b>胶囊按钮组</b>：格式一组、视图一组、搜索单独一组，悬浮在正文上方',
+      '<b>大标题</b>列表头（20px 粗体），选中项用主题色淡底 + 主题色文字',
+      '在 macOS 26 上可用系统 Liquid Glass（mygo 的 VibrancyGlass），更早的系统退回普通模糊',
+      '最新潮，但和老系统的应用放在一起会显得不太一样',
+    ],
+    cost: '最大：玻璃材质要原生配合，正文顶部要给浮动按钮让位。',
+  },
+};
+
+function about() {
+  const a = ABOUT[S.v];
+  return `<div><div class="k">当前方案</div><h3>${a.name}</h3><p>${a.lede}</p><p style="color:var(--text-3);font-size:12px">${a.cost}</p></div>
+    <div><div class="k">要点</div><ul>${a.pts.map((p) => `<li>${p}</li>`).join('')}</ul></div>`;
+}
+
+function render() {
+  const root = document.documentElement;
+  root.dataset.theme = S.theme;
+  root.style.setProperty('--accent', ACCENTS[S.accent][S.theme === 'dark' ? 1 : 0]);
+  const win = document.getElementById('win');
+  win.className = `win v${S.v}${S.sideOff ? ' side-off' : ''}${S.focusList ? ' focus-list' : ''}`;
+  win.innerHTML = S.v === 1 ? v1() : S.v === 2 ? v2() : v3();
+  document.getElementById('about').innerHTML = about();
+  document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', +b.dataset.v === S.v));
+  document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.t === S.theme));
+  document.getElementById('accents').innerHTML = ACCENTS.map((c, i) => `<button data-a="${i}" class="${i === S.accent ? 'on' : ''}" style="--c:${c[S.theme === 'dark' ? 1 : 0]}" title="主题色"></button>`).join('');
+  localStorage.setItem('dnm-v', S.v);
+  localStorage.setItem('dnm-theme', S.theme);
+  localStorage.setItem('dnm-accent', S.accent);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, .doc, .side');
+  if (!t) return;
+  if (t.dataset.v) S.v = +t.dataset.v;
+  else if (t.dataset.t) S.theme = t.dataset.t;
+  else if (t.dataset.a) S.accent = +t.dataset.a;
+  else if (t.dataset.act === 'side') S.sideOff = !S.sideOff;
+  else if (t.dataset.sec) { S.section = t.dataset.sec; S.row = DATA[S.section].groups[0][1][0].id; S.focusList = true; }
+  else if (t.dataset.row) { S.row = t.dataset.row; S.focusList = true; }
+  else if (t.closest('.doc')) { S.focusList = false; }
+  else return;
+  render();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (['1', '2', '3'].includes(e.key) && !e.metaKey) { S.v = +e.key; render(); }
+  if (e.key === '\\' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); S.sideOff = !S.sideOff; render(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const rows = DATA[S.section].groups.flatMap(([, r]) => r);
+    const i = rows.findIndex((r) => r.id === S.row);
+    const n = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    if (n) { S.row = n.id; S.focusList = true; e.preventDefault(); render(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html>

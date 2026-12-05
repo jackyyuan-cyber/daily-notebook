@@ -1,0 +1,12 @@
+node_modules/
+/dist/
+/build/
+/.mygo/
+mygo_windows_*.syso
+.env
+.env.*
+!.env.example
+# go build output
+/daily-notebook
+/dn-share-server
+.DS_Store

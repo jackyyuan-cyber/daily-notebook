@@ -1,0 +1,1026 @@
+/* ---------- Dialogs ---------- */
+
+.modal {
+  animation: dialog-in var(--dur) var(--ease);
+  width: min(540px, calc(100vw - 48px));
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--bg-main);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.modal-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  /* Less on the right: the close button's own 28px box adds the rest. */
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+/* Footer buttons: secondary on the left of the primary, primary last. */
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+/* An action that stands apart (断开, 更换链接) goes first and pushes the rest right. */
+.modal-actions > .aside {
+  margin-right: auto;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A note under the field before it, not a row of its own. */
+.form-stack > .hint {
+  margin-top: -4px;
+}
+
+.form-stack > .hint:first-child {
+  margin-top: 0;
+}
+
+.form-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.label .opt {
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+select.field {
+  appearance: auto;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-3);
+}
+
+.hint b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.hint code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.hint.error {
+  color: var(--red);
+}
+
+/* A pane that is only a sentence (browser preview) starts at the top. */
+.modal-body > .hint:first-child {
+  margin-top: 0;
+}
+
+.form-error {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+  color: var(--red);
+  font-size: var(--fs);
+  user-select: text;
+}
+
+.form-error-note {
+  margin-top: 6px;
+  color: var(--text-2);
+}
+
+/* Key / value facts: storage, versions, verification counts. */
+.sync-card {
+  border-top: 1px solid var(--border);
+}
+
+* + .sync-card {
+  margin-top: 12px;
+}
+
+.sync-card-row {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: var(--fs);
+  border-bottom: 1px solid var(--border);
+}
+
+.sync-card-row .k {
+  width: 64px;
+  flex: none;
+  color: var(--text-3);
+}
+
+.sync-card-row .v.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sync-card-row .v {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Security ---------- */
+
+.security-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* 返回 atop a sub-page: its text lines up with the body's left edge. */
+.back-link {
+  margin: -4px 0 12px -8px;
+}
+
+.steps {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  flex: 1;
+  padding-top: 8px;
+  border-top: 2px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  counter-increment: step;
+  transition:
+    border-color var(--dur),
+    color var(--dur);
+}
+
+.steps li::before {
+  content: counter(step) ". ";
+}
+
+.steps li.on {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.steps li.done {
+  border-color: var(--text-3);
+  color: var(--text-2);
+}
+
+.check-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--fs);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+/* The box's center on the first line of a 13/1.5 label. */
+.check-line input {
+  flex: none;
+  margin: 3px 0 0;
+}
+
+.wizard-state {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 0;
+  color: var(--text-3);
+}
+
+.wizard-state > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wizard-state b {
+  font-weight: 500;
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.wizard-state span {
+  font-size: var(--fs-sm);
+}
+
+.wizard-state .video-progress {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: var(--fs);
+  line-height: 1.5;
+}
+
+/* Leading the body (a form opened with a warning): space below instead. */
+.modal-body > .notice:first-child {
+  margin: 0 0 16px;
+}
+
+/* A 14px icon centered on the first 13/1.5 line. */
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.notice.ok {
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+  color: var(--green);
+}
+
+.notice.warn {
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+  color: var(--amber);
+}
+
+.notice span {
+  color: var(--text);
+}
+
+.link-btn {
+  margin-left: 4px;
+  color: var(--accent);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.link-btn:focus-visible {
+  outline-offset: 1px;
+}
+
+.link-btn:disabled {
+  opacity: 0.5;
+  text-decoration: none;
+}
+
+.danger-fill {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+}
+
+.check-summary {
+  margin-bottom: 12px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.check-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check-summary .ok {
+  color: var(--green);
+}
+
+.check-summary .warn {
+  color: var(--amber);
+}
+
+.check-summary .fail {
+  color: var(--red);
+}
+
+.check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.check-list li {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  animation: row-in var(--dur) var(--ease) both;
+}
+
+.check-list li:nth-child(2) {
+  animation-delay: 30ms;
+}
+.check-list li:nth-child(3) {
+  animation-delay: 60ms;
+}
+.check-list li:nth-child(4) {
+  animation-delay: 90ms;
+}
+.check-list li:nth-child(5) {
+  animation-delay: 120ms;
+}
+.check-list li:nth-child(6) {
+  animation-delay: 150ms;
+}
+.check-list li:nth-child(n + 7) {
+  animation-delay: 180ms;
+}
+
+.check-list li > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.check-list li.ok > svg {
+  color: var(--green);
+}
+
+.check-list li.warn > svg {
+  color: var(--amber);
+}
+
+.check-list li.fail > svg {
+  color: var(--red);
+}
+
+.check-list li.info > svg {
+  color: var(--text-3);
+}
+
+.check-list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.check-list b {
+  font-size: var(--fs);
+  font-weight: 500;
+}
+
+.check-list span {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.check-list .btn {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+/* ---------- Quick capture panel (⌥Space, its own window) ---------- */
+
+body:has(.quick) {
+  background: var(--surface);
+}
+
+.quick {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  --app-region: drag;
+}
+
+.quick-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.quick-date {
+  color: var(--accent);
+}
+
+.quick-input {
+  --app-region: no-drag;
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lg);
+  line-height: 1.6;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.quick-input::placeholder {
+  color: var(--text-4);
+}
+
+/* ---------- Settings (⌘,) ---------- */
+
+.modal.settings {
+  width: min(760px, calc(100vw - 48px));
+  height: min(560px, 80vh);
+  flex-direction: row;
+}
+
+.settings-nav {
+  flex: none;
+  width: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+}
+
+.settings-nav-title {
+  height: 24px;
+  padding: 0 8px;
+  margin-bottom: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--row-h);
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs);
+  text-align: left;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.settings-nav-item svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.settings-nav-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.settings-nav-item.on {
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.settings-nav-item.on svg {
+  color: var(--accent);
+}
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.settings-group {
+  margin: 24px 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.settings-group:first-child {
+  margin-top: 0;
+}
+
+/* label (and an optional short note) on the left, the control on the right. */
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The first row of a pane or dialog sits on the body's top padding. */
+.modal-body > .settings-row:first-child {
+  padding-top: 0;
+  min-height: 40px;
+}
+
+.settings-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-row-label {
+  font-size: var(--fs);
+  color: var(--text);
+}
+
+.settings-row-hint {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.settings-row-control {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-row-control select.field {
+  width: 160px;
+}
+
+/* A select in a row matches the .btn and .seg beside it and in the rows around it. */
+.settings-row-control .field {
+  height: 28px;
+}
+
+.settings-warn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--amber);
+}
+
+.settings-warn svg {
+  flex: none;
+  margin-top: 4px;
+}
+
+/* Segmented control: one choice of a few. 28 tall overall, like a .btn. */
+.seg {
+  display: inline-flex;
+  padding: 1px;
+  gap: 2px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.seg button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.seg button.on {
+  background: var(--bg-main);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.seg button:disabled {
+  opacity: 0.5;
+}
+
+:root[data-theme="dark"] .seg button.on {
+  background: var(--border-strong);
+  box-shadow: none;
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  --sw: var(--sw-l);
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sw);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .swatch {
+  --sw: var(--sw-d);
+  color: #17140e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.swatch.on {
+  outline: 2px solid var(--sw);
+  outline-offset: 2px;
+}
+
+.swatch:focus-visible,
+.swatch:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The custom swatch shows the hue wheel until a color is picked. */
+.swatch.custom:not(.on) {
+  background: conic-gradient(#e5484d, #f5a524, #e8d44d, #46a758, #12a5b0, #3e63dd, #8e4ec6, #d6409f, #e5484d);
+}
+
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+.shortcut-label {
+  flex: 1;
+  color: var(--text);
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Settings → 版本与更新 */
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.mono-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.update-card {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.update-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs);
+}
+
+.update-card-head b {
+  font-weight: 600;
+}
+
+.update-card-head span {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.update-notes {
+  margin-top: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: var(--fs);
+  line-height: 1.6;
+  color: var(--text-2);
+  user-select: text;
+}
+
+.update-notes p {
+  margin: 6px 0 2px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.update-notes ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.update-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.update-progress .video-progress {
+  width: 100%;
+}
+
+.update-progress-text {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.update-card .notice {
+  margin-top: 12px;
+}
+
+/* Category icons: the group's color on a tile tinted with it. */
+.cat-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius);
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+
+.cat-ico.sm {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius);
+}
+
+.cat-ico.xs {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-sm);
+}
+
+.cat-ico.bare {
+  width: auto;
+  height: auto;
+  background: none;
+}
+
+/* Settings → AI 接入: commands to paste into MCP clients. */
+/* The "连接方式" heading with the client picker on its right. */
+.mcp-clients {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.mcp-clients .settings-group {
+  margin: 0;
+}
+
+.mcp-snippet {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.mcp-snippet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 0 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.mcp-snippet pre {
+  margin: 0;
+  padding: 4px 12px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-wrap;
+  /* Lines break at spaces and after slashes (<wbr>), mid-word only when a part is too long. */
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.mcp-fields {
+  padding: 4px 4px 8px 12px;
+}
+
+.mcp-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.mcp-field-name {
+  flex: none;
+  width: 56px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.mcp-field code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.mcp-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: 1px;
+}
+
+/* ---------- Share ---------- */
+
+.share-link {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.share-link .field {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+}
+
+.share-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.share-status .link-btn {
+  margin-left: auto;
+}
+
+.share-busy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mono-v {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.share-list {
+  margin-top: 24px;
+}
+
+.share-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs);
+}
+
+.share-item .share-on {
+  color: var(--accent);
+  flex: none;
+}
+
+.share-item .share-off {
+  color: var(--text-4);
+  flex: none;
+}
+
+.share-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.share-title:hover {
+  color: var(--accent);
+}
+
+.share-meta {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-preview",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "dev:web"],
+      "port": 5173
+    },
+    {
+      "name": "web-preview-alt",
+      "runtimeExecutable": "bunx",
+      "runtimeArgs": ["vite", "--port", "5174", "--strictPort", "--bypass-lock"],
+      "port": 5174
+    }
+  ]
+}

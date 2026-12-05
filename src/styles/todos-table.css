@@ -1,0 +1,214 @@
+/* ---------- Todos: filters · table · drawer ---------- */
+
+.todo-filters {
+  width: 208px;
+}
+
+.qa-parsed {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  animation: fade var(--dur) var(--ease);
+}
+
+.qa-parsed span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Check · title · due · priority · created. The check column is as wide as
+   the quick-add's plus, so titles start where new todos are typed. */
+.td-head,
+.td-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 88px 64px 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.td-head {
+  flex: none;
+  height: 28px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.todo-table {
+  padding: 0 0 16px;
+}
+
+.td-row {
+  position: relative;
+  height: 32px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  transition: background var(--dur-fast);
+}
+
+.td-row:hover {
+  background: var(--hover);
+}
+
+.td-row.active {
+  background: var(--selected);
+}
+
+.td-row.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+}
+
+.td-row .check {
+  margin-top: 0;
+}
+
+.td-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs);
+}
+
+.td-title .t {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: line-through;
+  text-decoration-color: transparent;
+  transition:
+    color var(--dur),
+    text-decoration-color var(--dur);
+}
+
+.td-row.done .td-title .t {
+  color: var(--text-3);
+  text-decoration-color: var(--text-3);
+}
+
+.td-note {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+/* Due and priority are buttons that read as plain cell text until hovered;
+   the negative margin keeps their text on the column edge. */
+.td-due,
+.td-pr {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.td-due:hover,
+.td-pr:hover {
+  background: var(--active);
+}
+
+.td-due:focus-visible,
+.td-pr:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+}
+
+.td-due.overdue {
+  color: var(--red);
+}
+
+.td-row.done .td-due,
+.td-row.done .td-pr {
+  color: var(--text-3);
+}
+
+.td-none {
+  color: var(--text-4);
+}
+
+.td-created {
+  text-align: right;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.td-head .td-created {
+  color: inherit;
+}
+
+.todo-drawer {
+  flex: none;
+  width: 340px;
+  background: var(--bg-list);
+  border-left: 1px solid var(--border);
+  animation: drawer-in var(--dur) var(--ease);
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+
+.todo-drawer > .col-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.todo-form {
+  padding: 16px 16px 24px;
+}
+
+.todo-form .todo-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Centres the 18px circle on the title's first 23px line. */
+.todo-form .todo-head .check {
+  margin-top: 3px;
+}
+
+.todo-form .doc-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  transition: color var(--dur);
+}
+
+.todo-form .todo-head.done .doc-title {
+  color: var(--text-3);
+  text-decoration: line-through;
+}

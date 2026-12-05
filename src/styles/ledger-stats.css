@@ -1,0 +1,1095 @@
+/* ---------- Ledger stats: summary strip, daily bars, data tables ---------- */
+
+.btn.sm kbd {
+  margin-left: 2px;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* The ledger's detail pages fold by their own width, not the window's: the
+   list beside them can be any width. */
+.scroll.lg {
+  padding-bottom: 24px;
+  container-type: inline-size;
+}
+
+.lg-sum {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.lg-sum > div {
+  padding: 12px 16px;
+  min-width: 0;
+}
+
+.lg-sum > div + div {
+  border-left: 1px solid var(--border);
+}
+
+/* Quiet figures: grey labels, plain numbers; color only for income (green)
+   and what is negative or over budget (red). */
+.lg-sum .k {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.lg-sum .v {
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-h3);
+  font-weight: 500;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lg-sum .v small {
+  margin-left: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.lg-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.lg-sec h2 {
+  flex: none;
+  margin: 0;
+  font-size: var(--fs);
+  font-weight: 600;
+}
+
+.lg-sec > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+/* The 44px left margin is the gutter for the scale labels. */
+.dbars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 112px;
+  margin: 8px 16px 0 44px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.dbars .grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--border);
+  pointer-events: none;
+}
+
+/* -7px centers the label on its line. */
+.dbars .grid span {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -7px;
+  font-size: var(--fs-xs);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.db {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.db i {
+  display: block;
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--text-3) 55%, transparent);
+  transition:
+    background var(--dur-fast),
+    height var(--dur-slow) var(--ease);
+}
+
+.db:hover i {
+  background: var(--text-2);
+}
+
+.db.today i {
+  background: var(--accent);
+}
+
+.db.future i {
+  opacity: 0.4;
+}
+
+/* A bar past the scale: cut flat with a dashed lid and its amount above. */
+.db.cap i {
+  border-top: 2px dashed var(--bg-main);
+  background: var(--accent-line);
+}
+
+.db .cv {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.dbars-x {
+  display: flex;
+  gap: 3px;
+  margin: 4px 16px 0 44px;
+}
+
+.dbars-x span {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.lg-cols {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.lg-cols > div {
+  min-width: 0;
+}
+
+.lg-cols > div + div {
+  border-left: 1px solid var(--border);
+}
+
+/* Five figures in a row need about 640px; below that, three and two (four
+   figures go two and two). */
+@container (width < 640px) {
+  .lg-sum:not(.four) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .lg-sum:not(.four) > div:nth-child(3n + 1) {
+    border-left: 0;
+  }
+
+  .lg-sum:not(.four) > div:nth-child(n + 4) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+@container (width < 520px) {
+  .scroll.lg .lg-sum.four {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .scroll.lg .lg-sum.four > div:nth-child(2n + 1) {
+    border-left: 0;
+  }
+
+  .scroll.lg .lg-sum.four > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* The two tables side by side need about 760px; below that, one above the other. */
+@container (width < 760px) {
+  .lg-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lg-cols > div + div {
+    border-left: 0;
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+}
+
+.dtab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs);
+}
+
+.dtab th {
+  height: 28px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--text-3);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.dtab td {
+  height: var(--row-h);
+  padding: 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  white-space: nowrap;
+}
+
+.dtab th:first-child,
+.dtab td:first-child {
+  padding-left: 16px;
+}
+
+.dtab th:last-child,
+.dtab td:last-child {
+  padding-right: 16px;
+}
+
+.dtab .r {
+  text-align: right;
+}
+
+/* Figures and dates: UI face, tabular digits, so right-aligned columns line up. */
+.dtab .num {
+  font-family: inherit;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* The global .num right-aligns; dates and other left columns stay left. */
+.dtab .num:not(.r) {
+  text-align: left;
+}
+
+.dtab .num.pos {
+  color: var(--green);
+}
+
+.dtab .num.neg {
+  color: var(--red);
+}
+
+.dtab .dim,
+.dtab .num.dim {
+  color: var(--text-3);
+}
+
+.dtab tr.hv {
+  transition: background var(--dur-fast);
+}
+
+.dtab tr.hv:hover {
+  background: var(--hover);
+}
+
+.dtab tr.on {
+  background: var(--selected);
+}
+
+.dtab tr.on td:first-child {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.dcat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.share i {
+  height: 6px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 0.8;
+}
+
+/* Narrow tables keep every column: tighter cells, shorter share bars. */
+@container (width < 560px) {
+  .dtab th,
+  .dtab td {
+    padding: 0 8px;
+  }
+
+  .dtab th:first-child,
+  .dtab td:first-child {
+    padding-left: 12px;
+  }
+
+  .dtab th:last-child,
+  .dtab td:last-child {
+    padding-right: 12px;
+  }
+
+  .share i {
+    max-width: 32px;
+  }
+}
+
+.spark {
+  display: inline-block;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.spark path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.spark circle {
+  fill: var(--accent);
+}
+
+/* An active filter on the list: plain, with its clear button at the end. */
+.filter-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0 4px 0 8px;
+  height: 28px;
+  border-radius: var(--radius);
+  background: var(--selected);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  animation: rise var(--dur) var(--ease);
+}
+
+.filter-chip > svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.filter-chip .icon-btn {
+  margin-left: auto;
+}
+
+/* The one control focus mode keeps: faint until the pointer comes near. */
+.focus-exit {
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 21;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 6px 0 10px;
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  opacity: 0.7;
+  animation: fade var(--dur-slow) var(--ease);
+  transition:
+    opacity var(--dur),
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.focus-exit:hover {
+  opacity: 1;
+  color: var(--text);
+  background: var(--hover);
+}
+
+/* Out of the way while the top edge brings the title bar back. */
+.app.focus:has(.peek-top:hover, .titlebar:hover, .tabbar:hover) .focus-exit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sb-btn.sb-update {
+  margin-left: 0;
+  margin-right: 6px;
+  color: var(--accent);
+}
+
+/* Which copy of the app this is: dev or a test profile (env.go). */
+.env-chip {
+  flex: none;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+}
+
+.env-chip.profile {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* ---------- Trips (事项预算) ---------- */
+
+.lg-views {
+  padding: 8px 8px 0;
+}
+
+.lg-views .seg {
+  display: flex;
+}
+
+/* Equal thirds; labels never wrap, so on a narrow list the longer one takes the room. */
+.lg-views .seg button {
+  flex: 1 1 0;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* Trip and subscription rows: 13px title over 12px metadata (see .tx-row). */
+.trip-row .row-title,
+.sub-body .row-title {
+  font-size: var(--fs);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.trip-row .row-meta,
+.sub-body .row-meta {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trip-row-amt {
+  display: inline !important;
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* A long date range gives way to the amounts. */
+.trip-row .row-meta > span:not(.trip-row-amt) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trip-row-amt b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.trip-row .meter {
+  margin-top: 8px;
+}
+
+.meter {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.meter.thin {
+  height: 3px;
+  box-shadow: none;
+}
+
+.meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.meter i.over {
+  background: var(--red);
+}
+
+/* Where the plan ends. */
+.meter b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1.5px;
+  margin-left: -1px;
+  background: var(--text-2);
+}
+
+.meter.thin b {
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+}
+
+.trip-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 16px 0;
+}
+
+.trip-meter > span {
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.btn.tiny-btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+  color: var(--accent);
+}
+
+.dtab tr.total td {
+  border-top: 1px solid var(--border-strong);
+  font-weight: 500;
+}
+
+.dtab tr.add-row td {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.dtab tr.add-row td svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+.dtab tr.add-row:hover td {
+  color: var(--accent);
+}
+
+.settle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 16px 0;
+}
+
+.settle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: var(--fs);
+}
+
+.settle-row svg {
+  color: var(--text-3);
+}
+
+.settle-row b {
+  margin-left: 6px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A record's trip or 订阅 tag in the monthly list, right-aligned against the
+   amount. Shrinks before the category name (see .tx-text in ledger.css). */
+.tx-trip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 76px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.row-title + .tx-trip,
+.tx-note + .tx-trip {
+  margin-left: auto;
+}
+
+/* Forms */
+
+.trip-fm .label {
+  margin-top: 16px;
+}
+
+.trip-fm > .label:first-child {
+  margin-top: 0;
+}
+
+.trip-fm .form-2 {
+  margin-top: 0;
+}
+
+.field-hint {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.amount-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.amount-head .label {
+  margin-bottom: 0;
+}
+
+.amount-head + .amount-input {
+  margin-top: 12px;
+}
+
+.amount-cny {
+  flex: none;
+  font-size: var(--fs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.trip-tag-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs);
+  color: var(--text-3);
+}
+
+.trip-tag-line .link-btn {
+  margin-left: 0;
+}
+
+.trip-tag-line + .amount-input {
+  margin-top: 12px;
+}
+
+.chip-x {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+}
+
+.chip-x:hover {
+  background: var(--hover);
+  color: var(--red);
+}
+
+.field.chip-input {
+  width: 120px;
+  height: 28px;
+}
+
+.trip-form .check-line {
+  margin-top: 16px;
+}
+
+.chip-amt {
+  margin-left: 4px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.aa-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.aa-line {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.aa-line .label,
+.trip-fm .aa-line .label {
+  margin: 0;
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.aa-line .seg {
+  justify-self: start;
+}
+
+.aa-custom {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  /* Under the controls of .aa-line: its 56px label column plus the 12px gap. */
+  padding-left: 68px;
+}
+
+.aa-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.aa-cell .field {
+  height: 28px;
+}
+
+.aa-custom .field-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.tx-foot {
+  min-height: 20px;
+  margin-top: 16px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.linked-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.linked-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--fs);
+  text-align: left;
+}
+
+.linked-row + .linked-row {
+  border-top: 1px solid var(--border);
+}
+
+.linked-row:hover {
+  background: var(--hover);
+}
+
+.linked-row .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.dim {
+  color: var(--text-3);
+}
+
+.settle-row .spacer,
+.trip-tag-line .spacer,
+.linked-row .spacer {
+  flex: 1;
+}
+
+/* ⌘⇧L: the trip a record goes to, and its currency switch. */
+.qt-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qt-cur {
+  margin-left: auto;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
+.qt-cur:hover {
+  background: var(--accent-soft);
+}
+
+.qt-note-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qt-trip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 60%;
+  height: 20px;
+  padding: 0 2px 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qt-trip button {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  color: inherit;
+}
+
+.qt-trip button:hover {
+  background: var(--accent-line);
+}
+
+/* A group's breakdown in the stats table: its icon under the group's name
+   (cell padding 16 + icon 16 + gap 8). */
+.dtab tr.sub td:first-child {
+  padding-left: 40px;
+  color: var(--text-2);
+}
+
+.dtab tr.sub td {
+  font-size: var(--fs-sm);
+}
+
+@container (width < 560px) {
+  .dtab tr.sub td:first-child {
+    padding-left: 36px;
+  }
+}
+
+/* Quick entry: subs sit indented under their group, or carry its name when it isn't listed. */
+.qt-cat-opt.sub {
+  padding-left: 24px;
+}
+
+.qt-group {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* Same width as a category tile, so titles line up across result types. */
+.palette-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+}
+
+/* ---------- Subscriptions (订阅) ---------- */
+
+.lg-sum.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sub-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Two lines that sit level with the title and meta lines beside them. */
+.sub-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub-side b {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+.sub-side span {
+  font-size: var(--fs-xs);
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.sub-side b.soon,
+.dtab td.soon {
+  color: var(--accent);
+}
+
+.sub-row.stopped .row-title,
+.sub-row.stopped .sub-side b {
+  color: var(--text-3);
+}
+
+.sub-note {
+  padding: 12px 16px 0;
+  font-size: var(--fs);
+  line-height: 1.6;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+
+.sub-presets {
+  margin-top: 8px;
+}
+
+.sub-presets .chip-btn {
+  font-size: var(--fs-sm);
+}
+
+.sub-cycles {
+  display: flex;
+}
+
+.sub-cycles button {
+  flex: 1;
+}
+
+.tx-sub-hint {
+  margin-bottom: 16px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+/* An app's own tile (features/ledger/brands): sized and rounded like .cat-ico
+   (24/20/16 with 6/5/4 radii), in its brand color. */
+.brand-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.22);
+}
+
+.brand-ico.sm {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+.brand-ico.xs {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+/* A short mark in the tile; the 16px tile's 9px is the badge-digit exception. */
+.brand-ico b {
+  font: 600 var(--fs-sm) / 1 var(--font-ui);
+  letter-spacing: -0.03em;
+}
+
+.brand-ico.sm b {
+  font-size: var(--fs-xs);
+}
+
+.brand-ico.xs b {
+  font-size: 9px;
+}
+
+.sub-presets .chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}
+
+.sub-row.stopped :is(.brand-ico, .cat-ico) {
+  opacity: 0.5;
+}
+
+/* A logo that is its own tile: no tile around it. */
+.brand-ico.full {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* 更多: every known app, by 国内 / 国外. */
+.sub-presets .chip-btn.more {
+  padding-left: 8px;
+  color: var(--text-3);
+}
+
+.sub-brands {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.sub-brands .sub-presets {
+  margin-top: 6px;
+}
+
+.sub-brands > div + div {
+  margin-top: 12px;
+}
+
+.sub-brands-head {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.sub-brands .link-btn {
+  margin-top: 8px;
+  font-size: var(--fs-sm);
+}

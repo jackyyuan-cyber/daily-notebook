@@ -1,0 +1,955 @@
+/* Direction C「工作台」: title bar, rail, tabs, panes, status bar, focus mode,
+   the dense notes list and the palette. */
+
+/* ---------- Title bar ---------- */
+
+.titlebar {
+  --app-region: drag;
+  flex: none;
+  height: var(--titlebar);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Clears the traffic lights in the app; the browser preview has none. */
+  padding: 0 8px 0 calc(var(--mygo-titlebar-inset-left, 4px) + 8px);
+  background: var(--bg-rail);
+  border-bottom: 1px solid var(--border);
+}
+
+.titlebar > button {
+  --app-region: no-drag;
+}
+
+.titlebar .spacer {
+  flex: 1;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.crumbs span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbs span + span::before {
+  content: "/";
+  margin: 0 6px;
+  color: var(--text-4);
+}
+
+.crumbs .last {
+  color: var(--text-2);
+}
+
+.cmd-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(420px, 40vw);
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  transition: border-color var(--dur-fast);
+}
+
+.cmd-trigger:hover {
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+.cmd-trigger span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Rail ---------- */
+
+.rail {
+  flex: none;
+  width: var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--border);
+}
+
+.rail-spacer {
+  flex: 1;
+}
+
+.rail-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--text-3);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.rail-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* The current module: one tinted tile, no extra bar. */
+.rail-btn.on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rail-btn.drop {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+}
+
+.rail-badge {
+  position: absolute;
+  right: 1px;
+  top: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  /* The one 9px size: a digit inside a 14px circle. */
+  font: 600 9px/14px var(--font-mono);
+  text-align: center;
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+/* ---------- List panel ---------- */
+
+.list-col {
+  transition:
+    margin-left var(--dur) var(--ease),
+    opacity var(--dur) var(--ease);
+}
+
+.app.panel-off:not(.focus) .list-col {
+  margin-left: calc(-1 * var(--list-w));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notes-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.folder-nav {
+  flex: none;
+  max-height: 42%;
+  overflow-y: auto;
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Dragged to a height, the folders keep it, but always leave the list room
+   (FOLDERS_ROOM in Notes.tsx). */
+.notes-panel > .folder-nav {
+  height: var(--folders-h, auto);
+  max-height: min(var(--folders-h, 42%), calc(100% - 120px));
+}
+
+/* ---------- Resizers ---------- */
+
+.resizer {
+  flex: none;
+  position: relative;
+  z-index: 3;
+  touch-action: none;
+}
+
+.resizer::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  transition: background var(--dur-fast);
+}
+
+.resizer:hover::after,
+.resizer:active::after {
+  background: var(--accent);
+}
+
+/* 5px: the 1px rule plus 2px of grab room on each side. */
+.resizer.x {
+  width: 5px;
+  margin: 0 -2px;
+  cursor: col-resize;
+}
+
+/* Over the list's 1px right border. */
+.resizer.x::after {
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 1px;
+}
+
+.resizer.y {
+  height: 5px;
+  margin: -2px 0;
+  cursor: row-resize;
+}
+
+/* Over the folders' 1px bottom border. */
+.resizer.y::after {
+  left: 0;
+  right: 0;
+  top: 1px;
+  height: 1px;
+}
+
+.app:is(.panel-off, .focus) :is(.list-resizer, .side-resizer) {
+  display: none;
+}
+
+/* The macOS toolbars drag the window; the dividers crossing them must not. */
+.resizer {
+  --app-region: no-drag;
+}
+
+html.resizing,
+html.resizing * {
+  user-select: none;
+}
+
+/* 邮件's toolbar slot follows the list's width; it eases only on ⌘\. */
+html.resizing .mail-bar-list {
+  transition: none;
+}
+
+.folder-nav .nav-item {
+  height: 26px;
+}
+
+.folder-nav .nav-group-header {
+  margin-top: 8px;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 8px 0;
+}
+
+/* One line at most: a long tag ends in an ellipsis instead of wrapping out of
+   the fixed-height chip. The full name is in the title. */
+.tag-chip {
+  max-width: 100%;
+  height: 20px;
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  border: 1px solid var(--border);
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+
+.tag-chip:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.tag-chip.on {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.scroll.dense {
+  padding: 4px 4px 12px;
+}
+
+/* Note rows: title and time on the first line; folder, tags and length on
+   a quieter second line. Text sits at 12px, in line with the header. */
+.dense-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  position: relative;
+  transition: background var(--dur-fast);
+}
+
+.dense-row:hover {
+  background: var(--hover);
+}
+
+.dense-row.active {
+  background: var(--selected);
+}
+
+.dense-row.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.dense-row.picked {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.dense-row.dragging {
+  opacity: 0.4;
+}
+
+.dense-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs);
+  color: var(--text);
+}
+
+.dense-title .t {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dense-title.untitled .t {
+  color: var(--text-3);
+}
+
+.dense-title .pin {
+  flex: none;
+  color: var(--text-3);
+}
+
+.dense-time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.dense-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 16px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.dense-meta:empty {
+  display: none;
+}
+
+.dense-meta svg {
+  flex: none;
+  opacity: 0.8;
+}
+
+/* Tags give way first; the folder keeps up to half the line, and the length
+   sits right-aligned under the time. */
+.dense-folder {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 50%;
+}
+
+.dense-folder > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dense-tags {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The length: the quietest thing on the row. */
+.dense-chars {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-4);
+}
+
+.batch-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-top: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  animation: rise var(--dur) var(--ease);
+}
+
+.batch-bar .spacer {
+  flex: 1;
+}
+
+.batch-n {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.batch-bar .btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Tabs & panes ---------- */
+
+.tabbar {
+  flex: none;
+  display: flex;
+  height: var(--tabs-h);
+  background: var(--bg-list);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabbar-fill {
+  flex: 1;
+}
+
+.doc-tab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  min-width: 96px;
+  padding: 0 6px 0 12px;
+  border-right: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.doc-tab:hover {
+  color: var(--text-2);
+  background: var(--hover);
+}
+
+.doc-tab.on {
+  color: var(--text);
+  background: var(--bg-main);
+}
+
+/* The active tab opens into the page: its top edge glows, its floor is gone. */
+.doc-tab.on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.doc-tab.on::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--bg-main);
+}
+
+.doc-tab.over {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.doc-tab svg {
+  flex: none;
+}
+
+.doc-tab-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.doc-tab-x {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+
+.doc-tab:hover .doc-tab-x,
+.doc-tab.on .doc-tab-x {
+  opacity: 1;
+}
+
+.doc-tab-x:hover {
+  background: var(--active);
+  color: var(--text);
+}
+
+.panes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.pane {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.pane.split {
+  background: color-mix(in srgb, var(--bg-main) 92%, var(--bg-list));
+}
+
+.pane-divider {
+  flex: none;
+  width: 5px;
+  margin: 0 -2px;
+  z-index: 2;
+  cursor: col-resize;
+  position: relative;
+}
+
+.pane-divider::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+  transition: background var(--dur-fast);
+}
+
+.pane-divider:hover::after,
+.pane-divider:active::after {
+  background: var(--accent);
+}
+
+.pane-doc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Plain icon buttons, as quiet as every other one; no extra dimming. */
+.doc-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+}
+
+/* The text and, optionally, its outline to the right. */
+.doc-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  container-type: inline-size;
+}
+
+.doc-body > .scroll {
+  min-width: 0;
+}
+
+.outline {
+  flex: none;
+  width: 216px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 40px 8px 16px 4px;
+  border-left: 1px solid var(--border);
+  animation: outline-in var(--dur) var(--ease);
+}
+
+@keyframes outline-in {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+
+.outline-head {
+  padding: 0 8px 8px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.outline-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.outline-item {
+  position: relative;
+  flex: none;
+  min-height: 26px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: var(--fs);
+  line-height: 18px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.outline-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.outline-item.on {
+  color: var(--text);
+}
+
+.outline-item.on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.outline-empty {
+  padding: 4px 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-4);
+}
+
+/* A split pane or narrow window has no room for both. */
+@container (max-width: 640px) {
+  .outline {
+    display: none;
+  }
+}
+
+.app.focus .outline {
+  display: none;
+}
+
+.outline-flash {
+  animation: outline-flash 900ms var(--ease);
+}
+
+@keyframes outline-flash {
+  0%,
+  30% {
+    background: var(--accent-soft);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.meta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  margin-left: -4px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--text-2);
+  transition: background var(--dur-fast);
+}
+
+.meta-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ---------- Status bar ---------- */
+
+.statusbar {
+  flex: none;
+  height: var(--status-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  background: var(--bg-rail);
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.statusbar .spacer {
+  flex: 1;
+}
+
+.sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-btn {
+  height: 18px;
+  padding: 0 4px;
+  margin-left: -4px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: inherit;
+}
+
+.sb-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sb-btn.error {
+  color: var(--red);
+}
+
+/* ---------- Focus mode (⌘.) ---------- */
+
+.app.focus .titlebar,
+.app.focus .tabbar,
+.app.focus .statusbar,
+.app.focus .rail,
+.app.focus .list-col {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease);
+}
+
+/* The panels float over the page instead of squeezing it. */
+.app.focus .rail,
+.app.focus .list-col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  box-shadow: var(--shadow-lg);
+}
+
+.app.focus .rail {
+  left: 0;
+}
+
+.app.focus .list-col {
+  left: var(--rail-w);
+}
+
+.app.focus .doc {
+  max-width: 680px;
+  padding-top: 72px;
+}
+
+.app.focus .doc.wide {
+  max-width: 1120px;
+}
+
+.app.focus .doc-actions {
+  display: none;
+}
+
+.peek {
+  position: fixed;
+  z-index: 19;
+}
+
+.peek-left {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+}
+
+.peek-top {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 10px;
+}
+
+.peek-bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+}
+
+/* Resting the pointer on an edge brings that side back. */
+.app.focus:has(.peek-left:hover, .rail:hover, .list-col:hover) :is(.rail, .list-col),
+.app.focus:has(.peek-top:hover, .titlebar:hover, .tabbar:hover) :is(.titlebar, .tabbar),
+.app.focus:has(.peek-bottom:hover, .statusbar:hover) .statusbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------- Palette ---------- */
+
+.palette-mode {
+  color: var(--accent);
+}
+
+.palette-badge {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.palette-group {
+  /* 10px: in line with the hits' text. */
+  padding: 8px 10px 4px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.palette-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.palette-hit {
+  align-items: center;
+  padding: 6px 10px;
+}
+
+.palette-hit .t {
+  font-size: var(--fs);
+  font-weight: 400;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.palette-hit.active {
+  background: var(--active);
+}
+
+.palette-hit.active svg {
+  color: var(--text);
+}
+
+.palette-hit .d {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.palette-empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: var(--fs);
+  color: var(--text-3);
+}
+
+.palette-footer {
+  align-items: center;
+  gap: 12px;
+  font-size: var(--fs-xs);
+}
+
+.palette-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+

@@ -1,0 +1,803 @@
+/* ---------- Controls ---------- */
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius);
+  color: var(--text-3);
+}
+
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon-btn:active {
+  background: var(--active);
+}
+
+.icon-btn.sm {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-btn.on {
+  color: var(--accent);
+}
+
+/* The ⌄ beside the list's new-note button: half width (14, on purpose),
+   tucked against it. */
+.icon-btn.new-pick {
+  width: 14px;
+  margin-left: -4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-main);
+  color: var(--text);
+  font-size: var(--fs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn:active {
+  background: var(--active);
+}
+
+.btn:focus-visible {
+  outline-offset: 1px;
+}
+
+/* Small: inline actions inside rows, cards and snippets. */
+.btn.sm {
+  height: 24px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+/* Square, icon only, beside a field of the same height. */
+.btn.square {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn.primary:hover,
+.btn.primary:active {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.btn.ghost:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.btn.ghost:active {
+  background: var(--active);
+}
+
+.btn.danger,
+.btn.ghost.danger:hover {
+  color: var(--red);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Tabs: text with an underline under the current one. */
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-ink {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text);
+  transition:
+    transform var(--dur) var(--ease),
+    width var(--dur) var(--ease);
+  pointer-events: none;
+}
+
+.tabs button {
+  height: 32px;
+  font-size: var(--fs);
+  transition: color var(--dur-fast);
+  color: var(--text-3);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button.on {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.tabs .n {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabs that are the header: they sit on the header's rule. */
+.col-header .tabs {
+  align-self: stretch;
+  border-bottom: 0;
+}
+
+.col-header .tabs button {
+  height: 100%;
+}
+
+.field {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-main);
+  font-size: var(--fs);
+  outline: none;
+  transition:
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+
+.field::placeholder {
+  color: var(--text-4);
+}
+
+/* Fields show focus with their border plus a ring outside it. Buttons
+   styled as fields (the date field) only for keyboard focus. */
+input.field:focus,
+textarea.field:focus,
+select.field:focus,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-line);
+}
+
+.field:disabled {
+  opacity: 0.5;
+}
+
+textarea.field {
+  height: auto;
+  min-height: 120px;
+  padding: 8px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+/* On/off for one setting. A checkbox underneath (role="switch"). */
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  border-radius: var(--radius-lg);
+  background: var(--border-strong);
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur) var(--ease);
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::before {
+  transform: translateX(12px);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+
+/* Form field labels. (Nav items use .nav-label: never reuse this class.) */
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* ---------- Menus & overlays ---------- */
+
+.menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  max-height: min(420px, calc(100vh - 16px));
+  overflow-y: auto;
+  transform-origin: top;
+  animation: menu-in var(--dur-fast) var(--ease);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs);
+  text-align: left;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.menu-item svg {
+  color: var(--text-3);
+}
+
+.menu-item:hover,
+.menu-item.active,
+.menu-item:focus-visible {
+  background: var(--hover);
+}
+
+.menu-item:active {
+  background: var(--active);
+}
+
+.menu-item.danger,
+.menu-item.danger svg {
+  color: var(--red);
+}
+
+.menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border);
+}
+
+.menu-hint {
+  margin-left: auto;
+  padding-left: 16px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: rgba(10, 10, 12, 0.2);
+  animation: fade var(--dur) var(--ease);
+}
+
+:root[data-theme="dark"] .overlay {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.palette {
+  width: min(600px, calc(100vw - 48px));
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: dialog-in var(--dur) var(--ease);
+}
+
+.palette-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+.palette-input input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: var(--fs-lg);
+  color: var(--text);
+}
+
+.palette .scroll {
+  padding: 4px;
+}
+
+.palette-hit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.palette-hit.active {
+  background: var(--hover);
+}
+
+.palette-hit svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-3);
+}
+
+.palette-hit .t {
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.palette-hit .s {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.palette-hit .d {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.palette-footer {
+  display: flex;
+  gap: 16px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+mark {
+  background: var(--mark);
+  color: inherit;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Motion ---------- */
+
+/* Entrances: a fade plus at most a 4px travel, nothing scales. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/*
+ * Content swapped by navigation (a switched note, day, record, folder or
+ * filter) changes in place, with no entrance animation: a fade or rise there
+ * reads as a flash on every click. Motion is kept for things that appear on
+ * their own — menus, dialogs, toasts, the batch bar, the todo drawer opening.
+ */
+
+.nav-item,
+.list-row,
+.btn,
+.icon-btn,
+.menu-item {
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+
+/* Drop targets while a note is dragged. */
+.nav-item.drop {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.list-row.dragging {
+  opacity: 0.4;
+}
+
+/* ---------- Toasts ---------- */
+
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 4px 0 16px;
+  border-radius: var(--radius-lg);
+  background: var(--text);
+  color: var(--bg-main);
+  font-size: var(--fs);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  animation: toast-in var(--dur-slow) var(--ease);
+}
+
+.toast.leaving {
+  animation: toast-out var(--dur) var(--ease-in-out) forwards;
+}
+
+.toast.error {
+  background: var(--red);
+  color: #fff;
+}
+
+.toast-msg {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.toast-action {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+:root[data-theme="dark"] .toast-action {
+  color: var(--accent-hover);
+}
+
+.toast-action:hover,
+.toast-close:hover {
+  background: color-mix(in srgb, var(--bg-main) 14%, transparent);
+}
+
+.toast-action:focus-visible,
+.toast-close:focus-visible {
+  outline-color: currentColor;
+}
+
+.toast-close {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  opacity: 0.6;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Rows with a thumbnail: text on the left, the picture on the right. */
+.list-row:has(.thumb) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-snippet.muted {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+}
+
+.thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: fade var(--dur) var(--ease);
+}
+
+/* ---------- Date field & calendar (components/DateInput.tsx) ---------- */
+
+.date-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  color: var(--text);
+  cursor: default;
+}
+
+.date-input:hover {
+  border-color: color-mix(in srgb, var(--text-3) 60%, var(--border-strong));
+}
+
+.date-input.open {
+  border-color: var(--accent);
+}
+
+.date-input-icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.date-input-text {
+  /* Zero basis: the text never widens the field, it truncates instead. */
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-input-text.placeholder {
+  color: var(--text-4);
+}
+
+.date-input-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  /* 20 keeps it inside the 32px field with the field's own padding. */
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+}
+
+.date-input-clear:hover {
+  background: var(--active);
+  color: var(--text);
+}
+
+.menu.cal {
+  min-width: 0;
+  width: 256px;
+  padding: 8px;
+  overflow: visible;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 4px 8px;
+}
+
+.cal-title {
+  flex: 1;
+  font-size: var(--fs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-nav {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+}
+
+.cal-nav:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-wd {
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.cal-day {
+  height: 32px;
+  border-radius: var(--radius);
+  font-size: var(--fs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  outline: none;
+  transition: background var(--dur-fast);
+}
+
+.cal-day:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.cal-day.out {
+  color: var(--text-4);
+}
+
+.cal-day.today {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.cal-day.focus:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+}
+
+.cal-day.on,
+.cal-day.on:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.cal-day:disabled {
+  color: var(--text-4);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cal-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.cal-link {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  color: var(--accent);
+}
+
+.cal-link.quiet {
+  color: var(--text-3);
+}
+
+.cal-link:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.cal-link:disabled {
+  opacity: 0.5;
+}
