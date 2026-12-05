@@ -10,3 +10,8 @@ mygo_windows_*.syso
 /daily-notebook
 /dn-share-server
 .DS_Store
+# local-only secrets and settings
+.claude/settings.local.json
+*.key
+*.pem
+*.log
