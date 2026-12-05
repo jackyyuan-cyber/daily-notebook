@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily Notebook · iOS 方案 A 的四种风格</title>
+<style>
+/* Direction A (one tab per module) in four visual styles. The structure and
+   the sample data are identical in every row; only type, colour, shape and
+   density change. Each style is a class on .phone that overrides tokens.
+   ① st-sys    system grouped lists, amber accent (the first board)
+   ② st-paper  warm paper, serif titles and prose, no cards
+   ③ st-con    graphite, dense rows, mono figures: the Mac app's look
+   ④ st-glass  a tint per module, translucent cards, rounded numerals     */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --zoom: 0.6;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #e9e9ed; --page-text: #1d1d1f; --page-2: #5f5f66; --page-3: #8e8e93; --page-line: rgba(0,0,0,.1); --page-card: #f6f6f8; --page-accent: #b7791f;
+  --bg-group: #f2f2f7; --cell: #ffffff;
+  --label: #000000; --l2: rgba(60,60,67,.64); --l3: rgba(60,60,67,.34); --sep: rgba(60,60,67,.13);
+  --fill: rgba(120,120,128,.12); --fill-2: rgba(120,120,128,.2); --seg-on: #ffffff;
+  --accent: #b7791f; --accent-soft: rgba(183,121,31,.13); --on-accent: #ffffff;
+  --red: #d6453a; --green: #2f8a52; --blue: #3c6db0;
+  --glass: rgba(255,255,255,.72); --glass-line: rgba(255,255,255,.95);
+  --glass-shadow: 0 8px 24px rgba(0,0,0,.10), 0 0 0 1px rgba(0,0,0,.04);
+  --code: #e9e9ee;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c0c0d; --page-text: #ececee; --page-2: #a5a5ab; --page-3: #6f6f76; --page-line: rgba(255,255,255,.1); --page-card: #161618; --page-accent: #e5a03a;
+  --bg-group: #000000; --cell: #1c1c1e;
+  --label: #ffffff; --l2: rgba(235,235,245,.62); --l3: rgba(235,235,245,.3); --sep: rgba(120,120,128,.3);
+  --fill: rgba(120,120,128,.24); --fill-2: rgba(120,120,128,.36); --seg-on: rgba(120,120,128,.5);
+  --accent: #e5a03a; --accent-soft: rgba(229,160,58,.18); --on-accent: #1a1204;
+  --red: #ff6a5e; --green: #74c290; --blue: #86a8d6;
+  --glass: rgba(52,52,56,.7); --glass-line: rgba(255,255,255,.13);
+  --glass-shadow: 0 8px 24px rgba(0,0,0,.5);
+  --code: #1c1c1e;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 64px; }
+body { margin: 0; background: var(--page); color: var(--page-text); font: 14px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* ───────── page chrome ───────── */
+.top { position: sticky; top: 0; z-index: 50; height: 52px; display: flex; align-items: center; gap: 20px; padding: 0 32px; background: color-mix(in srgb, var(--page) 82%, transparent); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--page-line); }
+.top b { font-weight: 600; white-space: nowrap; }
+.top nav { display: flex; gap: 4px; margin-left: 8px; }
+.top nav a { color: var(--page-2); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
+.top nav a:hover { background: var(--page-line); color: var(--page-text); }
+.top .sp { flex: 1; }
+.pseg { display: flex; background: var(--page-line); border-radius: 7px; padding: 2px; }
+.pseg button { padding: 3px 12px; border-radius: 5px; font-size: 13px; color: var(--page-2); white-space: nowrap; }
+.pseg button.on { background: var(--page-card); color: var(--page-text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.top a:focus-visible, .pseg button:focus-visible { outline: 2px solid var(--page-accent); outline-offset: 1px; }
+
+.dir { max-width: 1480px; margin: 0 auto; padding: 44px 32px 12px; }
+.dir header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.dir header .k { font: 600 13px/1 var(--mono); color: var(--page-accent); border: 1px solid currentColor; border-radius: 5px; padding: 4px 7px; position: relative; top: -3px; }
+.dir h2 { font-size: 24px; font-weight: 600; margin: 0; }
+.dir .motto { color: var(--page-2); font-size: 15px; }
+.facts { display: flex; gap: 8px 28px; flex-wrap: wrap; margin: 0 0 24px; padding: 0; list-style: none; color: var(--page-2); font-size: 13px; }
+.facts b { color: var(--page-3); font-weight: 500; margin-right: 8px; }
+.facts code { font: 12px var(--mono); }
+.shots { display: flex; gap: 24px; flex-wrap: wrap; }
+.shot { margin: 0; }
+.shot .dev { cursor: zoom-in; }
+.shot figcaption { margin-top: 10px; padding-left: 6px; font-size: 13px; font-weight: 600; }
+
+.cmp { max-width: 1480px; margin: 0 auto; padding: 44px 32px 80px; }
+.cmp h2 { font-size: 24px; font-weight: 600; margin: 0 0 16px; }
+.cmp table { width: 100%; border-collapse: collapse; background: var(--page-card); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.cmp th, .cmp td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--page-line); vertical-align: top; }
+.cmp tr:last-child > * { border-bottom: 0; }
+.cmp tbody th { font-weight: 500; color: var(--page-3); width: 110px; white-space: nowrap; }
+.cmp thead th { font-weight: 600; }
+
+.lightbox { position: fixed; inset: 0; z-index: 100; background: color-mix(in srgb, var(--page) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; place-items: center; cursor: zoom-out; }
+.lightbox[hidden] { display: none; }
+
+/* ───────── device ───────── */
+.dev { zoom: var(--zoom); padding: 10px; border-radius: 65px; background: #121214; box-shadow: inset 0 0 0 1.5px #3c3c40, 0 26px 50px rgba(0,0,0,.18); }
+.phone { width: 390px; height: 844px; border-radius: 55px; position: relative; overflow: hidden; background: var(--bg); color: var(--label); font: 400 17px/22px var(--font); --bg: var(--bg-group); display: flex; flex-direction: column; }
+.island { position: absolute; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; background: #000; border-radius: 20px; z-index: 40; }
+.sb { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 4px 32px 0 50px; font: 600 17px/22px var(--font); z-index: 39; }
+.sb .r { display: flex; gap: 6px; align-items: center; }
+.home { position: absolute; bottom: 8px; left: 50%; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: var(--label); z-index: 40; }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i .f { fill: currentColor; stroke: none; }
+.glass { background: var(--glass); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: inset 0 0 0 1px var(--glass-line), var(--glass-shadow); }
+
+.nav { flex: none; height: 44px; margin-top: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 6; }
+.nav > div { display: flex; gap: 10px; align-items: center; }
+.gb { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.gg { height: 44px; border-radius: 22px; display: flex; align-items: center; padding: 0 5px; }
+.gg span { width: 40px; height: 44px; display: grid; place-items: center; }
+.bd { flex: 1; overflow: hidden; padding: 0 16px; position: relative; }
+.lt { font: 700 34px/41px var(--font); margin: 6px 4px 14px; display: flex; align-items: center; gap: 6px; }
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 88%, transparent) 62%); z-index: 4; pointer-events: none; }
+
+.card { background: var(--cell); border-radius: 24px; overflow: hidden; }
+.card.pad { padding: 10px 16px; }
+.sh { font: 600 13px/18px var(--font); color: var(--l2); padding: 20px 16px 8px; display: flex; justify-content: space-between; }
+.sh span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; min-height: 52px; padding: 0 16px; gap: 12px; position: relative; }
+.card .row + .row::before { content: ""; position: absolute; top: 0; left: var(--inset, 16px); right: 16px; height: 1px; background: var(--sep); }
+.row .ic { color: var(--accent); display: grid; }
+.row .tx { flex: 1; min-width: 0; }
+.row .tt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .tm { font-size: 13px; line-height: 18px; color: var(--l2); display: flex; gap: 8px; align-items: center; white-space: nowrap; overflow: hidden; }
+.row .tm.red { color: var(--red); }
+.row .v { margin-left: auto; color: var(--l2); display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; flex: none; }
+.row .chev { color: var(--l3); margin-right: -4px; display: grid; }
+.row.sub { padding-left: 48px; }
+.row.two { min-height: 62px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 16px; background: var(--cell); display: inline-flex; align-items: center; font-size: 15px; }
+.th { width: 50px; height: 50px; border-radius: 10px; flex: none; background: linear-gradient(140deg, #cdb894, #8ea4a6); }
+
+.seg { display: flex; background: var(--fill); border-radius: 18px; padding: 2px; height: 36px; }
+.seg span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; font: 500 15px/1 var(--font); border-radius: 16px; padding: 0 14px; white-space: nowrap; }
+.seg span.on { background: var(--seg-on); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.seg small { font-size: 13px; color: var(--l2); font-variant-numeric: tabular-nums; }
+
+.tb { position: absolute; left: 20px; right: 20px; bottom: 22px; display: flex; gap: 10px; z-index: 8; }
+.tabs { flex: 1; height: 62px; border-radius: 31px; display: flex; padding: 4px; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 500 10px/12px var(--font); border-radius: 27px; }
+.tab.on { background: var(--fill); color: var(--accent); }
+.tsearch { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.bbar { position: absolute; left: 20px; right: 20px; bottom: 26px; display: flex; justify-content: space-between; z-index: 8; }
+.bbar .gb, .bbar .gg { height: 50px; }
+.bbar .gb { width: 50px; color: var(--accent); }
+.bbar .gg { border-radius: 25px; padding: 0 8px; }
+.bbar .gg span { width: 44px; height: 50px; }
+
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin: 0 0 16px; }
+.wk div { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; padding-bottom: 9px; }
+.wk s { text-decoration: none; font-size: 12px; line-height: 16px; color: var(--l2); }
+.wk b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 400; font-variant-numeric: tabular-nums; }
+.wk .on b { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.wk .out b { color: var(--l3); }
+.wk .has::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }
+.jl { display: flex; gap: 12px; padding: 6px 0; }
+.jl time { font-size: 15px; color: var(--l2); font-variant-numeric: tabular-nums; width: 46px; flex: none; }
+.jl p { margin: 0; line-height: 24px; }
+.jadd { color: var(--l3); padding: 8px 0 4px 58px; }
+.jd { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+.jd .d { width: 34px; flex: none; text-align: center; }
+.jd .d b { display: block; font: 600 22px/26px var(--font); font-variant-numeric: tabular-nums; }
+.jd .d s { text-decoration: none; font-size: 12px; line-height: 16px; color: var(--l2); }
+.jd p { margin: 0; flex: 1; font-size: 15px; line-height: 21px; color: var(--l2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.ck { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--l3); flex: none; display: grid; place-items: center; }
+.ck.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.td.done .tt { color: var(--l3); text-decoration: line-through; }
+.pri { color: var(--accent); font-weight: 600; margin-right: 6px; }
+.src { display: inline-flex; align-items: center; gap: 3px; }
+.td.new .tt { color: var(--l3); }
+.td.new .ck { border-style: dashed; }
+
+.ci { width: 36px; height: 36px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; color: var(--l2); flex: none; }
+.amt { margin-left: auto; font-variant-numeric: tabular-nums; flex: none; }
+.sum { margin: 0 4px 16px; }
+.sum .k { font-size: 13px; line-height: 18px; color: var(--l2); }
+.sum .big { font: 700 34px/41px var(--font); font-variant-numeric: tabular-nums; letter-spacing: -0.4px; }
+.sum .sub { display: flex; gap: 16px; font-size: 15px; color: var(--l2); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.chart { padding: 16px 16px 12px; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 84px; position: relative; }
+.bars i { flex: 1; border-radius: 2px 2px 0 0; background: var(--fill-2); }
+.bars i.cap { background: linear-gradient(to top, var(--accent) 0 78%, transparent 78% 84%, var(--accent) 84%); }
+.bars i.now { background: var(--accent); }
+.bars em { position: absolute; left: 16px; top: -2px; font-size: 11px; line-height: 14px; color: var(--l2); font-variant-numeric: tabular-nums; font-style: normal; }
+.axis { display: flex; justify-content: space-between; font-size: 11px; line-height: 14px; color: var(--l3); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+.doc { padding: 4px 6px; }
+.doc h1 { font: 700 28px/34px var(--font); margin: 4px 0 4px; }
+.doc .meta { font-size: 13px; line-height: 18px; color: var(--l2); margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.doc p { margin: 0 0 10px; line-height: 26px; }
+.doc .tag { color: var(--accent); margin-right: 10px; }
+.doc h2 { font: 600 20px/25px var(--font); margin: 20px 0 8px; }
+.doc .cl { display: flex; gap: 10px; align-items: center; min-height: 34px; }
+.doc .cl .ck { width: 22px; height: 22px; }
+.doc .cl.done span { color: var(--l3); text-decoration: line-through; }
+.doc pre { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--code); font: 13px/20px var(--mono); overflow: hidden; }
+.doc pre .kw { color: var(--accent); }
+.doc pre .ty { color: var(--blue); }
+.doc .img { height: 150px; border-radius: 14px; margin: 14px 0 0; background: linear-gradient(160deg, #9fb3c8, #55657c 70%, #c98f6b); }
+
+/* ───────── ② 纸页 ───────── */
+.st-paper { --serif: "New York", ui-serif, "Iowan Old Style", "Songti SC", "STSong", Georgia, serif; }
+[data-theme="light"] .st-paper { --bg-group: #f6f2ea; --cell: transparent; --label: #221f1a; --l2: rgba(66,56,42,.7); --l3: rgba(66,56,42,.38); --sep: rgba(66,56,42,.15); --fill: rgba(110,95,70,.1); --fill-2: rgba(110,95,70,.26); --seg-on: #fffdf8; --accent: #b0492f; --accent-soft: rgba(176,73,47,.12); --on-accent: #fff; --blue: #3d6187; --glass: rgba(252,249,243,.78); --code: #ebe4d6; }
+[data-theme="dark"] .st-paper { --bg-group: #191714; --cell: transparent; --label: #ece6da; --l2: rgba(236,230,218,.62); --l3: rgba(236,230,218,.3); --sep: rgba(236,230,218,.14); --fill: rgba(236,230,218,.09); --fill-2: rgba(236,230,218,.24); --seg-on: rgba(236,230,218,.2); --accent: #e08b6c; --accent-soft: rgba(224,139,108,.16); --on-accent: #26110a; --glass: rgba(52,48,42,.74); --code: #24211d; }
+.st-paper .lt { font-family: var(--serif); }
+.st-paper .card { border-radius: 0; overflow: visible; }
+.st-paper .card.pad { padding-left: 4px; padding-right: 4px; }
+.st-paper .row { padding-left: 4px; padding-right: 4px; }
+.st-paper .row.sub { padding-left: 36px; }
+.st-paper .card .row + .row::before { left: 4px; right: 4px; }
+.st-paper .sh { padding: 26px 4px 6px; font: 600 15px/20px var(--serif); color: var(--label); }
+.st-paper .sh span { font-family: var(--font); font-size: 13px; color: var(--l2); }
+.st-paper .jl p { font: 18px/28px var(--serif); }
+.st-paper .jd p { font: 16px/24px var(--serif); }
+.st-paper .jd .d b, .st-paper .wk b { font-family: var(--serif); font-size: 19px; }
+.st-paper .jadd { font-family: var(--serif); }
+.st-paper .chip { box-shadow: inset 0 0 0 1px var(--sep); }
+.st-paper .sum .big { font-family: var(--serif); font-weight: 600; letter-spacing: 0; }
+.st-paper .ci { background: none; width: 26px; color: var(--label); }
+.st-paper .ck { border-width: 1.25px; border-color: var(--l2); }
+.st-paper .ck.on { border-color: var(--accent); }
+.st-paper .doc h1, .st-paper .doc h2 { font-family: var(--serif); }
+.st-paper .doc p, .st-paper .doc .cl { font: 18px/30px var(--serif); }
+.st-paper .doc .img { border-radius: 4px; }
+.st-paper .doc pre { border-radius: 4px; }
+.st-paper .th { border-radius: 3px; }
+
+/* ───────── ③ 工作台 ───────── */
+[data-theme="light"] .st-con { --bg-group: #f3f4f6; --label: #17181a; --l2: rgba(23,24,26,.62); --l3: rgba(23,24,26,.34); --sep: #e2e4e8; --fill: rgba(20,22,26,.05); --fill-2: rgba(20,22,26,.15); --glass: rgba(255,255,255,.8); --code: #f4f5f7; }
+[data-theme="dark"] .st-con { --bg-group: #121315; --cell: #1a1b1f; --label: #e7e6e2; --l2: rgba(231,230,226,.6); --l3: rgba(231,230,226,.3); --sep: #292b30; --fill: rgba(255,255,255,.06); --fill-2: rgba(255,255,255,.16); --seg-on: rgba(255,255,255,.12); --glass: rgba(38,39,44,.8); --code: #0e0f11; }
+.st-con { font-size: 15px; line-height: 20px; }
+.st-con .lt { font: 600 26px/32px var(--font); margin: 6px 4px 12px; }
+.st-con .card { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--sep); }
+.st-con .card.pad { padding: 8px 12px; }
+.st-con .row { min-height: 44px; padding: 0 12px; gap: 10px; }
+.st-con .row.two { min-height: 50px; }
+.st-con .row.sub { padding-left: 40px; }
+.st-con .card .row + .row::before { left: 0; right: 0; }
+.st-con .sh { padding: 16px 6px 6px; font: 500 12px/16px var(--font); }
+.st-con .row .v, .st-con time, .st-con .wk b, .st-con .jd .d b, .st-con .axis, .st-con .seg small { font-family: var(--mono); }
+.st-con .row .v { font-size: 12px; }
+.st-con .jl { padding: 5px 0; }
+.st-con .jl time { font-size: 12px; width: 42px; }
+.st-con .jl p { line-height: 22px; }
+.st-con .jadd { padding: 6px 0 2px 52px; }
+.st-con .jd { padding-top: 10px; padding-bottom: 10px; }
+.st-con .jd p { font-size: 14px; line-height: 20px; }
+.st-con .jd .d b { font-size: 16px; line-height: 20px; font-weight: 500; }
+.st-con .ck { width: 20px; height: 20px; border-radius: 6px; }
+.st-con .ci { width: 30px; height: 30px; border-radius: 8px; }
+.st-con .tm { font-size: 12px; line-height: 16px; }
+.st-con .seg { border-radius: 9px; height: 32px; }
+.st-con .seg span { border-radius: 7px; font-size: 13px; }
+.st-con .chip { border-radius: 7px; height: 28px; font-size: 13px; padding: 0 10px; box-shadow: inset 0 0 0 1px var(--sep); }
+.st-con .sum { margin-bottom: 12px; }
+.st-con .sum .big { font: 600 28px/34px var(--font); }
+.st-con .sum .sub { font-size: 13px; }
+.st-con .chart { padding: 12px 12px 10px; }
+.st-con .bars { height: 60px; }
+.st-con .th { border-radius: 6px; width: 40px; height: 40px; }
+.st-con .wk { margin-bottom: 12px; }
+.st-con .wk b { width: 30px; height: 30px; border-radius: 8px; font-size: 14px; }
+.st-con .doc h1 { font: 600 24px/30px var(--font); }
+.st-con .doc h2 { font: 600 17px/22px var(--font); margin-top: 16px; }
+.st-con .doc p { line-height: 24px; }
+.st-con .doc .cl { min-height: 30px; }
+.st-con .doc .cl .ck { width: 18px; height: 18px; border-radius: 5px; }
+.st-con .doc pre { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--sep); font-size: 12px; line-height: 18px; }
+.st-con .doc .img { border-radius: 8px; height: 120px; }
+
+/* ───────── ④ 玻璃 ───────── */
+.st-glass { --rounded: ui-rounded, "SF Pro Rounded", var(--font); --accent: var(--tint); --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent); --on-accent: #fff; }
+[data-theme="light"] .st-glass { --base: #f3f2f6; --bg-group: var(--base); --cell: rgba(255,255,255,.62); --cell-line: rgba(255,255,255,.95); --seg-on: rgba(255,255,255,.92); --wa: 36%; --wb: 26%; --code: rgba(255,255,255,.62); }
+[data-theme="dark"] .st-glass { --base: #0c0c10; --bg-group: var(--base); --accent: color-mix(in srgb, var(--tint) 70%, #fff); --on-accent: #14141a; --cell: rgba(255,255,255,.075); --cell-line: rgba(255,255,255,.1); --wa: 34%; --wb: 22%; --code: rgba(255,255,255,.075); }
+.phone.st-glass { background: radial-gradient(460px 380px at -10% -5%, color-mix(in srgb, var(--tint) var(--wa), transparent), transparent 72%), radial-gradient(420px 520px at 115% 58%, color-mix(in srgb, var(--tint2) var(--wb), transparent), transparent 72%), var(--base); }
+.st-glass .fade { background: none; }
+.st-glass .card, .st-glass .chip, .st-glass .doc pre { backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); box-shadow: inset 0 0 0 1px var(--cell-line), 0 10px 30px rgba(0,0,0,.05); }
+.st-glass .card { border-radius: 28px; }
+.st-glass .lt { font: 800 36px/42px var(--rounded); }
+.st-glass .wk b, .st-glass .jd .d b, .st-glass .sum .big, .st-glass .amt, .st-glass .row .v, .st-glass .doc h1 { font-family: var(--rounded); }
+.st-glass .wk .on b { box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent); }
+.st-glass .ck { width: 26px; height: 26px; border: 2px solid var(--accent); }
+.st-glass .ci { background: var(--accent-soft); color: var(--accent); }
+.st-glass .tab.on { background: var(--accent-soft); }
+.st-glass .sum { background: linear-gradient(135deg, var(--tint), var(--tint2)); color: #fff; padding: 16px 18px 18px; border-radius: 28px; margin: 0 0 12px; box-shadow: 0 14px 30px color-mix(in srgb, var(--tint) 30%, transparent); }
+.st-glass .sum .k, .st-glass .sum .sub { color: rgba(255,255,255,.84); }
+.st-glass .sum .big { font-weight: 800; }
+.st-glass .bars i { border-radius: 3px; }
+.st-glass .doc h1 { font-weight: 800; }
+.st-glass .doc .img { border-radius: 22px; }
+.st-glass .doc pre { border-radius: 18px; }
+
+@media (max-width: 760px) { .top nav { display: none; } .dir, .cmp { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>iOS 方案 A · 四种风格</b>
+  <nav><a href="#sys">① 系统</a><a href="#paper">② 纸页</a><a href="#con">③ 工作台</a><a href="#glass">④ 玻璃</a><a href="#cmp">对比</a><a href="e-ios.html">← 三个方向</a><a href="g-ios-material.html">实物质感 →</a></nav>
+  <span class="sp"></span>
+  <div class="pseg" id="theme"><button data-t="light">浅色</button><button data-t="dark">深色</button></div>
+</div>
+<main id="app"></main>
+<div class="lightbox" id="lb" hidden></div>
+
+<script>
+const P = {
+  chevL: '<path d="M15 5l-7 7 7 7"/>', chevR: '<path d="M9 5l7 7-7 7"/>', chevD: '<path d="M5 9l7 7 7-7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+  more: '<circle class="f" cx="5" cy="12" r="1.7"/><circle class="f" cx="12" cy="12" r="1.7"/><circle class="f" cx="19" cy="12" r="1.7"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>',
+  note: '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h4.5"/>',
+  todo: '<circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
+  yen: '<circle cx="12" cy="12" r="8.5"/><path d="M9 7.5l3 4.5 3-4.5M12 12v5M9.5 12.5h5M9.5 15h5"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 012-2h3.6l2 2h7.4a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2V7.5z"/>',
+  hash: '<path d="M9.5 4L8 20M16 4l-1.5 16M4.5 9h15.5M4 15h15.5"/>',
+  pin: '<path d="M12 16.5V21M8.5 3.5h7l-1 6.5 3 3.5v1.5h-11v-1.5l3-3.5-1-6.5z"/>',
+  share: '<path d="M12 15V3.5M8 7.5l4-4 4 4M7 11H6a1.5 1.5 0 00-1.5 1.5v6A1.5 1.5 0 006 20h12a1.5 1.5 0 001.5-1.5v-6A1.5 1.5 0 0018 11h-1"/>',
+  compose: '<path d="M19 13.5V18a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h4.5"/><path d="M18.3 3.7a1.7 1.7 0 012.4 2.4L12.5 14.3l-3.2.9.9-3.2 8.1-8.3z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>',
+  checklist: '<path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5"/><circle cx="6" cy="19" r="1.6"/>',
+  clip: '<path d="M20 11.5l-7.8 7.8a4.5 4.5 0 01-6.4-6.4l8-8a3 3 0 014.3 4.3l-7.9 7.9a1.5 1.5 0 01-2.2-2.1l7.2-7.2"/>',
+  photo: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l4.5-4.5 3.5 3.5 3-3 5 5"/>',
+  table: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 10h17M3.5 14.5h17M10 5v14"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  library: '<path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 01-.6-8.96A6 6 0 0118 10.5a4 4 0 01-.5 8H7z"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  back: '<path d="M9 5.5h10a2 2 0 012 2v9a2 2 0 01-2 2H9L3 12l6-6.5zM12 9.5l5 5M17 9.5l-5 5"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l.8 12A1.5 1.5 0 008.8 20h6.4a1.5 1.5 0 001.5-1.5l.8-12"/>',
+  chart: '<path d="M5 20v-9M10 20V5M15 20v-7M20 20V9"/>',
+  shift: '<path d="M12 4l8 9h-4.5v6.5h-7V13H4l8-9z"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
+  kbdown: '<rect x="3" y="4.5" width="18" height="11" rx="2.5"/><path d="M7 8.5h.01M11 8.5h.01M15 8.5h.01M8 12h8M9 19l3 2 3-2"/>',
+  at: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5v5a2.3 2.3 0 004.5.5 8.5 8.5 0 10-3.2 5.6"/>',
+  face: '<path d="M4 8V6.5A2.5 2.5 0 016.5 4H8M16 4h1.5A2.5 2.5 0 0120 6.5V8M20 16v1.5a2.5 2.5 0 01-2.5 2.5H16M8 20H6.5A2.5 2.5 0 014 17.5V16M9 9.5v1.5M15 9.5v1.5M12 9.5v3.5h-1M9 15.5a4.5 4.5 0 006 0"/>',
+  // ledger categories
+  food: '<path d="M4 2.5v6.5a2 2 0 002 2h2a2 2 0 002-2V2.5M7 2.5v19M20 15V2.5a5 5 0 00-4.5 5v5.5a2 2 0 002 2H20zm0 0v6.5"/>',
+  cup: '<path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 011 1v8a4 4 0 01-4 4H7a4 4 0 01-4-4V9a1 1 0 011-1h14a4 4 0 110 8h-1"/>',
+  tram: '<rect x="4.5" y="3" width="15" height="16" rx="3"/><path d="M4.5 11h15M12 3v8M8 19l-2 3M16 19l2 3M8.5 15h.01M15.5 15h.01"/>',
+  bag: '<path d="M6 2.5l-3 4V20a2 2 0 002 2h14a2 2 0 002-2V6.5l-3-4H6zM3 6.5h18M16 10a4 4 0 01-8 0"/>',
+  house: '<path d="M3.5 10.5L12 3.5l8.5 7V19a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 19v-8.5zM9.5 20.5v-6.5h5v6.5"/>',
+  game: '<rect x="2.5" y="6.5" width="19" height="11.5" rx="5.7"/><path d="M6.5 12.2h4M8.5 10.2v4M15 13.2h.01M17.5 11.2h.01"/>',
+  med: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18h2"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1.2"/><path d="M12 8v13M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/>',
+};
+const I = (n, s = 24) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24">${P[n]}</svg>`;
+const SB = `<div class="island"></div><div class="sb"><span>9:41</span><span class="r">
+<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" width="3" height="12" rx=".8"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.5 4.2a10 10 0 0114 0M4.2 7.2a6 6 0 018.6 0"/><circle cx="8.5" cy="10.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".45"/></svg>
+</span></div>`;
+const gb = (...ic) => ic.length > 1
+  ? `<div class="gg glass">${ic.map((i) => `<span>${I(i, 22)}</span>`).join('')}</div>`
+  : `<div class="gb glass">${I(ic[0], 22)}</div>`;
+const nav = ({ l = '', r = '' } = {}) => `<div class="nav"><div>${l}</div><div>${r}</div></div>`;
+const TABS = [['book', '日记'], ['note', '笔记'], ['todo', '待办'], ['yen', '记账']];
+const tabbar = (on) => `<div class="tb"><div class="tabs glass">${TABS.map(([ic, name], i) => `<div class="tab${i === on ? ' on' : ''}">${I(ic, 25)}<span>${name}</span></div>`).join('')}</div><div class="tsearch glass">${I('search', 25)}</div></div>`;
+const chev = `<span class="chev">${I('chevR', 16)}</span>`;
+const row = (ic, name, v = '', cls = '') => `<div class="row ${cls}"><span class="ic">${I(ic, 24)}</span><div class="tx"><div class="tt">${name}</div></div><span class="v">${v}${chev}</span></div>`;
+const td = (t, o = {}) => `<div class="row td${o.done ? ' done' : ''}${o.meta || o.src ? ' two' : ''}"><span class="ck${o.done ? ' on' : ''}">${o.done ? I('check', 14) : ''}</span><div class="tx"><div class="tt">${o.pri ? `<span class="pri">${'!'.repeat(o.pri)}</span>` : ''}${t}</div>${o.meta || o.src ? `<div class="tm${o.red ? ' red' : ''}">${o.meta ? `<span>${o.meta}</span>` : ''}${o.src ? `<span class="src">${I('note', 13)}${o.src}</span>` : ''}</div>` : ''}</div></div>`;
+const lx = (ic, name, sub, amt) => `<div class="row lx two"><span class="ci">${I(ic, 20)}</span><div class="tx"><div class="tt">${name}</div><div class="tm">${sub}</div></div><span class="amt">${amt}</span></div>`;
+const jl = ([t, s]) => `<div class="jl"><time>${t}</time><p>${s}</p></div>`;
+const jd = (d, w, s, th = '') => `<div class="row jd"><div class="d"><b>${d}</b><s>${w}</s></div><p>${s}</p>${th}</div>`;
+const week = `<div class="wk">${[['一', 30, 'has out'], ['二', 1, 'has'], ['三', 2, 'has'], ['四', 3, 'has'], ['五', 4, 'on has'], ['六', 5, ''], ['日', 6, '']].map(([w, d, c]) => `<div class="${c}"><s>${w}</s><b>${d}</b></div>`).join('')}</div>`;
+const J = [
+  ['08:47', '地铁上把《置身事内》第三章读完了，土地财政那段终于串起来了'],
+  ['12:40', '午饭和阿哲聊 iOS 端：先做记录，再做整理'],
+  ['21:15', '跑了 5 公里，配速 6′02″'],
+];
+const TAGS = ['#swift', '#读书', '#旅行', '#周会', '#灵感', '#装修'];
+const NOV = [0, 86, 142, 64, 210, 388, 120, 95, 76, 168, 54, 132, 420, 260, 88, 71, 150, 96, 64, 305, 240, 82, 118, 60, 135, 92, 348, 196, 278, 168];
+
+/* The dense style shows more rows per screen, so it gets more of the same data. */
+const S1 = (dense) => `${nav({ r: gb('cal', 'more') })}<div class="bd">
+  <div class="lt">日记</div>${week}
+  <div class="card pad">${J.map(jl).join('')}<div class="jadd">写点什么</div></div>
+  <div class="sh">本周</div>
+  <div class="card">
+    ${jd(3, '周四', '把同步的时间戳问题定位到了：休眠后第一次同步用的是本地时钟，和服务器差了两三秒。')}
+    ${jd(2, '周三', '界面整个过了一遍，删掉一半说明文字，反而清楚了。晚上和爸妈视频。', '<span class="th"></span>')}
+    ${jd(1, '周二', '交了房租。东京的机票再等等，周末看价格。')}
+  </div>
+  ${dense ? `<div class="sh">上周</div><div class="card">
+    ${jd(30, '周一', 'MCP 工具补到 32 个，Claude 能直接帮我记账了。')}
+    ${jd(29, '周日', '和小林去看了电影，回来路上聊了很久。')}
+    ${jd(28, '周六', '大扫除，把书架重新排了一遍。')}</div>` : ''}
+  </div><div class="fade"></div>${tabbar(0)}`;
+
+const S2 = (dense) => `${nav({ r: gb('folder', 'compose') })}<div class="bd">
+  <div class="lt">笔记</div>
+  <div class="card" style="--inset:52px">${row('note', '全部笔记', 128)}${row('pin', '置顶', 5)}</div>
+  <div class="sh">文件夹</div>
+  <div class="card" style="--inset:52px">
+    <div class="row"><span class="ic">${I('folder')}</span><div class="tx"><div class="tt">工作</div></div><span class="v">42<span class="chev">${I('chevD', 16)}</span></span></div>
+    ${row('folder', '周会纪要', 14, 'sub')}${row('folder', '项目', 28, 'sub')}
+    ${row('folder', '学习', 31)}${row('folder', '生活', 18)}${row('folder', '旅行', 9)}${dense ? row('trash', '回收站', 6) : ''}
+  </div>
+  <div class="sh">标签</div>
+  <div class="chips">${TAGS.map((t) => `<span class="chip">${t}</span>`).join('')}</div>
+  ${dense ? `<div class="sh">最近</div><div class="card">
+    <div class="row"><div class="tx"><div class="tt">iOS 端方案</div></div><span class="v">21:08</span></div>
+    <div class="row"><div class="tx"><div class="tt">周会纪要 12-01</div></div><span class="v">12-01</span></div>
+    <div class="row"><div class="tx"><div class="tt">东京行程</div></div><span class="v">12-02</span></div></div>` : ''}
+  </div><div class="fade"></div>${tabbar(1)}`;
+
+const S3 = (dense) => `${nav({ r: gb('more') })}<div class="bd">
+  <div class="lt">待办</div>
+  <div class="seg"><span class="on">今天<small>4</small></span><span>计划</span><span>全部</span><span>已完成</span></div>
+  <div class="sh">逾期</div>
+  <div class="card" style="--inset:52px">${td('预约牙医', { meta: '12月2日', red: 1 })}</div>
+  <div class="sh">今天</div>
+  <div class="card" style="--inset:52px">
+    ${td('修复同步时间戳漂移', { pri: 2, src: '周会纪要 12-01' })}
+    ${td('交 12 月房租', { done: 1 })}
+    ${td('给妈妈回电话', { meta: '20:00' })}
+    ${td('买周末去苏州的车票', { pri: 1 })}
+    <div class="row td new"><span class="ck"></span><div class="tx"><div class="tt">新建待办</div></div></div>
+  </div>
+  <div class="sh">笔记中</div>
+  <div class="card" style="--inset:52px">${td('更新 README 截图', { src: 'iOS 端方案' })}${td('对比 SwiftData 和 GRDB', { src: 'iOS 端方案' })}${dense ? td('补同步冲突的测试', { src: '同步引擎设计' }) : ''}</div>
+  </div><div class="fade"></div>${tabbar(2)}`;
+
+const S4 = (dense) => `${nav({ r: gb('chart', 'plus') })}<div class="bd">
+  <div class="lt">11月 <span style="color:var(--l3);display:grid">${I('chevD', 20)}</span></div>
+  <div class="sum"><div class="k">支出</div><div class="big">¥9,862.30</div><div class="sub"><span>收入 ¥18,500.00</span><span>结余 ¥8,637.70</span></div></div>
+  <div class="card chart">
+    <div class="bars"><em>3,800</em>${NOV.map((v, i) => (i === 0 ? '<i class="cap" style="height:100%"></i>' : `<i${i === 29 ? ' class="now"' : ''} style="height:${Math.round((v / 420) * 78)}%"></i>`)).join('')}</div>
+    <div class="axis"><span>1</span><span>8</span><span>15</span><span>22</span><span>30</span></div>
+  </div>
+  <div class="sh">11月30日 周一<span>−168.40</span></div>
+  <div class="card" style="--inset:64px">${lx('bag', '盒马', '购物 · 19:20', '−132.40')}${lx('food', '午餐', '餐饮 · 12:35', '−28.00')}${lx('tram', '地铁', '交通 · 08:52', '−8.00')}</div>
+  <div class="sh">11月29日 周日<span>−277.50</span></div>
+  <div class="card" style="--inset:64px">${lx('food', '晚餐', '餐饮 · 19:40', '−156.00')}${dense ? lx('game', '电影', '娱乐 · 15:10', '−90.00') + lx('tram', '滴滴', '交通 · 22:05', '−31.50') : ''}</div>
+  </div><div class="fade"></div>${tabbar(3)}`;
+
+const S5 = () => `${nav({ l: gb('chevL'), r: gb('share', 'more') })}<div class="bd"><div class="doc">
+  <h1>iOS 端方案</h1><div class="meta">12月4日 21:08 · 工作</div>
+  <p>先做记录，再做整理。手机上最常做的三件事：记一笔、往今天的日记里加一句、看待办。</p>
+  <p><span class="tag">#swift</span><span class="tag">#ios</span></p>
+  <h2>第一版范围</h2>
+  <div class="cl done"><span class="ck on">${I('check', 13)}</span><span>读写现有的 SQLite 库</span></div>
+  <div class="cl"><span class="ck"></span><span>同步引擎移植到 Swift</span></div>
+  <div class="cl"><span class="ck"></span><span>编辑器：先支持 Markdown 子集</span></div>
+  <pre><span class="kw">struct</span> <span class="ty">Entry</span>: <span class="ty">Identifiable</span> {
+  <span class="kw">let</span> id: <span class="ty">UUID</span>
+  <span class="kw">var</span> day: <span class="ty">Date</span>
+  <span class="kw">var</span> text: <span class="ty">String</span>
+}</pre>
+  <h2>先不做</h2>
+  <p>事项预算、分享为网页、HTML 块，等记录这条线顺了再说。</p>
+  <div class="img"></div>
+  </div></div><div class="fade"></div>
+  <div class="bbar"><div class="gg glass">${['checklist', 'photo', 'clip'].map((i) => `<span>${I(i, 22)}</span>`).join('')}</div><div class="gb glass">${I('compose', 24)}</div></div>`;
+
+/* ───────── board ───────── */
+const TINT = {
+  journal: '--tint:#de8726;--tint2:#e0604f',
+  notes: '--tint:#3f7ad8;--tint2:#36a59b',
+  todo: '--tint:#2c9d6b;--tint2:#b3b53a',
+  ledger: '--tint:#df5b49;--tint2:#e6a13a',
+};
+const SCREENS = [['日记', S1, 'journal'], ['笔记', S2, 'notes'], ['待办', S3, 'todo'], ['记账', S4, 'ledger'], ['笔记正文', S5, 'notes']];
+const shots = (st) => SCREENS.map(([name, f, tint]) => `<figure class="shot"><div class="dev"><div class="phone st-${st}" style="${TINT[tint]}">${SB}${f(st === 'con')}<div class="home"></div></div></div><figcaption>${name}</figcaption></figure>`).join('');
+const dir = (id, k, name, motto, facts) => `<section class="dir" id="${id}"><header><span class="k">${k}</span><h2>${name}</h2><span class="motto">${motto}</span></header><ul class="facts">${facts.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ul><div class="shots">${shots(id)}</div></section>`;
+
+document.getElementById('app').innerHTML = [
+  dir('sys', '①', '系统', '上一版：和系统自带应用一个样子', [['字体', 'SF Pro'], ['颜色', '灰底白卡，琥珀强调色'], ['实现', '<code>List(.insetGrouped)</code>，不用自定义']]),
+  dir('paper', '②', '纸页', '像一本纸质笔记本，读和写优先', [['字体', '标题和正文用衬线（New York / 宋体）'], ['颜色', '暖白纸底，陶土红'], ['形状', '没有卡片，只有细线和留白'], ['实现', '<code>.fontDesign(.serif)</code> + <code>.listStyle(.plain)</code>']]),
+  dir('con', '③', '工作台', '和 Mac 端同一套视觉，一屏看到更多', [['字体', '15pt，时间和数量用等宽'], ['颜色', '石墨灰 + 琥珀，深色优先'], ['形状', '小圆角描边卡片，行高 44'], ['实现', '自定义行和卡片样式']]),
+  dir('glass', '④', '玻璃', '每个模块一种颜色，半透明卡片浮在渐变底上', [['字体', '标题和数字用圆体'], ['颜色', '日记橙、笔记蓝、待办绿、记账红'], ['形状', '大圆角玻璃卡片'], ['实现', '<code>.glassEffect()</code> + <code>.fontDesign(.rounded)</code>']]),
+  `<section class="cmp" id="cmp"><h2>对比</h2><table>
+  <thead><tr><th></th><th>① 系统</th><th>② 纸页</th><th>③ 工作台</th><th>④ 玻璃</th></tr></thead><tbody>
+  <tr><th>气质</th><td>中性，不抢内容</td><td>安静，偏阅读</td><td>工具感，信息密</td><td>活泼，辨识度高</td></tr>
+  <tr><th>一屏行数</th><td>中</td><td>中，正文字号更大</td><td>最多，约多 3 成</td><td>最少</td></tr>
+  <tr><th>和 Mac 端</th><td>接近「备忘录」布局</td><td>接近最早的纸页稿</td><td>和「工作台」一致</td><td>接近「液态玻璃」布局</td></tr>
+  <tr><th>实现量</th><td>最小</td><td>小，换字体和列表样式</td><td>中，行和卡片都要自己写</td><td>中，背景、卡片和各模块配色</td></tr>
+  <tr><th>要注意</th><td>容易显得没有个性</td><td>衬线中文在小字号下发虚，只用在标题和正文</td><td>触控目标不能小于 44pt</td><td>渐变和多色用多了显得花，深色下要压暗</td></tr>
+  </tbody></table></section>`,
+].join('');
+
+/* fit five phones in a row when there is room */
+const root = document.documentElement;
+const fit = () => {
+  const w = document.querySelector('.shots').clientWidth;
+  const z = (w - 4 * 24 - 6) / 5 / 410;
+  root.style.setProperty('--zoom', z >= 0.5 ? Math.min(0.8, z).toFixed(3) : 0.62);
+};
+fit();
+addEventListener('resize', fit);
+
+/* click a phone to see it at full size */
+const lb = document.getElementById('lb');
+document.getElementById('app').addEventListener('click', (e) => {
+  const d = e.target.closest('.dev');
+  if (!d) return;
+  const c = d.cloneNode(true);
+  c.style.zoom = Math.min(1, (innerHeight - 48) / 864).toFixed(3);
+  lb.replaceChildren(c);
+  lb.hidden = false;
+});
+lb.addEventListener('click', () => (lb.hidden = true));
+addEventListener('keydown', (e) => e.key === 'Escape' && (lb.hidden = true));
+
+const q = new URLSearchParams(location.search).get('theme');
+const setTheme = (t) => {
+  root.dataset.theme = t;
+  document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+};
+setTheme(q || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+document.getElementById('theme').addEventListener('click', (e) => e.target.dataset.t && setTheme(e.target.dataset.t));
+</script>
+</body>
+</html>

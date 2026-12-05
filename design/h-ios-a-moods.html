@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily Notebook · iOS 方案 A · 三版</title>
+<style>
+/* Direction A (one tab per module), three takes on one mood: earthy colour,
+   soft depth, frosted layers, big rounded numerals.
+   v1 暖光  gradient above a frosted panel; the hero is a chart, not an object
+   v2 色卡  a light page of soft colour blocks with one deep card per tab
+   v3 夜色  the whole screen is a deep gradient; content sits on glass cards */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --rounded: ui-rounded, "SF Pro Rounded", -apple-system, "PingFang SC", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --zoom: 0.62;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #e9e9ed; --page-text: #1d1d1f; --page-2: #5f5f66; --page-3: #8e8e93; --page-line: rgba(0,0,0,.1); --page-card: #f6f6f8; --page-accent: #9a4f38;
+  --label: #1f1c1a; --l2: rgba(45,38,34,.62); --l3: rgba(45,38,34,.32); --sep: rgba(45,38,34,.1);
+  --pn1: rgba(255,255,255,.5); --pn2: rgba(255,255,255,.86); --pn-line: rgba(255,255,255,.85); --grab: rgba(0,0,0,.2);
+  --tk: rgba(255,255,255,.9); --fill: rgba(60,45,40,.07); --on-ink: #fff;
+  --red: #d2452f;
+  --glass: rgba(255,255,255,.7); --glass-line: rgba(255,255,255,.95); --glass-shadow: 0 8px 24px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.04);
+  --v2bg: #f7f4ef; --card: #ffffff; --bc-line: rgba(255,255,255,.7); --tile: rgba(255,255,255,.62);
+  --peach: #f8ddcf; --lav: #e3e4f8; --mint: #dceee1; --sand: #f3ebd2; --sky: #dce9f4;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c0c0d; --page-text: #ececee; --page-2: #a5a5ab; --page-3: #6f6f76; --page-line: rgba(255,255,255,.1); --page-card: #161618; --page-accent: #e9a184;
+  --label: #f1ece6; --l2: rgba(241,236,230,.62); --l3: rgba(241,236,230,.3); --sep: rgba(241,236,230,.1);
+  --pn1: rgba(255,255,255,.09); --pn2: rgba(255,255,255,.04); --pn-line: rgba(255,255,255,.14); --grab: rgba(255,255,255,.28);
+  --tk: rgba(255,255,255,.09); --fill: rgba(255,255,255,.08); --on-ink: #17140f;
+  --red: #f07a66;
+  --glass: rgba(56,54,54,.7); --glass-line: rgba(255,255,255,.13); --glass-shadow: 0 8px 24px rgba(0,0,0,.5);
+  --v2bg: #131211; --card: #201f1e; --bc-line: rgba(255,255,255,.06); --tile: rgba(255,255,255,.08);
+  --peach: #3b2a23; --lav: #2a2b40; --mint: #24332a; --sand: #353021; --sky: #23303b;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 64px; }
+body { margin: 0; background: var(--page); color: var(--page-text); font: 14px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* ───────── page chrome ───────── */
+.top { position: sticky; top: 0; z-index: 50; height: 52px; display: flex; align-items: center; gap: 20px; padding: 0 32px; background: color-mix(in srgb, var(--page) 82%, transparent); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--page-line); }
+.top b { font-weight: 600; white-space: nowrap; }
+.top nav { display: flex; gap: 4px; margin-left: 8px; }
+.top nav a { color: var(--page-2); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
+.top nav a:hover { background: var(--page-line); color: var(--page-text); }
+.top .sp { flex: 1; }
+.pseg { display: flex; background: var(--page-line); border-radius: 7px; padding: 2px; }
+.pseg button { padding: 3px 12px; border-radius: 5px; font-size: 13px; color: var(--page-2); white-space: nowrap; }
+.pseg button.on { background: var(--page-card); color: var(--page-text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.top a:focus-visible, .pseg button:focus-visible { outline: 2px solid var(--page-accent); outline-offset: 1px; }
+.dir { max-width: 1320px; margin: 0 auto; padding: 40px 32px 12px; }
+.dir header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.dir header .k { font: 600 13px/1 var(--mono); color: var(--page-accent); border: 1px solid currentColor; border-radius: 5px; padding: 4px 7px; position: relative; top: -3px; }
+.dir h2 { font-size: 24px; font-weight: 600; margin: 0; }
+.dir .motto { color: var(--page-2); font-size: 15px; }
+.facts { display: flex; gap: 8px 28px; flex-wrap: wrap; margin: 0 0 24px; padding: 0; list-style: none; color: var(--page-2); font-size: 13px; }
+.facts b { color: var(--page-3); font-weight: 500; margin-right: 8px; }
+.shots { display: flex; gap: 24px; flex-wrap: wrap; }
+.shot { margin: 0; }
+.shot .dev { cursor: zoom-in; }
+.shot figcaption { margin-top: 10px; padding-left: 6px; display: flex; flex-direction: column; }
+.shot figcaption b { font-size: 13px; font-weight: 600; }
+.shot figcaption span { font-size: 12px; color: var(--page-3); }
+.cmp { max-width: 1320px; margin: 0 auto; padding: 36px 32px 80px; }
+.cmp h2 { font-size: 24px; font-weight: 600; margin: 0 0 16px; }
+.cmp table { width: 100%; border-collapse: collapse; background: var(--page-card); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.cmp th, .cmp td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--page-line); vertical-align: top; }
+.cmp tr:last-child > * { border-bottom: 0; }
+.cmp tbody th { font-weight: 500; color: var(--page-3); width: 110px; white-space: nowrap; }
+.cmp thead th { font-weight: 600; }
+.lightbox { position: fixed; inset: 0; z-index: 100; background: color-mix(in srgb, var(--page) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; place-items: center; cursor: zoom-out; }
+.lightbox[hidden] { display: none; }
+
+/* ───────── device and shared parts ───────── */
+.dev { zoom: var(--zoom); padding: 10px; border-radius: 65px; background: #121214; box-shadow: inset 0 0 0 1.5px #3c3c40, 0 26px 50px rgba(0,0,0,.18); }
+.phone { width: 390px; height: 844px; border-radius: 55px; position: relative; overflow: hidden; color: var(--label); font: 400 17px/22px var(--font); }
+.island { position: absolute; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; background: #000; border-radius: 20px; z-index: 40; }
+.sb { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 4px 32px 0 50px; font: 600 17px/22px var(--font); z-index: 39; color: var(--sbc, #fff); }
+.sb .r { display: flex; gap: 6px; align-items: center; }
+.home { position: absolute; bottom: 8px; left: 50%; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: var(--label); z-index: 40; }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i .f { fill: currentColor; stroke: none; }
+.glass { background: var(--glass); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: inset 0 0 0 1px var(--glass-line), var(--glass-shadow); }
+
+.hd { position: absolute; top: 62px; left: 24px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; z-index: 5; }
+.hd h1 { font: 800 32px/38px var(--rounded); margin: 0; display: flex; align-items: center; gap: 6px; }
+.hd p { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: rgba(255,255,255,.76); }
+.hbs { display: flex; gap: 10px; }
+.hb { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.12), 0 6px 16px rgba(0,0,0,.12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+.n { font-family: var(--rounded); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.3px; }
+.n i { font-style: normal; font-size: .52em; font-weight: 600; letter-spacing: 0; }
+.n i:first-child { margin-right: 1px; }
+.n u { text-decoration: none; font: 500 .34em/1 var(--font); margin-left: 4px; letter-spacing: 0; opacity: .8; }
+
+.tb { position: absolute; left: 20px; right: 20px; bottom: 22px; display: flex; gap: 10px; z-index: 8; }
+.tabs { flex: 1; height: 62px; border-radius: 31px; display: flex; padding: 4px; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 500 10px/12px var(--font); border-radius: 27px; }
+.tab.on { background: var(--fill); color: var(--ink); }
+.tsearch { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to bottom, transparent, var(--fadec) 72%); z-index: 4; pointer-events: none; }
+
+/* rows shared by all three */
+.r { display: flex; align-items: center; gap: 12px; min-height: 50px; }
+.r .tx { flex: 1; min-width: 0; }
+.r .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r .t2 { font-size: 13px; line-height: 18px; color: var(--l2); display: flex; gap: 4px; align-items: center; white-space: nowrap; overflow: hidden; }
+.r.done .t1 { color: var(--l3); text-decoration: line-through; }
+.r .due { font: 600 14px/20px var(--rounded); color: var(--l2); font-variant-numeric: tabular-nums; flex: none; }
+.r .due.red { color: var(--red); }
+.r .am { font-size: 17px; flex: none; }
+.r .am.n i { font-size: .72em; }
+.r .ct { font: 700 17px var(--rounded); color: var(--l2); flex: none; }
+.r.j { align-items: flex-start; min-height: 0; padding: 6px 0; }
+.r.j time { font: 600 14px/22px var(--rounded); color: var(--ink); width: 44px; flex: none; font-variant-numeric: tabular-nums; }
+.r.j p { margin: 0; font-size: 16px; line-height: 22px; }
+.r.new { color: var(--l3); }
+.ck { width: 24px; height: 24px; border-radius: 50%; border: 1.75px solid var(--l3); flex: none; display: grid; place-items: center; }
+.ck.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.pri { color: var(--red); font-weight: 700; margin-right: 6px; font-family: var(--rounded); }
+.ti { width: 36px; height: 36px; border-radius: 11px; background: var(--tile); color: var(--ink); display: grid; place-items: center; flex: none; }
+.lb { font-size: 13px; line-height: 18px; color: var(--l2); display: flex; justify-content: space-between; align-items: baseline; }
+.lb b { font: 600 15px/20px var(--font); color: var(--label); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 16px; background: var(--tk); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; }
+.seg { display: flex; background: var(--fill); border-radius: 18px; padding: 2px; height: 36px; }
+.seg span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; font: 500 15px/1 var(--font); border-radius: 16px; white-space: nowrap; }
+.seg span.on { background: var(--tk); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.seg small { font: 600 13px var(--rounded); color: var(--l2); }
+.bars { display: flex; align-items: flex-end; gap: 3px; }
+.bars i { flex: 1; border-radius: 2px; background: currentColor; opacity: .45; }
+.bars i.cap { opacity: 1; }
+.th { width: 46px; height: 46px; border-radius: 12px; flex: none; background: linear-gradient(140deg, #cdb894, #8ea4a6); }
+
+/* ═════════ v1 暖光 ═════════ */
+.v1 { background: linear-gradient(180deg, var(--g1) 0%, var(--g2) var(--s2, 38%), var(--g3) var(--s3, 56%), var(--g4) var(--s4, 72%)); --fadec: var(--g4); --tile: var(--soft); }
+[data-theme="light"] .v1.m-journal { --g1: #6f3c2c; --g2: #b9674f; --g3: #e7a48b; --g4: #fbeae1; --ink: #8a4632; --soft: #f8dccf; }
+[data-theme="light"] .v1.m-notes   { --g1: #4d453e; --g2: #867a6f; --g3: #c9bfb4; --g4: #f4f0eb; --ink: #5c5148; --soft: #ebe4dc; }
+[data-theme="light"] .v1.m-todo    { --g1: #68491a; --g2: #b3883a; --g3: #e3c588; --g4: #faf2e0; --ink: #7a5a22; --soft: #f3e6c6; }
+[data-theme="light"] .v1.m-ledger  { --g1: #5c2b37; --g2: #a55968; --g3: #dea4ad; --g4: #f9eaec; --ink: #7a3a48; --soft: #f5dadf; }
+[data-theme="dark"] .v1.m-journal  { --g1: #4c281d; --g2: #6f3c2c; --g3: #2b1b16; --g4: #141110; --ink: #eba588; --soft: rgba(235,165,136,.16); }
+[data-theme="dark"] .v1.m-notes    { --g1: #36302b; --g2: #584f47; --g3: #25211e; --g4: #121110; --ink: #d3c8bc; --soft: rgba(211,200,188,.14); }
+[data-theme="dark"] .v1.m-todo     { --g1: #463111; --g2: #6f531f; --g3: #2a2114; --g4: #13110d; --ink: #e6c682; --soft: rgba(230,198,130,.15); }
+[data-theme="dark"] .v1.m-ledger   { --g1: #3f1d26; --g2: #6a3441; --g3: #2a181c; --g4: #141011; --ink: #e9a7b3; --soft: rgba(233,167,179,.15); }
+.panel { position: absolute; left: 10px; right: 10px; bottom: 0; border-radius: 40px 40px 0 0; padding: 26px 14px 0; background: linear-gradient(180deg, var(--pn1), var(--pn2) 140px); backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%); box-shadow: inset 0 1px 0 var(--pn-line), 0 -12px 34px rgba(0,0,0,.08); z-index: 3; }
+.panel::before { content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--grab); }
+.panel .lb { margin: 12px 8px 8px; }
+.panel .lb:first-child { margin-top: 2px; }
+.panel .r { background: var(--tk); border-radius: 20px; padding: 8px 14px; margin-bottom: 8px; min-height: 56px; box-shadow: inset 0 1px 0 var(--pn-line); }
+.panel .r.j { padding: 10px 14px; align-items: center; }
+.panel .r.new { background: none; box-shadow: inset 0 0 0 1.5px var(--sep); }
+.panel .seg { margin-bottom: 4px; }
+.stat { position: absolute; top: 146px; left: 24px; color: #fff; }
+.stat small { display: block; font-size: 13px; line-height: 18px; opacity: .76; }
+.stat .n { font-size: 60px; line-height: 64px; display: block; }
+.heat { position: absolute; top: 150px; right: 24px; display: grid; grid-template-columns: repeat(7, 24px); gap: 7px; }
+.heat s { text-decoration: none; font-size: 11px; line-height: 12px; text-align: center; color: rgba(255,255,255,.6); }
+.heat i { height: 24px; border-radius: 8px; background: rgba(255,255,255,.14); }
+.heat i.a { background: rgba(255,255,255,.55); }
+.heat i.b { background: rgba(255,255,255,.92); }
+.heat i.t { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+.heat i.f { background: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); }
+.strip { position: absolute; left: 16px; right: 0; display: flex; gap: 10px; overflow: hidden; }
+.gcard { flex: none; border-radius: 22px; padding: 12px 14px; background: color-mix(in srgb, var(--g1) 34%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.08); color: #fff; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); position: relative; }
+.gcard b { display: block; font: 600 15px/20px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard p { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.8); display: -webkit-box; -webkit-line-clamp: var(--lc, 2); -webkit-box-orient: vertical; overflow: hidden; }
+.gcard .gf { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: rgba(255,255,255,.7); }
+.ring { position: absolute; top: 140px; left: 24px; width: 124px; height: 124px; color: #fff; }
+.ring .n { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 44px; font-size: 32px; line-height: 36px; }
+.ring .n i { font-size: .6em; opacity: .75; }
+.pills { display: flex; gap: 8px; margin-top: 8px; }
+.pills span { height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(255,255,255,.16); display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.pills b { font: 700 14px var(--rounded); }
+.area { position: absolute; left: 0; right: 0; top: 248px; }
+.area text { font: 500 11px var(--rounded); fill: rgba(255,255,255,.7); }
+
+/* ═════════ v2 色卡 ═════════ */
+.v2 { background: radial-gradient(540px 380px at 16% -8%, var(--wash), transparent 72%), var(--v2bg); --sbc: var(--label); --fadec: var(--v2bg); --tk: var(--card); --tile: color-mix(in srgb, var(--ink) 10%, transparent); }
+[data-theme="light"] .v2.m-journal { --wash: #f4c7b0; --ink: #8a4632; --d1: #7a3f2e; --d2: #b06049; }
+[data-theme="light"] .v2.m-notes   { --wash: #ecdda6; --ink: #6a5320; --d1: #55461f; --d2: #8a7436; }
+[data-theme="light"] .v2.m-todo    { --wash: #cdd2f6; --ink: #3b4a8a; --d1: #2c3767; --d2: #4d5ea0; }
+[data-theme="light"] .v2.m-ledger  { --wash: #bfe2cc; --ink: #3a5a45; --d1: #2c4636; --d2: #4b7059; }
+[data-theme="dark"] .v2.m-journal  { --wash: rgba(170,90,60,.42); --ink: #eba588; --d1: #6a3526; --d2: #99543f; }
+[data-theme="dark"] .v2.m-notes    { --wash: rgba(150,125,50,.36); --ink: #e2cd8d; --d1: #4b3d1a; --d2: #77642e; }
+[data-theme="dark"] .v2.m-todo     { --wash: rgba(80,95,180,.4); --ink: #acb9ee; --d1: #2a3463; --d2: #47579a; }
+[data-theme="dark"] .v2.m-ledger   { --wash: rgba(70,130,95,.36); --ink: #a9d3b6; --d1: #284032; --d2: #456a53; }
+.v2 .hd { color: var(--label); }
+.v2 .hd p { color: var(--l2); }
+.v2 .hb { background: var(--glass); color: var(--label); box-shadow: inset 0 0 0 1px var(--glass-line), var(--glass-shadow); }
+.body { position: absolute; top: 134px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 12px; }
+.bc { border-radius: 28px; padding: 16px; background: var(--c, var(--card)); position: relative; box-shadow: inset 0 1px 0 var(--bc-line); }
+.bc.deep { background: linear-gradient(140deg, var(--d1), var(--d2)); color: #fff; --l2: rgba(255,255,255,.76); --l3: rgba(255,255,255,.4); box-shadow: 0 14px 28px color-mix(in srgb, var(--d1) 26%, transparent); }
+.bc.g { padding: 12px 16px 6px; }
+.bc.sm { padding: 12px 16px; border-radius: 24px; display: flex; gap: 14px; align-items: center; }
+.bc.sm p { margin: 0; flex: 1; font-size: 14px; line-height: 20px; color: var(--l2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bc .big { font-size: 30px; line-height: 36px; display: block; margin-top: 2px; }
+.bc.deep .big { font-size: 44px; line-height: 50px; }
+.row2 { display: flex; gap: 12px; }
+.row2 > * { flex: 1; min-width: 0; }
+.jtop { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.jtop .n { font-size: 64px; line-height: 64px; color: var(--ink); letter-spacing: -2px; }
+.jtop div { flex: 1; }
+.jtop div b { display: block; font: 600 17px/22px var(--font); }
+.jtop div span { font-size: 13px; line-height: 18px; color: var(--l2); }
+.jtop .add { width: 40px; height: 40px; border-radius: 50%; background: var(--tile); color: var(--ink); display: grid; place-items: center; }
+.dots { display: flex; gap: 5px; margin-top: 10px; }
+.dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--l3); opacity: .5; }
+.dots i.a { background: var(--ink); opacity: 1; }
+.dn { width: 36px; text-align: center; flex: none; }
+.dn .n { display: block; font-size: 24px; line-height: 26px; color: var(--ink); }
+.dn s { text-decoration: none; font-size: 12px; line-height: 16px; color: var(--l2); }
+.v2 .chips { flex-wrap: nowrap; overflow: hidden; margin-right: -16px; }
+.v2 .chip.on { background: var(--label); color: var(--v2bg); }
+.chip em { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.cols { display: flex; gap: 12px; align-items: flex-start; }
+.cols > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.nc { border-radius: 24px; padding: 14px; background: var(--c); box-shadow: inset 0 1px 0 var(--bc-line); }
+.nc.deep { background: linear-gradient(150deg, var(--d1), var(--d2)); color: #fff; --l2: rgba(255,255,255,.78); }
+.nc b { display: block; font: 600 16px/22px var(--font); }
+.nc p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--l2); display: -webkit-box; -webkit-line-clamp: var(--lc, 3); -webkit-box-orient: vertical; overflow: hidden; }
+.nc .nf { margin-top: 10px; font-size: 12px; line-height: 16px; color: var(--l2); display: flex; justify-content: space-between; }
+.nc .im { height: 84px; border-radius: 14px; margin-bottom: 10px; background: linear-gradient(160deg, #9fb3c8, #55657c 70%, #c98f6b); }
+.sring { position: absolute; right: 18px; top: 50%; margin-top: -40px; width: 80px; height: 80px; }
+.cat { border-radius: 22px; padding: 12px; background: var(--c); box-shadow: inset 0 1px 0 var(--bc-line); }
+.cat .ti { width: 32px; height: 32px; border-radius: 10px; }
+.cat small { display: block; font-size: 13px; line-height: 18px; color: var(--l2); margin-top: 8px; }
+.cat .n { font-size: 17px; line-height: 22px; font-weight: 700; }
+
+/* ═════════ v3 夜色 ═════════ */
+.v3 { background: radial-gradient(440px 380px at 84% 10%, var(--glow), transparent 70%), linear-gradient(180deg, var(--g1), var(--g2) 46%, var(--g3)); --label: #fff; --l2: rgba(255,255,255,.72); --l3: rgba(255,255,255,.42); --sep: rgba(255,255,255,.14); --ink: #fff; --on-ink: var(--g1); --red: #ffb0a0; --fadec: var(--g3); --tile: rgba(255,255,255,.14); --tk: rgba(255,255,255,.14); --fill: rgba(255,255,255,.14); --glass: rgba(255,255,255,.14); --glass-line: rgba(255,255,255,.22); --glass-shadow: 0 8px 24px rgba(0,0,0,.2); }
+[data-theme="light"] .v3.m-journal { --g1: #8c4a36; --g2: #a85d46; --g3: #6e3828; --glow: rgba(255,200,165,.5); }
+[data-theme="light"] .v3.m-notes   { --g1: #5a5f67; --g2: #6f747c; --g3: #45494f; --glow: rgba(225,230,240,.4); }
+[data-theme="light"] .v3.m-todo    { --g1: #3d4c8c; --g2: #5364a6; --g3: #2f3b70; --glow: rgba(185,200,255,.45); }
+[data-theme="light"] .v3.m-ledger  { --g1: #4b5e42; --g2: #627a56; --g3: #3a4a33; --glow: rgba(215,240,190,.4); }
+[data-theme="dark"] .v3.m-journal  { --g1: #3c1f17; --g2: #562c20; --g3: #1c100c; --glow: rgba(255,160,115,.3); }
+[data-theme="dark"] .v3.m-notes    { --g1: #26282c; --g2: #34373c; --g3: #131415; --glow: rgba(200,210,225,.2); }
+[data-theme="dark"] .v3.m-todo     { --g1: #1a2140; --g2: #283462; --g3: #0e1120; --glow: rgba(140,160,255,.28); }
+[data-theme="dark"] .v3.m-ledger   { --g1: #1f271b; --g2: #2f3c29; --g3: #10140e; --glow: rgba(180,225,150,.2); }
+.v3 .tab { color: rgba(255,255,255,.8); }
+.v3 .tab.on { background: rgba(255,255,255,.2); color: #fff; }
+.v3 .body { top: 128px; }
+.gc { border-radius: 28px; padding: 14px 16px; background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.12); backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); }
+.gc.g { padding: 12px 16px 6px; }
+.hero { display: flex; align-items: flex-end; gap: 12px; padding: 0 8px; min-height: 92px; }
+.hero .n { font-size: 96px; line-height: 92px; letter-spacing: -3px; }
+.hero .n.mid { font-size: 52px; line-height: 60px; letter-spacing: -1px; }
+.hero div { padding-bottom: 12px; }
+.hero div b { display: block; font: 700 22px/28px var(--font); }
+.hero div span { font-size: 15px; line-height: 20px; color: var(--l2); }
+.wk3 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.wk3 div { height: 58px; border-radius: 18px; background: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); display: flex; flex-direction: column; align-items: center; padding-top: 7px; position: relative; }
+.wk3 s { text-decoration: none; font-size: 11px; line-height: 14px; opacity: .7; }
+.wk3 b { font: 700 18px/22px var(--rounded); }
+.wk3 .has::after { content: ""; position: absolute; bottom: 7px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .8; }
+.wk3 .on { background: #fff; color: var(--g1); }
+.wk3 .out { opacity: .5; }
+.fd3 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fd3 .gc { border-radius: 24px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.fd3 .n { font-size: 24px; color: var(--l2); font-weight: 700; }
+.pg3 { display: flex; gap: 6px; padding: 0 8px; }
+.pg3 i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); }
+.pg3 i.a { background: #fff; }
+
+@media (max-width: 760px) { .top nav { display: none; } .dir, .cmp { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>iOS 方案 A · 三版</b>
+  <nav><a href="#v1">① 暖光</a><a href="#v2">② 色卡</a><a href="#v3">③ 夜色</a><a href="#cmp">对比</a><a href="g-ios-material.html">← 上一版</a><a href="i-ios-warm.html">暖光完整稿 →</a></nav>
+  <span class="sp"></span>
+  <div class="pseg" id="theme"><button data-t="light">浅色</button><button data-t="dark">深色</button></div>
+</div>
+<main id="app"></main>
+<div class="lightbox" id="lb" hidden></div>
+
+<script>
+const P = {
+  chevL: '<path d="M15 5l-7 7 7 7"/>', chevR: '<path d="M9 5l7 7-7 7"/>', chevD: '<path d="M5 9l7 7 7-7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+  more: '<circle class="f" cx="5" cy="12" r="1.7"/><circle class="f" cx="12" cy="12" r="1.7"/><circle class="f" cx="19" cy="12" r="1.7"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>',
+  note: '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h4.5"/>',
+  todo: '<circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
+  yen: '<circle cx="12" cy="12" r="8.5"/><path d="M9 7.5l3 4.5 3-4.5M12 12v5M9.5 12.5h5M9.5 15h5"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 012-2h3.6l2 2h7.4a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2V7.5z"/>',
+  hash: '<path d="M9.5 4L8 20M16 4l-1.5 16M4.5 9h15.5M4 15h15.5"/>',
+  pin: '<path d="M12 16.5V21M8.5 3.5h7l-1 6.5 3 3.5v1.5h-11v-1.5l3-3.5-1-6.5z"/>',
+  share: '<path d="M12 15V3.5M8 7.5l4-4 4 4M7 11H6a1.5 1.5 0 00-1.5 1.5v6A1.5 1.5 0 006 20h12a1.5 1.5 0 001.5-1.5v-6A1.5 1.5 0 0018 11h-1"/>',
+  compose: '<path d="M19 13.5V18a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h4.5"/><path d="M18.3 3.7a1.7 1.7 0 012.4 2.4L12.5 14.3l-3.2.9.9-3.2 8.1-8.3z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>',
+  checklist: '<path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5"/><circle cx="6" cy="19" r="1.6"/>',
+  clip: '<path d="M20 11.5l-7.8 7.8a4.5 4.5 0 01-6.4-6.4l8-8a3 3 0 014.3 4.3l-7.9 7.9a1.5 1.5 0 01-2.2-2.1l7.2-7.2"/>',
+  photo: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l4.5-4.5 3.5 3.5 3-3 5 5"/>',
+  table: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 10h17M3.5 14.5h17M10 5v14"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  library: '<path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 01-.6-8.96A6 6 0 0118 10.5a4 4 0 01-.5 8H7z"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  back: '<path d="M9 5.5h10a2 2 0 012 2v9a2 2 0 01-2 2H9L3 12l6-6.5zM12 9.5l5 5M17 9.5l-5 5"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l.8 12A1.5 1.5 0 008.8 20h6.4a1.5 1.5 0 001.5-1.5l.8-12"/>',
+  chart: '<path d="M5 20v-9M10 20V5M15 20v-7M20 20V9"/>',
+  shift: '<path d="M12 4l8 9h-4.5v6.5h-7V13H4l8-9z"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
+  kbdown: '<rect x="3" y="4.5" width="18" height="11" rx="2.5"/><path d="M7 8.5h.01M11 8.5h.01M15 8.5h.01M8 12h8M9 19l3 2 3-2"/>',
+  at: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5v5a2.3 2.3 0 004.5.5 8.5 8.5 0 10-3.2 5.6"/>',
+  face: '<path d="M4 8V6.5A2.5 2.5 0 016.5 4H8M16 4h1.5A2.5 2.5 0 0120 6.5V8M20 16v1.5a2.5 2.5 0 01-2.5 2.5H16M8 20H6.5A2.5 2.5 0 014 17.5V16M9 9.5v1.5M15 9.5v1.5M12 9.5v3.5h-1M9 15.5a4.5 4.5 0 006 0"/>',
+  // ledger categories
+  food: '<path d="M4 2.5v6.5a2 2 0 002 2h2a2 2 0 002-2V2.5M7 2.5v19M20 15V2.5a5 5 0 00-4.5 5v5.5a2 2 0 002 2H20zm0 0v6.5"/>',
+  cup: '<path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 011 1v8a4 4 0 01-4 4H7a4 4 0 01-4-4V9a1 1 0 011-1h14a4 4 0 110 8h-1"/>',
+  tram: '<rect x="4.5" y="3" width="15" height="16" rx="3"/><path d="M4.5 11h15M12 3v8M8 19l-2 3M16 19l2 3M8.5 15h.01M15.5 15h.01"/>',
+  bag: '<path d="M6 2.5l-3 4V20a2 2 0 002 2h14a2 2 0 002-2V6.5l-3-4H6zM3 6.5h18M16 10a4 4 0 01-8 0"/>',
+  house: '<path d="M3.5 10.5L12 3.5l8.5 7V19a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 19v-8.5zM9.5 20.5v-6.5h5v6.5"/>',
+  game: '<rect x="2.5" y="6.5" width="19" height="11.5" rx="5.7"/><path d="M6.5 12.2h4M8.5 10.2v4M15 13.2h.01M17.5 11.2h.01"/>',
+  med: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18h2"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1.2"/><path d="M12 8v13M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/>',
+};
+const I = (n, s = 24) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24">${P[n]}</svg>`;
+const SB = `<div class="island"></div><div class="sb"><span>9:41</span><span class="r">
+<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" width="3" height="12" rx=".8"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.5 4.2a10 10 0 0114 0M4.2 7.2a6 6 0 018.6 0"/><circle cx="8.5" cy="10.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".45"/></svg>
+</span></div>`;
+const N = (int, dec = '', pre = '', unit = '', cls = '') => `<span class="n ${cls}">${pre ? `<i>${pre}</i>` : ''}${int}${dec ? `<i>${dec}</i>` : ''}${unit ? `<u>${unit}</u>` : ''}</span>`;
+const hd = (t, sub, btns) => `<div class="hd"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="hbs">${btns.map((b) => `<span class="hb">${I(b, 24)}</span>`).join('')}</div></div>`;
+const TABS = [['book', '日记'], ['note', '笔记'], ['todo', '待办'], ['yen', '记账']];
+const tabbar = (on) => `<div class="fade"></div><div class="tb"><div class="tabs glass">${TABS.map(([ic, name], i) => `<div class="tab${i === on ? ' on' : ''}">${I(ic, 25)}<span>${name}</span></div>`).join('')}</div><div class="tsearch glass">${I('search', 25)}</div></div>`;
+
+/* shared data and rows */
+const J = [['08:47', '地铁上把《置身事内》第三章读完了，土地财政那段终于串起来了'], ['12:40', '午饭和阿哲聊 iOS 端：先做记录，再做整理'], ['21:15', '跑了 5 公里，配速 6′02″']];
+const jr = ([t, s]) => `<div class="r j"><time>${t}</time><p>${s}</p></div>`;
+const PAST = [[3, '周四', '把同步的时间戳问题定位到了：休眠后第一次同步用的是本地时钟。'], [2, '周三', '界面整个过了一遍，删掉一半说明文字，反而清楚了。'], [1, '周二', '交了房租。东京的机票再等等，周末看价格。']];
+const td = (title, o = {}) => `<div class="r${o.done ? ' done' : ''}"><span class="ck${o.done ? ' on' : ''}">${o.done ? I('check', 14) : ''}</span><div class="tx"><div class="t1">${o.pri ? `<span class="pri">${'!'.repeat(o.pri)}</span>` : ''}${title}</div>${o.src ? `<div class="t2">${I('note', 13)}${o.src}</div>` : ''}</div>${o.due ? `<span class="due${o.red ? ' red' : ''}">${o.due}</span>` : ''}</div>`;
+const TODAY = td('修复同步时间戳漂移', { pri: 2, src: '周会纪要 12-01' }) + td('交 12 月房租', { done: 1 }) + td('给妈妈回电话', { due: '20:00' }) + td('买周末去苏州的车票', { pri: 1 });
+const OVER = td('预约牙医', { due: '12月2日', red: 1 });
+const NEW = `<div class="r new">${I('plus', 22)}新建待办</div>`;
+const lx = (ic, name, sub, int, dec) => `<div class="r"><span class="ti">${I(ic, 20)}</span><div class="tx"><div class="t1">${name}</div><div class="t2">${sub}</div></div>${N(int, dec, '', '', 'am')}</div>`;
+const TX = lx('bag', '盒马', '购物 · 19:20', '−132', '.40') + lx('food', '午餐', '餐饮 · 12:35', '−28', '.00') + lx('tram', '地铁', '交通 · 08:52', '−8', '.00');
+const TX2 = lx('food', '晚餐', '餐饮 · 19:40', '−156', '.00') + lx('game', '电影', '娱乐 · 15:10', '−90', '.00');
+const fr = (name, n) => `<div class="r"><span class="ti">${I('folder', 20)}</span><div class="tx"><div class="t1">${name}</div></div><span class="ct">${n}</span></div>`;
+const FOLDERS = [['工作', 42], ['学习', 31], ['生活', 18], ['旅行', 9]];
+const TAGS = ['#swift', '#读书', '#旅行', '#周会', '#灵感'];
+const NOV = [0, 86, 142, 64, 210, 388, 120, 95, 76, 168, 54, 132, 420, 260, 88, 71, 150, 96, 64, 305, 240, 82, 118, 60, 135, 92, 348, 196, 278, 168];
+const bars = (h) => `<div class="bars" style="height:${h}px">${NOV.map((v, i) => (i === 0 ? '<i class="cap" style="height:100%"></i>' : `<i style="height:${Math.round((v / 420) * 76)}%"></i>`)).join('')}</div>`;
+const ring = (size, sw, frac) => { const r = (size - sw) / 2, c = 2 * Math.PI * r; return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="currentColor" stroke-opacity=".22" stroke-width="${sw}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c * frac} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
+/* five weeks of writing, Mon 11-02 … Sun 12-06: 0 none, 1 some, 2 a lot, t today, f future */
+const HEAT = '1102110 1211001 1112101 0111211 1121tff'.replace(/ /g, '');
+
+/* ═════════ v1 ═════════ */
+const V1 = [
+  `${hd('今天', '周五 · 12月4日', ['cal', 'plus'])}
+  <div class="stat"><small>连续</small>${N('11', '', '', '天')}<small>近 5 周写了 27 天</small></div>
+  <div class="heat">${[...'一二三四五六日'].map((w) => `<s>${w}</s>`).join('')}${[...HEAT].map((c) => `<i class="${{ 0: '', 1: 'a', 2: 'b', t: 't', f: 'f' }[c]}"></i>`).join('')}</div>
+  <div class="strip" style="top:336px">${PAST.map(([d, w, s]) => `<div class="gcard" style="width:176px;height:86px"><b>${w} · ${d}日</b><p>${s}</p></div>`).join('')}</div>
+  <div class="panel" style="top:442px"><div class="lb"><b>今天</b><span>3 条</span></div>${J.map(jr).join('')}</div>${tabbar(0)}`,
+
+  `${hd('笔记', '128 篇 · 置顶 5', ['folder', 'compose'])}
+  <div class="strip" style="top:146px">
+    <div class="gcard" style="width:212px;height:168px;--lc:4"><b>iOS 端方案</b><p>先做记录，再做整理。手机上最常做的三件事：记一笔、往今天的日记里加一句、看待办。</p><div class="gf"><span>#swift</span><span>21:08</span></div></div>
+    <div class="gcard" style="width:212px;height:168px;--lc:4"><b>东京行程</b><p>12/19 出发，成田进羽田出。酒店订在上野，离车站五分钟。</p><div class="gf"><span>#旅行</span><span>周三</span></div></div>
+  </div>
+  <div class="panel" style="top:336px"><div class="lb"><b>文件夹</b><span>4</span></div>${FOLDERS.map(([n, c]) => fr(n, c)).join('')}
+    <div class="lb"><b>标签</b></div><div class="chips" style="padding:0 2px">${TAGS.map((t) => `<span class="chip">${t}</span>`).join('')}</div></div>${tabbar(1)}`,
+
+  `${hd('待办', '周五 · 12月4日', ['more'])}
+  <div class="ring">${ring(124, 13, 0.25)}${N('1', ' / 4')}</div>
+  <div class="stat" style="left:172px;top:144px"><small>还剩</small>${N('3', '', '', '项')}<div class="pills"><span>逾期<b>1</b></span><span>计划<b>3</b></span></div></div>
+  <div class="panel" style="top:288px"><div class="seg"><span class="on">今天<small>4</small></span><span>计划</span><span>全部</span><span>已完成</span></div>
+    <div class="lb"><b>逾期</b></div>${OVER}<div class="lb"><b>今天</b></div>${TODAY}${NEW}</div>${tabbar(2)}`,
+
+  (() => {
+    let t = 0; const cum = NOV.map((v, i) => (t += i === 0 ? 3836 : v));
+    const pts = cum.map((c, i) => [20 + i * (350 / 29), 100 - (c / t) * 84]);
+    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+    const [ex, ey] = pts[29];
+    return `${hd(`11月 <span style="opacity:.6;display:grid">${I('chevD', 22)}</span>`, '', ['chart', 'plus'])}
+    <div class="stat" style="top:128px"><small>支出</small>${N('9,862', '.30', '¥')}<small>收入 18,500.00 · 结余 8,637.70</small></div>
+    <svg class="area" width="390" height="128" viewBox="0 0 390 128"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <path d="${line}L370,108L20,108Z" fill="url(#ag)"/><path d="${line}" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${ex}" cy="${ey}" r="5" fill="#fff"/><circle cx="${ex}" cy="${ey}" r="10" fill="#fff" fill-opacity=".25"/>
+      <text x="20" y="124">1日</text><text x="136" y="124">10</text><text x="256" y="124">20</text><text x="352" y="124">30</text></svg>
+    <div class="panel" style="top:392px"><div class="lb"><b>11月30日 周一</b><span>−168.40</span></div>${TX}<div class="lb"><b>11月29日 周日</b><span>−277.50</span></div>${TX2}</div>${tabbar(3)}`;
+  })(),
+];
+
+/* ═════════ v2 ═════════ */
+const nc = (c, title, text, folder, date, lc = 3, extra = '') => `<div class="nc${c === 'deep' ? ' deep' : ''}" style="--c:var(--${c});--lc:${lc}">${extra}<b>${title}</b><p>${text}</p><div class="nf"><span>${folder}</span><span>${date}</span></div></div>`;
+const cat = (c, ic, name, amt) => `<div class="cat" style="--c:var(--${c})"><span class="ti">${I(ic, 18)}</span><small>${name}</small>${N(amt)}</div>`;
+const V2 = [
+  `${hd('日记', '12月 · 第 49 周', ['cal', 'more'])}<div class="body">
+    <div class="bc" style="--c:var(--peach)"><div class="jtop">${N('4')}<div><b>周五</b><span>今天 · 3 条</span></div><span class="add">${I('plus', 22)}</span></div>${J.map(jr).join('')}</div>
+    <div class="row2">
+      <div class="bc" style="--c:var(--sand)"><div class="lb">连续</div>${N('11', '', '', '天', 'big')}<div class="dots">${'<i class="a"></i>'.repeat(5)}<i></i><i></i></div></div>
+      <div class="bc" style="--c:var(--mint)"><div class="lb">近 5 周</div>${N('27', '', '', '天', 'big')}<div class="dots">${[...HEAT.slice(21, 28)].map((c) => `<i${c !== '0' ? ' class="a"' : ''}></i>`).join('')}</div></div>
+    </div>
+    <div class="bc sm" style="--c:var(--lav)"><div class="dn">${N(3)}<s>周四</s></div><p>${PAST[0][2]}</p></div>
+    <div class="bc sm" style="--c:var(--sky)"><div class="dn">${N(2)}<s>周三</s></div><p>${PAST[1][2]}</p><span class="th"></span></div>
+    <div class="bc sm" style="--c:var(--card)"><div class="dn">${N(1)}<s>周二</s></div><p>${PAST[2][2]}</p></div>
+  </div>${tabbar(0)}`,
+
+  `${hd('笔记', '128 篇', ['folder', 'compose'])}<div class="body">
+    <div class="chips"><span class="chip on">全部</span>${[['工作', 'lav'], ['学习', 'mint'], ['生活', 'peach'], ['旅行', 'sky']].map(([n, c]) => `<span class="chip"><em style="--c:var(--${c})"></em>${n}</span>`).join('')}</div>
+    <div class="cols"><div>
+      ${nc('deep', 'iOS 端方案', '先做记录，再做整理。手机上最常做的三件事：记一笔、往今天的日记里加一句、看待办。', '置顶 · 工作', '21:08', 5)}
+      ${nc('lav', '周会纪要 12-01', '同步时间戳漂移、分享页样式、iOS 排期', '工作', '周二', 2)}
+      ${nc('mint', 'SwiftUI 导航笔记', 'NavigationSplitView 在 iPhone 上会折叠成一个栈，所以同一套代码可以两用。', '学习', '周一', 4)}
+    </div><div>
+      ${nc('sky', '东京行程', '12/19 出发，成田进羽田出。酒店订在上野。', '旅行', '周三', 2, '<div class="im"></div>')}
+      ${nc('sand', '读书：置身事内', '第三章：土地财政。地方政府的钱从哪来，为什么离不开卖地。', '学习', '周一', 3)}
+      ${nc('peach', '年度体检清单', '空腹，带上去年的报告。加项：幽门螺杆菌。', '生活', '11月28日', 3)}
+    </div></div>
+  </div>${tabbar(1)}`,
+
+  `${hd('待办', '周五 · 12月4日', ['more'])}<div class="body">
+    <div class="bc deep" style="padding:18px 20px"><div class="lb">今天还剩</div>${N('3', '', '', '项', 'big')}<div class="lb" style="margin-top:6px;justify-content:flex-start;gap:12px"><span>已完成 1</span><span>逾期 1</span></div><div class="sring">${ring(80, 10, 0.25)}</div></div>
+    <div class="bc g" style="--c:var(--peach)"><div class="lb">逾期</div>${OVER}</div>
+    <div class="bc g"><div class="lb">今天</div>${TODAY}${NEW}</div>
+    <div class="bc g" style="--c:var(--lav)"><div class="lb">笔记中</div>${td('更新 README 截图', { src: 'iOS 端方案' })}</div>
+  </div>${tabbar(2)}`,
+
+  `${hd(`11月 <span style="opacity:.45;display:grid">${I('chevD', 22)}</span>`, '30 笔', ['chart', 'plus'])}<div class="body">
+    <div class="bc deep" style="padding:18px 20px 16px"><div class="lb">支出</div>${N('9,862', '.30', '¥', '', 'big')}<div style="margin-top:14px">${bars(40)}</div></div>
+    <div class="row2">
+      <div class="bc" style="--c:var(--mint);padding:12px 16px;border-radius:24px"><div class="lb">收入</div>${N('18,500', '.00', '', '', 'big')}</div>
+      <div class="bc" style="--c:var(--sand);padding:12px 16px;border-radius:24px"><div class="lb">结余</div>${N('8,637', '.70', '', '', 'big')}</div>
+    </div>
+    <div class="row2">${cat('lav', 'house', '居住', '3,800')}${cat('peach', 'food', '餐饮', '2,146')}${cat('sky', 'bag', '购物', '1,420')}</div>
+    <div class="bc g"><div class="lb"><span>11月30日 周一</span><span>−168.40</span></div>${TX}</div>
+    <div class="bc g"><div class="lb"><span>11月29日 周日</span><span>−277.50</span></div>${TX2}</div>
+  </div>${tabbar(3)}`,
+];
+
+/* ═════════ v3 ═════════ */
+const wk3 = `<div class="wk3">${[['一', 30, 'has out'], ['二', 1, 'has'], ['三', 2, 'has'], ['四', 3, 'has'], ['五', 4, 'on'], ['六', 5, ''], ['日', 6, '']].map(([w, d, c]) => `<div class="${c}"><s>${w}</s><b>${d}</b></div>`).join('')}</div>`;
+const nr = (t, s, d) => `<div class="r" style="min-height:58px"><div class="tx"><div class="t1">${t}</div><div class="t2">${s}</div></div><span class="due">${d}</span></div>`;
+const V3 = [
+  `${hd('日记', '', ['cal', 'plus'])}<div class="body">
+    <div class="hero">${N('4')}<div><b>十二月</b><span>周五 · 连续 11 天</span></div></div>
+    ${wk3}
+    <div class="gc">${J.map(jr).join('')}</div>
+    <div class="gc g"><div class="lb">本周</div>${PAST.slice(0, 2).map(([d, w, s]) => `<div class="r" style="min-height:58px"><div class="dn">${N(d)}<s>${w}</s></div><div class="tx"><div class="t2" style="white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${s}</div></div></div>`).join('')}</div>
+  </div>${tabbar(0)}`,
+
+  `${hd('笔记', '', ['folder', 'compose'])}<div class="body">
+    <div class="hero">${N('128', '', '', '', 'mid')}<div><b>篇笔记</b><span>置顶 5 · 本周新增 4</span></div></div>
+    <div class="fd3">${FOLDERS.map(([n, c]) => `<div class="gc"><span>${n}</span>${N(c)}</div>`).join('')}</div>
+    <div class="gc g"><div class="lb">最近</div>
+      ${nr('iOS 端方案', '先做记录，再做整理。第一版范围…', '21:08')}${nr('东京行程', '12/19 出发，成田进羽田出', '周三')}${nr('周会纪要 12-01', '同步时间戳漂移、分享页样式', '周二')}${nr('SwiftUI 导航笔记', 'NavigationSplitView 在 iPhone 上…', '周一')}</div>
+    <div class="chips">${TAGS.map((t) => `<span class="chip">${t}</span>`).join('')}</div>
+  </div>${tabbar(1)}`,
+
+  `${hd('待办', '', ['more'])}<div class="body">
+    <div class="hero">${N('3')}<div><b>项待办</b><span>周五 · 已完成 1 · 逾期 1</span></div></div>
+    <div class="pg3"><i class="a"></i><i></i><i></i><i></i></div>
+    <div class="seg"><span class="on">今天<small>4</small></span><span>计划</span><span>全部</span><span>已完成</span></div>
+    <div class="gc g"><div class="lb">逾期</div>${OVER}</div>
+    <div class="gc g"><div class="lb">今天</div>${TODAY}${NEW}</div>
+  </div>${tabbar(2)}`,
+
+  `${hd(`11月 <span style="opacity:.6;display:grid">${I('chevD', 22)}</span>`, '', ['chart', 'plus'])}<div class="body">
+    <div class="hero">${N('9,862', '.30', '¥', '', 'mid')}</div>
+    <div class="lb" style="padding:0 8px;margin-top:-8px"><span>11月支出 · 收入 18,500.00 · 结余 8,637.70</span></div>
+    <div class="gc" style="padding:18px 16px 14px">${bars(72)}</div>
+    <div class="gc g"><div class="lb"><span>11月30日 周一</span><span>−168.40</span></div>${TX}</div>
+    <div class="gc g"><div class="lb"><span>11月29日 周日</span><span>−277.50</span></div>${TX2}</div>
+  </div>${tabbar(3)}`,
+];
+
+/* ───────── board ───────── */
+const MODS = ['journal', 'notes', 'todo', 'ledger'];
+const NAMES = ['日记', '笔记', '待办', '记账'];
+const row = (v, screens, subs) => screens.map((html, i) => `<figure class="shot"><div class="dev"><div class="phone ${v} m-${MODS[i]}">${SB}${html}<div class="home"></div></div></div><figcaption><b>${NAMES[i]}</b><span>${subs[i]}</span></figcaption></figure>`).join('');
+const dir = (id, k, name, motto, facts, shots) => `<section class="dir" id="${id}"><header><span class="k">${k}</span><h2>${name}</h2><span class="motto">${motto}</span></header><ul class="facts">${facts.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ul><div class="shots">${shots}</div></section>`;
+
+document.getElementById('app').innerHTML = [
+  dir('v1', '①', '暖光', '渐变在上，磨砂面板在下，上半屏用图形说一件事', [['颜色', '一个暖色家族：赭红、驼灰、赭黄、酒红'], ['主角', '书写热力格、置顶卡片、完成环、累计曲线'], ['列表', '面板里一行一张圆角卡']],
+    row('v1', V1, ['近 5 周的书写热力格', '置顶笔记横向卡片', '完成环 + 剩余数', '月内累计支出曲线'])),
+  dir('v2', '②', '色卡', '浅底上拼柔和的色块，每个标签一张深色主卡', [['颜色', '桃、薰衣草、薄荷、沙、天蓝五种浅色 + 一张深色卡'], ['主角', '色块本身；数字放大'], ['列表', '按组装进色卡，没有分隔线']],
+    row('v2', V2, ['今天是一张大卡', '按文件夹上色的瀑布流', '深色主卡 + 分组色卡', '深色主卡 + 分类小卡'])),
+  dir('v3', '③', '夜色', '整屏深色渐变，内容浮在玻璃卡片上', [['颜色', '赭红、石墨、靛蓝、苔绿，整屏铺满'], ['主角', '一个大数字'], ['列表', '玻璃卡片，白字']],
+    row('v3', V3, ['大日期 + 一周格', '文件夹格 + 最近', '大数字 + 进度条', '大金额 + 每日柱状'])),
+  `<section class="cmp" id="cmp"><h2>对比</h2><table>
+  <thead><tr><th></th><th>① 暖光</th><th>② 色卡</th><th>③ 夜色</th></tr></thead><tbody>
+  <tr><th>离参考图</th><td>最近：同样的上下结构，主角换成图形</td><td>取了它下半屏的色块卡片</td><td>取了它上半屏的深色氛围</td></tr>
+  <tr><th>浅色 / 深色</th><td>两套差别明显</td><td>两套差别明显</td><td>两套接近，浅色只是更亮</td></tr>
+  <tr><th>一屏内容</th><td>中，上半屏给了图形</td><td>多</td><td>中</td></tr>
+  <tr><th>实现量</th><td>中：渐变背景、可拖面板、Swift Charts</td><td>小：<code>LazyVGrid</code> 加圆角色块</td><td>小到中：渐变背景加 <code>.glassEffect()</code></td></tr>
+  <tr><th>要注意</th><td>四个图形要各自有用，不能只是装饰</td><td>色块多了容易乱，颜色要和文件夹、分类绑定</td><td>白字压在亮色上对比度要守住；长文阅读偏累</td></tr>
+  </tbody></table></section>`,
+].join('');
+
+const root = document.documentElement;
+const fit = () => {
+  const w = document.querySelector('.shots').clientWidth;
+  const z = (w - 3 * 24 - 6) / 4 / 410;
+  root.style.setProperty('--zoom', z >= 0.5 ? Math.min(0.74, z).toFixed(3) : 0.62);
+};
+fit();
+addEventListener('resize', fit);
+const lb = document.getElementById('lb');
+document.getElementById('app').addEventListener('click', (e) => {
+  const d = e.target.closest('.dev');
+  if (!d) return;
+  const c = d.cloneNode(true);
+  c.style.zoom = Math.min(1, (innerHeight - 48) / 864).toFixed(3);
+  lb.replaceChildren(c);
+  lb.hidden = false;
+});
+lb.addEventListener('click', () => (lb.hidden = true));
+addEventListener('keydown', (e) => e.key === 'Escape' && (lb.hidden = true));
+const q = new URLSearchParams(location.search).get('theme');
+const setTheme = (t) => {
+  root.dataset.theme = t;
+  document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+};
+setTheme(q || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+document.getElementById('theme').addEventListener('click', (e) => e.target.dataset.t && setTheme(e.target.dataset.t));
+</script>
+</body>
+</html>
