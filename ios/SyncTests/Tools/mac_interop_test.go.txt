@@ -1,0 +1,256 @@
+package main
+
+// Cross-checks the iOS port of the sync formats against the Mac app's real Go
+// code. It needs that package's unexported functions, so it is kept here as
+// text: copy it to the repository root as zz_ios_interop_test.go, run it as
+// ios/SyncTests/README.md says, and delete the copy afterwards.
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	cos "github.com/tencentyun/cos-go-sdk-v5"
+)
+
+func interopBytes(n int) []byte {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = byte(i * 7 % 251)
+	}
+	return b
+}
+
+type interopSig struct {
+	Method string `json:"method"`
+	URL    string `json:"url"`
+	Auth   string `json:"auth"`
+}
+
+type interopFixture struct {
+	Passphrase string            `json:"passphrase"`
+	KeyHex     string            `json:"keyHex"`
+	SyncJSON   string            `json:"syncJson"`      // base64 of the encrypted location's sync.json
+	PlainJSON  string            `json:"plainSyncJson"` // base64 of a plaintext location's sync.json
+	Record     string            `json:"record"`        // the plaintext record
+	Sealed     string            `json:"sealed"`        // base64
+	Streams    map[string]string `json:"streams"`       // size -> base64 of the sealed stream (small ones)
+	Sigs       []interopSig      `json:"sigs"`
+	SecretID   string            `json:"secretId"`
+	SecretKey  string            `json:"secretKey"`
+	SignStart  int64             `json:"signStart"`
+	SignEnd    int64             `json:"signEnd"`
+}
+
+const interopBig = fileChunk*2 + 17
+
+func TestIOSInteropWrite(t *testing.T) {
+	dir := os.Getenv("DN_IOS_OUT")
+	if dir == "" {
+		t.Skip("DN_IOS_OUT not set")
+	}
+	ctx := context.Background()
+	f := interopFixture{Passphrase: "correct horse 密码", Record: `{"id":"n1","title":"你好 \"world\"","updated_at":1764900000000}`, Streams: map[string]string{}}
+	be := newMemBackend("")
+	key, enc, err := setupEncryption(ctx, be, f.Passphrase)
+	if err != nil || !enc {
+		t.Fatal(err)
+	}
+	f.KeyHex = hex.EncodeToString(key)
+	raw, _ := be.get(ctx, metaKey)
+	f.SyncJSON = base64.StdEncoding.EncodeToString(raw)
+	plain := newMemBackend("")
+	if _, _, err := setupEncryption(ctx, plain, ""); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = plain.get(ctx, metaKey)
+	f.PlainJSON = base64.StdEncoding.EncodeToString(raw)
+	sealed, err := seal(key, []byte(f.Record))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Sealed = base64.StdEncoding.EncodeToString(sealed)
+	sealN := func(n int) []byte {
+		r, err := sealStream(key, bytes.NewReader(interopBytes(n)), int64(n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	f.Streams["0"] = base64.StdEncoding.EncodeToString(sealN(0))
+	f.Streams["5"] = base64.StdEncoding.EncodeToString(sealN(5))
+	if err := os.WriteFile(filepath.Join(dir, "stream-big.bin"), sealN(interopBig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	f.SecretID, f.SecretKey = "AKIDexampleexampleexample", "exampleSecretKey0123456789"
+	f.SignStart, f.SignEnd = 1764900000, 1764903600
+	at := &cos.AuthTime{SignStartTime: time.Unix(f.SignStart, 0), SignEndTime: time.Unix(f.SignEnd, 0), KeyStartTime: time.Unix(f.SignStart, 0), KeyEndTime: time.Unix(f.SignEnd, 0)}
+	host := "https://notes-1250000000.cos.ap-shanghai.myqcloud.com"
+	for _, c := range [][2]string{
+		{"GET", host + "/?prefix=daily-notebook%2Fdata%2F&max-keys=1000"},
+		{"GET", host + "/?prefix=my%20notes%2F%E7%AC%94%E8%AE%B0%2Fdata%2F&max-keys=1000&marker=my%20notes%2F%E7%AC%94%E8%AE%B0%2Fdata%2Fnotes%2Fa%2Bb%7Ec%21%27%28%29%2A.json"},
+		{"GET", host + "/daily-notebook/sync.json"},
+		{"PUT", host + "/daily-notebook/data/notes/0mabc123_x-y.json"},
+		{"DELETE", host + "/my%20notes/%E7%AC%94%E8%AE%B0/data/todos/t1.json"},
+		{"PUT", "http://127.0.0.1:8099/p/files/abcdef0123456789"},
+	} {
+		req, err := http.NewRequest(c[0], c[1], nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cos.AddAuthorizationHeader(f.SecretID, f.SecretKey, "", req, at)
+		f.Sigs = append(f.Sigs, interopSig{Method: c[0], URL: c[1], Auth: req.Header.Get("Authorization")})
+	}
+	data, _ := json.MarshalIndent(f, "", "  ")
+	if err := os.WriteFile(filepath.Join(dir, "fixture.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestIOSInteropVerify(t *testing.T) {
+	dir := os.Getenv("DN_IOS_IN")
+	if dir == "" {
+		t.Skip("DN_IOS_IN not set")
+	}
+	ctx := context.Background()
+	read := func(name string) []byte {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	var meta struct {
+		Passphrase string `json:"passphrase"`
+		Record     string `json:"record"`
+	}
+	if err := json.Unmarshal(read("meta.json"), &meta); err != nil {
+		t.Fatal(err)
+	}
+	// The location iOS created: this app must accept the password and reject others.
+	be := newMemBackend("")
+	syncJSON := read("sync.json")
+	_, _ = be.put(ctx, metaKey, syncJSON)
+	key, enc, err := setupEncryption(ctx, be, meta.Passphrase)
+	if err != nil || !enc {
+		t.Fatalf("iOS sync.json not accepted: %v", err)
+	}
+	if _, _, err := setupEncryption(ctx, be, meta.Passphrase+"x"); err == nil {
+		t.Fatal("wrong password accepted")
+	}
+	if _, _, err := setupEncryption(ctx, be, ""); err == nil {
+		t.Fatal("no password accepted")
+	}
+	// Byte format: re-marshalling what we parsed gives the same file.
+	for _, name := range []string{"sync.json", "sync-plain.json"} {
+		var m remoteMeta
+		raw := read(name)
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatal(err)
+		}
+		again, _ := json.MarshalIndent(m, "", "  ")
+		if !bytes.Equal(raw, again) {
+			t.Fatalf("%s differs from this app's format:\n%s\n---\n%s", name, raw, again)
+		}
+		if m.ID == "" || m.Version != 1 || m.CreatedAt == "" {
+			t.Fatalf("%s: incomplete %+v", name, m)
+		}
+		if _, err := time.Parse(time.RFC3339, m.CreatedAt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plain := newMemBackend("")
+	_, _ = plain.put(ctx, metaKey, read("sync-plain.json"))
+	if k, enc, err := setupEncryption(ctx, plain, ""); err != nil || enc || k != nil {
+		t.Fatalf("plain location: %v %v", enc, err)
+	}
+	// A record sealed by iOS, read through Cloud.Get as a sync would.
+	_, _ = be.put(ctx, dataDir+"notes/n1.json", read("record.bin"))
+	c := &Cloud{loaded: true, be: be, key: key, settings: CloudSettings{Provider: ProviderCOS, Encrypted: true}}
+	got, err := c.Get(ctx, "notes/n1.json")
+	if err != nil || got != meta.Record {
+		t.Fatalf("record: %q %v", got, err)
+	}
+	// Files sealed by iOS.
+	for name, n := range map[string]int{"stream-0.bin": 0, "stream-5.bin": 5, "stream-big.bin": interopBig} {
+		sealed := read(name)
+		if int64(len(sealed)) != sealedSize(int64(n)) {
+			t.Fatalf("%s: size %d, want %d", name, len(sealed), sealedSize(int64(n)))
+		}
+		var out bytes.Buffer
+		if err := openStream(key, bytes.NewReader(sealed), &out); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !bytes.Equal(out.Bytes(), interopBytes(n)) {
+			t.Fatalf("%s: plaintext differs", name)
+		}
+	}
+}
+
+// A whole location written by the iOS app itself (the folder its debug build
+// used as a bucket): this app's Cloud lists it and reads every row.
+func TestIOSAppLocation(t *testing.T) {
+	dir, pass := os.Getenv("DN_IOS_LOCATION"), os.Getenv("DN_IOS_LOCATION_PASS")
+	if dir == "" {
+		t.Skip("DN_IOS_LOCATION not set")
+	}
+	ctx := context.Background()
+	be := newMemBackend("")
+	err := filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(dir, p)
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		_, err = be.put(ctx, filepath.ToSlash(rel), b)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, enc, err := setupEncryption(ctx, be, pass)
+	if err != nil || !enc {
+		t.Fatalf("location not accepted: %v %v", enc, err)
+	}
+	if _, _, err := setupEncryption(ctx, be, pass+"x"); err == nil {
+		t.Fatal("wrong password accepted")
+	}
+	c := &Cloud{loaded: true, be: be, key: key, settings: CloudSettings{Provider: ProviderCOS, Encrypted: true}}
+	listing, err := c.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listing.Objects) == 0 {
+		t.Fatal("no objects")
+	}
+	for _, o := range listing.Objects {
+		body, err := c.Get(ctx, o.Key)
+		if err != nil {
+			t.Fatalf("%s: %v", o.Key, err)
+		}
+		var row map[string]any
+		if err := json.Unmarshal([]byte(body), &row); err != nil {
+			t.Fatalf("%s: %v", o.Key, err)
+		}
+		if id, _ := row["id"].(string); filepath.Base(o.Key) != id+".json" {
+			t.Fatalf("%s holds row %q", o.Key, id)
+		}
+	}
+	t.Logf("read %d rows from %s (id %s)", len(listing.Objects), dir, listing.ID)
+}

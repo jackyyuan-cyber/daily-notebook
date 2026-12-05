@@ -1,0 +1,48 @@
+{
+  "passphrase": "correct horse 密码",
+  "keyHex": "51b5531faf48daf386d38d531e9616af895c5b4fe22d047af1dc1d21267cc7bd",
+  "syncJson": "ewogICJpZCI6ICJlZmE2M2UzZTNjNmI1YWIwNzlhNzVmZmYiLAogICJ2ZXJzaW9uIjogMSwKICAiZW5jcnlwdGlvbiI6ICJhZXMtMjU2LWdjbSIsCiAgInNhbHQiOiAieGRpVjRmNDMwUDY5OER6MEVGUDJ3QT09IiwKICAiY2hlY2siOiAiUkU1Rk1WM3RaNGxtSlpxNFpXemlHYWxyL0paOERPU0d3RDZGYkl5Sy9HM1JxOGdwak1PTTRiVzFacnY3MUE9PSIsCiAgImNyZWF0ZWRBdCI6ICIyMDI2LTEyLTA1VDA5OjA4OjQ1WiIKfQ==",
+  "plainSyncJson": "ewogICJpZCI6ICI2YTlmYjhmODc0YjZiZDFmZGIzMTMwNGYiLAogICJ2ZXJzaW9uIjogMSwKICAiZW5jcnlwdGlvbiI6ICJub25lIiwKICAiY3JlYXRlZEF0IjogIjIwMjYtMTItMDVUMDk6MDg6NDVaIgp9",
+  "record": "{\"id\":\"n1\",\"title\":\"你好 \\\"world\\\"\",\"updated_at\":1764900000000}",
+  "sealed": "RE5FMcmpEl9Ij0yXYbAD57LDWX6pWZ2cugV3rGt60EuXLVXQBnblDeBYk3LnEO5cU7ERLoqLsYpBRuOXh8P4TO7m+XKUJ8kshWAYmgC8OarXM3njUTTG++skKxk11BM4Rg==",
+  "streams": {
+    "0": "RE5GMQ==",
+    "5": "RE5GMQAAAAXDz4C3pMt6zTEqMwsLT/XNYVWVi7sGfViHPNMRySskcVE="
+  },
+  "sigs": [
+    {
+      "method": "GET",
+      "url": "https://notes-1250000000.cos.ap-shanghai.myqcloud.com/?prefix=daily-notebook%2Fdata%2F\u0026max-keys=1000",
+      "auth": "q-sign-algorithm=sha1\u0026q-ak=AKIDexampleexampleexample\u0026q-sign-time=1764900000;1764903600\u0026q-key-time=1764900000;1764903600\u0026q-header-list=host\u0026q-url-param-list=max-keys;prefix\u0026q-signature=3ad8bc21a35117aa49ff24c69a2684be75edad60"
+    },
+    {
+      "method": "GET",
+      "url": "https://notes-1250000000.cos.ap-shanghai.myqcloud.com/?prefix=my%20notes%2F%E7%AC%94%E8%AE%B0%2Fdata%2F\u0026max-keys=1000\u0026marker=my%20notes%2F%E7%AC%94%E8%AE%B0%2Fdata%2Fnotes%2Fa%2Bb%7Ec%21%27%28%29%2A.json",
+      "auth": "q-sign-algorithm=sha1\u0026q-ak=AKIDexampleexampleexample\u0026q-sign-time=1764900000;1764903600\u0026q-key-time=1764900000;1764903600\u0026q-header-list=host\u0026q-url-param-list=marker;max-keys;prefix\u0026q-signature=1e5e962b4fc8abdbed8a68c16a19ac30147717f3"
+    },
+    {
+      "method": "GET",
+      "url": "https://notes-1250000000.cos.ap-shanghai.myqcloud.com/daily-notebook/sync.json",
+      "auth": "q-sign-algorithm=sha1\u0026q-ak=AKIDexampleexampleexample\u0026q-sign-time=1764900000;1764903600\u0026q-key-time=1764900000;1764903600\u0026q-header-list=host\u0026q-url-param-list=\u0026q-signature=077d11b8d06bb33a81b320d2caa99366c4ef1691"
+    },
+    {
+      "method": "PUT",
+      "url": "https://notes-1250000000.cos.ap-shanghai.myqcloud.com/daily-notebook/data/notes/0mabc123_x-y.json",
+      "auth": "q-sign-algorithm=sha1\u0026q-ak=AKIDexampleexampleexample\u0026q-sign-time=1764900000;1764903600\u0026q-key-time=1764900000;1764903600\u0026q-header-list=host\u0026q-url-param-list=\u0026q-signature=6d48fc73b6dfae3105e29cf3cc3fbaa822ad652a"
+    },
+    {
+      "method": "DELETE",
+      "url": "https://notes-1250000000.cos.ap-shanghai.myqcloud.com/my%20notes/%E7%AC%94%E8%AE%B0/data/todos/t1.json",
+      "auth": "q-sign-algorithm=sha1\u0026q-ak=AKIDexampleexampleexample\u0026q-sign-time=1764900000;1764903600\u0026q-key-time=1764900000;1764903600\u0026q-header-list=host\u0026q-url-param-list=\u0026q-signature=fb5270789fc7b273ddc1dbdaf44fb9c743171ec5"
+    },
+    {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8099/p/files/abcdef0123456789",
+      "auth": "q-sign-algorithm=sha1\u0026q-ak=AKIDexampleexampleexample\u0026q-sign-time=1764900000;1764903600\u0026q-key-time=1764900000;1764903600\u0026q-header-list=host\u0026q-url-param-list=\u0026q-signature=02d5512ba320f5624a7f9ddb1383318a2b5dd6e5"
+    }
+  ],
+  "secretId": "AKIDexampleexampleexample",
+  "secretKey": "exampleSecretKey0123456789",
+  "signStart": 1764900000,
+  "signEnd": 1764903600
+}

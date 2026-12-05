@@ -15,3 +15,7 @@ mygo_windows_*.syso
 *.key
 *.pem
 *.log
+
+# iOS build output
+/ios/build/
+xcuserdata/
