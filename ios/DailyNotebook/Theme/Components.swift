@@ -43,7 +43,7 @@ struct WarmScreen<Hero: View, Summary: View, Content: View>: View {
 
     private var summaryLine: some View {
         summary
-            .font(.system(size: 15))
+            .font(.ui(15))
             .lineLimit(1)
             .padding(.horizontal, 24)
             .padding(.top, 2)
@@ -260,10 +260,10 @@ struct PanelLabel: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.label1)
+            Text(title).font(.ui(15, .semibold)).foregroundStyle(Color.label1)
             Spacer()
             if let trailing {
-                Text(trailing).font(.system(size: 13)).foregroundStyle(Color.label2).monospacedDigit()
+                Text(trailing).font(.ui(13)).foregroundStyle(Color.label2).monospacedDigit()
             }
         }
         .padding(.horizontal, 6)
@@ -277,7 +277,7 @@ struct EmptyHint: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 15))
+            .font(.ui(15))
             .foregroundStyle(Color.label2)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 28)
@@ -318,7 +318,7 @@ struct IconTile: View {
     let symbol: String
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 16, weight: .medium))
+            .font(.ui(16, .medium))
             .foregroundStyle(hue.ink)
             .frame(width: 36, height: 36)
             .background(hue.soft, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -411,7 +411,7 @@ struct WarmSegments<Value: Hashable>: View {
                     withAnimation(.snappy(duration: 0.2)) { selection = item.value }
                 } label: {
                     HStack(spacing: 5) {
-                        Text(item.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Color.label1)
+                        Text(item.title).font(.ui(15, .medium)).foregroundStyle(Color.label1)
                         if let n = item.count, n > 0 {
                             Text("\(n)").font(.rounded(13, .semibold)).foregroundStyle(Color.label2)
                         }

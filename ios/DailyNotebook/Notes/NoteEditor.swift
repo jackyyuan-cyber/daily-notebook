@@ -45,9 +45,9 @@ private struct LineRow: View {
     @ViewBuilder private func marker(_ kind: LineKind) -> some View {
         switch kind {
         case .bullet:
-            Text("•").font(.system(size: 17)).foregroundStyle(Color.label2).frame(width: 18, alignment: .trailing)
+            Text("•").font(.ui(17)).foregroundStyle(Color.label2).frame(width: 18, alignment: .trailing)
         case .ordered:
-            Text("\(number ?? 1).").font(.system(size: 17)).monospacedDigit().foregroundStyle(Color.label2).frame(minWidth: 18, alignment: .trailing)
+            Text("\(number ?? 1).").font(.ui(17)).monospacedDigit().foregroundStyle(Color.label2).frame(minWidth: 18, alignment: .trailing)
         case .task(let checked):
             Button {
                 model.toggleTask(line)
@@ -122,7 +122,7 @@ struct FormatBar: View {
                     mark("高亮", "highlighter", "highlight", marks)
                 }
             } label: {
-                Text("Aa").font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+                Text("Aa").font(.ui(17, .semibold)).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
             }
             .accessibilityLabel("样式")
             key("待办", "checklist", on: kind.isTask) { model.setKind(.task(false)) }
@@ -146,7 +146,7 @@ struct FormatBar: View {
     private func key(_ name: String, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: on ? .semibold : .regular))
+                .font(.ui(17, on ? .semibold : .regular))
                 .foregroundStyle(on ? hue.ink : Color.label1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {

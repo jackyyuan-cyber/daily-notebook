@@ -6,13 +6,20 @@ import SwiftUI
 import UIKit
 
 enum LineStyle {
+    /// Drawn at 17 points for the default text size, and scaled with the
+    /// reader's setting as body text is.
     static func font(_ kind: LineKind) -> UIFont {
-        switch kind {
-        case .heading(let level): .systemFont(ofSize: [24, 20, 17][min(max(level, 1), 3) - 1], weight: .semibold)
-        case .code: .monospacedSystemFont(ofSize: 14, weight: .regular)
-        default: .systemFont(ofSize: 17)
-        }
+        let base: UIFont =
+            switch kind {
+            case .heading(let level): .systemFont(ofSize: [24, 20, 17][min(max(level, 1), 3) - 1], weight: .semibold)
+            case .code: .monospacedSystemFont(ofSize: 14, weight: .regular)
+            default: .systemFont(ofSize: 17)
+            }
+        return UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
     }
+
+    /// The note's title, scaled as titles are.
+    static var title: UIFont { UIFontMetrics(forTextStyle: .title1).scaledFont(for: .systemFont(ofSize: 28, weight: .bold)) }
 
     static func color(_ kind: LineKind) -> UIColor {
         switch kind {
@@ -327,7 +334,7 @@ struct TitleField: UIViewRepresentable {
         view.isScrollEnabled = false
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
-        view.font = .systemFont(ofSize: 28, weight: .bold)
+        view.font = LineStyle.title
         view.textColor = .label1
         view.returnKeyType = .next
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -393,7 +400,7 @@ final class TitleUITextView: UITextView {
     override init(frame: CGRect, textContainer: NSTextContainer?) {
         super.init(frame: frame, textContainer: textContainer)
         placeholder.text = "标题"
-        placeholder.font = .systemFont(ofSize: 28, weight: .bold)
+        placeholder.font = LineStyle.title
         placeholder.textColor = .label3
         addSubview(placeholder)
     }

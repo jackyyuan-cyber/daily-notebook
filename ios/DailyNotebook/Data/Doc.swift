@@ -70,6 +70,33 @@ enum Doc {
         return out
     }
 
+    /// The document without entry `id` (as numbered by `entries`): the
+    /// blocks of its text go, anything else in the day stays.
+    static func removingEntry(_ id: Int, from content: String) -> Node {
+        var doc = parse(content)
+        var keep: [Node] = []
+        var current = -1
+        /// Whether the last entry opened had a time, so blocks after it join it.
+        var timed = false
+        for block in children(doc) {
+            let line = text(block).trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty {
+                keep.append(block)
+                continue
+            }
+            if line.prefixMatch(of: clockPrefix) != nil {
+                current += 1
+                timed = true
+            } else if !(current >= 0 && timed) {
+                current += 1
+                timed = false
+            }
+            if current != id { keep.append(block) }
+        }
+        doc["content"] = keep
+        return doc
+    }
+
     /// The document with a thought added at its end, led by the time it was
     /// written — what the Mac's quick capture does (features/journal/quick.ts).
     static func appending(_ text: String, to content: String, at date: Date = .now) -> (content: String, plain: String) {

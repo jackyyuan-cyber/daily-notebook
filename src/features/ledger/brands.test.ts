@@ -19,7 +19,7 @@ test("names find their app; the most specific one wins", () => {
 test("every app has a real category, a tile, and a unique name", () => {
   for (const b of BRANDS) {
     expect(category(b.category).label).not.toBe(b.category);
-    expect(!!(b.logo || b.drawn || b.icon || b.mark)).toBe(true);
+    expect(!!(b.logo || b.art || b.icon)).toBe(true);
     expect(brandOf(b.name)?.name).toBe(b.name);
   }
   expect(new Set(BRANDS.map((b) => b.name)).size).toBe(BRANDS.length);

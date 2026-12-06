@@ -60,6 +60,29 @@ enum Schema {
             "ALTER TABLE subscriptions ADD COLUMN cur TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE subscriptions ADD COLUMN rate REAL NOT NULL DEFAULT 1",
         ],
+        // A local edit always moves updated_at forward, past what the row
+        // held, even when this device's clock is behind the one that wrote it
+        // last; sync counts a row as edited by updated_at > the synced one.
+        // Rows the sync writes are replaced whole, which fires no UPDATE
+        // trigger. sync_extra holds the fields of synced rows that a newer
+        // version wrote and this one does not know, to send them back.
+        [
+            "CREATE TABLE IF NOT EXISTS sync_extra ( tbl TEXT NOT NULL, id TEXT NOT NULL, fields TEXT NOT NULL, PRIMARY KEY (tbl, id) )",
+        ]
+            + [
+                "attachments", "media", "folders", "notes", "todos", "trips", "trip_plans", "trip_settlements", "transactions",
+                "subscriptions", "shares",
+            ].map {
+                "CREATE TRIGGER IF NOT EXISTS \($0)_clock AFTER UPDATE OF updated_at ON \($0) WHEN NEW.updated_at <= OLD.updated_at BEGIN UPDATE \($0) SET updated_at = OLD.updated_at + 1 WHERE id = NEW.id; END"
+            },
+        // Lists, counts, folders and tags of live notes from indexes alone:
+        // deleted_at comes after the long text columns, so without these
+        // every such query reads each note's whole text.
+        [
+            "CREATE INDEX IF NOT EXISTS notes_live ON notes(kind, pinned DESC, updated_at DESC) WHERE deleted_at IS NULL",
+            "CREATE INDEX IF NOT EXISTS notes_live_folder ON notes(kind, folder_id) WHERE deleted_at IS NULL AND folder_id IS NOT NULL",
+            "CREATE INDEX IF NOT EXISTS notes_live_tags ON notes(kind, tags) WHERE deleted_at IS NULL AND tags <> ''",
+        ],
     ]
 
     static func migrate(_ db: Database) throws {

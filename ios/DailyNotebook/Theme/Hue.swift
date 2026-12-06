@@ -100,8 +100,33 @@ extension Color {
 }
 
 extension Font {
+    /// The system face at about `size` points at the default text size,
+    /// following the reader's text size setting: each size stands for the
+    /// text style that has it (17 body, 15 subheadline, 13 footnote...).
+    static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        // Display figures and page titles are big already and stay as drawn.
+        if size >= 30 { return .system(size: size, weight: weight, design: design) }
+        return .system(textStyle(size), design: design, weight: weight)
+    }
+
     /// SF Pro Rounded, for titles and numerals.
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        ui(size, weight, design: .rounded)
+    }
+
+    /// The text style whose default size is nearest `size`.
+    static func textStyle(_ size: CGFloat) -> Font.TextStyle {
+        switch size {
+        case ..<11.5: .caption2
+        case ..<12.5: .caption
+        case ..<14.5: .footnote
+        case ..<15.5: .subheadline
+        case ..<16.5: .callout
+        case ..<18.5: .body
+        case ..<21: .title3
+        case ..<25: .title2
+        case ..<31: .title
+        default: .largeTitle
+        }
     }
 }

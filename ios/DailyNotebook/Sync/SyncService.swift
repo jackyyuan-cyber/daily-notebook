@@ -31,6 +31,11 @@ final class SyncService {
     private(set) var error: String?
     /// Downloads done and to do in the running sync.
     private(set) var progress: (done: Int, total: Int)?
+    /// Rows synced before that are gone from the cloud, too many to delete
+    /// here without asking: sync waits until `resolveVanished`.
+    private(set) var vanished: Int?
+    /// The answer to `vanished`, for the next run only.
+    @ObservationIgnored private var vanishedPolicy = VanishedRows.ask
     @ObservationIgnored private let vault: any SecretVault
     @ObservationIgnored private let file: SyncSettingsFile
     @ObservationIgnored private var store: Store?
@@ -55,6 +60,13 @@ final class SyncService {
 
     /// Whether a SecretKey is saved, so the form may leave it blank.
     var hasSavedKey: Bool { connected || settings?.moved == true }
+
+    /// A word on what is wrong, for the way in to the settings; nil while
+    /// sync is off or working.
+    var problem: String? {
+        if settings != nil, !connected { return "需要重新连接" }
+        return status == .failed ? "同步失败" : nil
+    }
 
     // MARK: Storage
 
@@ -184,6 +196,16 @@ final class SyncService {
         lastResult = nil
         progress = nil
         pending = false
+        vanished = nil
+    }
+
+    /// Settles rows gone from the cloud: delete them on this device too, or
+    /// keep them and upload them again.
+    func resolveVanished(deleteHere: Bool) async {
+        guard vanished != nil else { return }
+        vanished = nil
+        vanishedPolicy = deleteHere ? .delete : .keep
+        await syncNow()
     }
 
     // MARK: Running
@@ -221,6 +243,8 @@ final class SyncService {
         error = nil
         progress = nil
         var options = SyncOptions(remoteId: settings.remoteId)
+        options.vanished = vanishedPolicy
+        vanishedPolicy = .ask
         options.onProgress = { [weak self] done, total in self?.progress = (done, total) }
         var outcome: Result<SyncResult, any Error>
         do {
@@ -234,6 +258,7 @@ final class SyncService {
         switch outcome {
         case .success(let result):
             status = .idle
+            vanished = nil
             lastSyncAt = .now
             lastResult = result
             if result.pulled > 0 || result.deleted > 0 || result.conflicts > 0 {
@@ -253,6 +278,11 @@ final class SyncService {
             connected = false
             status = .off
             ticker?.cancel()
+        case .failure(let failure as VanishedError):
+            pending = true
+            status = .failed
+            vanished = failure.count
+            error = failure.localizedDescription
         case .failure(let failure):
             pending = true
             status = .failed

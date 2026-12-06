@@ -15,6 +15,12 @@
 //      vanished remotely (purged on another device) are deleted here.
 // A row changed on both sides keeps the newer version; for notes the older
 // one is kept as a "conflict copy" so no writing is ever lost.
+//
+// Two things keep devices that disagree from losing edits (migration 11):
+// a local edit always moves updated_at past what the row held (a trigger),
+// so one made after pulling a row stamped by a clock that runs ahead still
+// counts as unsynced; and fields a newer version wrote that this one does not
+// know are kept in sync_extra and sent back with the row.
 import Foundation
 
 nonisolated struct RemoteObject: Sendable, Equatable {
@@ -48,8 +54,8 @@ nonisolated struct SyncTable: Sendable, Hashable {
 
     func key(_ id: String) -> String { "\(name)/\(id).json" }
 
-    /// The synced tables and their columns, in upload order. Unknown remote
-    /// fields are ignored.
+    /// The synced tables and their columns, in upload order. Remote fields
+    /// not listed are carried along unread (sync_extra).
     static let all: [SyncTable] = [
         // Images first: a note never arrives on another device before its images.
         SyncTable(name: "attachments", columns: ["id", "mime", "data", "width", "height", "size", "created_at", "updated_at", "deleted_at"]),
@@ -113,7 +119,26 @@ nonisolated struct SyncResult: Sendable, Equatable {
     var changed: [String] = []
 }
 
+/// What a run does with rows synced before whose objects are no longer in the
+/// listing, when there are too many of them to take as purges made elsewhere
+/// (`SyncEngine.tooManyVanished`).
+nonisolated enum VanishedRows: Sendable {
+    /// Stop with `VanishedError` before changing anything.
+    case ask
+    /// They were purged elsewhere: delete them here too.
+    case delete
+    /// The cloud lost them: keep them and upload them again.
+    case keep
+}
+
+/// Many rows vanished from the cloud at once: the run stopped to ask.
+nonisolated struct VanishedError: Error, LocalizedError, Equatable {
+    let count: Int
+    var errorDescription: String? { "云端少了 \(count) 条内容，同步已暂停，等你决定怎么处理" }
+}
+
 struct SyncOptions {
+    var vanished = VanishedRows.ask
     /// Identifies the configured remote (bucket, region, prefix). Together with the
     /// listing's id it scopes the per-row sync state: when either changes the
     /// state resets and everything re-uploads; nothing local is deleted.
@@ -132,6 +157,13 @@ final class SyncEngine {
         let engine = SyncEngine(db: db, remote: remote, options: options)
         try await engine.run()
         return engine.result
+    }
+
+    /// Whether `count` of `known` synced rows vanishing in one run is more
+    /// than purges on another device would explain: all of them (three or
+    /// more), or at least ten and a tenth of them.
+    static func tooManyVanished(_ count: Int, of known: Int) -> Bool {
+        count > 0 && ((count == known && known >= 3) || count >= max(10, known / 10))
     }
 
     private struct State {
@@ -191,14 +223,43 @@ final class SyncEngine {
             state["\(s.string("tbl"))/\(s.string("id"))"] = State(etag: s.string("etag"), base: Int64(s.int("base")))
         }
         for p in try db.query("SELECT tbl, id FROM sync_purged") { purged.insert("\(p.string("tbl"))/\(p.string("id"))") }
+        try adoptKnownExtras()
+
+        // 0. Rows synced before whose objects are gone were purged on another
+        // device (3a deletes them here too), unless the cloud lost them: a
+        // folder emptied, a lifecycle rule. Too many at once to be purges is
+        // asked about first, before anything changes.
+        let listedKeys = Set(listed.map(\.stateKey))
+        let vanished = state.keys.filter { !listedKeys.contains($0) }
+        if Self.tooManyVanished(vanished.count, of: state.count) {
+            switch options.vanished {
+            case .ask:
+                throw VanishedError(count: vanished.count)
+            case .keep:
+                // Unsynced again, so step 2 uploads them as new.
+                try db.transaction {
+                    for key in vanished {
+                        let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
+                        guard parts.count == 2 else { continue }
+                        try db.execute("DELETE FROM sync_state WHERE tbl = ? AND id = ?", [.text(parts[0]), .text(parts[1])])
+                    }
+                }
+                for key in vanished { state[key] = nil }
+            case .delete:
+                break
+            }
+        }
 
         // 1. Pull.
         let toPull = listed.filter { state[$0.stateKey]?.etag != $0.etag }
         var done = 0
         try await Self.pool(toPull, conc) { [self] o in
             let body = try await remote.get(o.table.key(o.id))
-            let remoteRow = try await Self.parse(body, o.table)
-            try db.transaction { try merge(o, remoteRow) }
+            let (remoteRow, extra) = try await Self.parse(body, o.table)
+            try db.transaction {
+                try merge(o, remoteRow)
+                try setExtra(o.table, o.id, extra)
+            }
             done += 1
             options.onProgress?(done, toPull.count)
         }
@@ -211,6 +272,7 @@ final class SyncEngine {
             try db.transaction {
                 try db.execute("DELETE FROM \(table.name) WHERE id = ?", [.text(parts[1])])
                 try db.execute("DELETE FROM sync_state WHERE tbl = ? AND id = ?", [.text(table.name), .text(parts[1])])
+                try db.execute("DELETE FROM sync_extra WHERE tbl = ? AND id = ?", [.text(table.name), .text(parts[1])])
             }
             state[key] = nil
             result.deleted += 1
@@ -243,7 +305,9 @@ final class SyncEngine {
                         guard try await remote.pushFile(file) else { return }
                     }
                 }
-                let etag = try await remote.put(table.key(item.id), await Self.encode(row, table))
+                let extra = try db.query("SELECT fields FROM sync_extra WHERE tbl = ? AND id = ?", [.text(table.name), .text(item.id)]).first
+                    .map { try WireJSON.decode(Data($0.string("fields").utf8)) } ?? [:]
+                let etag = try await remote.put(table.key(item.id), await Self.encode(row, table, extra))
                 try setState(table, item.id, State(etag: etag, base: Int64(stored.int("updated_at"))))
                 result.pushed += 1
                 options.onPushed?(result.pushed)
@@ -257,6 +321,7 @@ final class SyncEngine {
             try db.transaction {
                 try db.execute("DELETE FROM sync_purged WHERE tbl = ? AND id = ?", [.text(p.table), .text(p.id)])
                 try db.execute("DELETE FROM sync_state WHERE tbl = ? AND id = ?", [.text(p.table), .text(p.id)])
+                try db.execute("DELETE FROM sync_extra WHERE tbl = ? AND id = ?", [.text(p.table), .text(p.id)])
             }
             result.deleted += 1
         }
@@ -319,6 +384,40 @@ final class SyncEngine {
         state["\(table.name)/\(id)"] = s
     }
 
+    /// Fields kept unread by an older version that this one knows: they go
+    /// into their columns, so the row does not upload without them. Writing
+    /// them is not an edit (updated_at stays).
+    private func adoptKnownExtras() throws {
+        for r in try db.query("SELECT tbl, id, fields FROM sync_extra") {
+            guard let table = SyncTable.named[r.string("tbl")] else { continue }
+            var extra = try WireJSON.decode(Data(r.string("fields").utf8))
+            let known = table.columns.filter { extra[$0] != nil }
+            guard !known.isEmpty else { continue }
+            let values = known.map { Self.bound(extra.removeValue(forKey: $0)!) }
+            let id = r.string("id")
+            try db.transaction {
+                try db.execute(
+                    "UPDATE \(table.name) SET \(known.map { "\($0) = ?" }.joined(separator: ", ")) WHERE id = ?", values + [.text(id)])
+                try setExtra(table, id, extra)
+            }
+        }
+    }
+
+    /// Keeps the fields of the remote row this version does not know, the
+    /// newest ones whichever side won: they cannot have been edited here.
+    private func setExtra(_ table: SyncTable, _ id: String, _ extra: WireRow) throws {
+        if extra.isEmpty {
+            try db.execute("DELETE FROM sync_extra WHERE tbl = ? AND id = ?", [.text(table.name), .text(id)])
+        } else {
+            let fields = String(decoding: WireJSON.encode([:], columns: [], extra: extra), as: UTF8.self)
+            try db.execute(
+                """
+                INSERT INTO sync_extra(tbl, id, fields) VALUES (?, ?, ?)
+                ON CONFLICT(tbl, id) DO UPDATE SET fields = excluded.fields
+                """, [.text(table.name), .text(id), .text(fields)])
+        }
+    }
+
     private func upsert(_ table: SyncTable, _ row: WireRow) throws {
         let columns = table.columns
         try db.execute(
@@ -367,7 +466,7 @@ final class SyncEngine {
 
     private static func bound(_ value: WireValue) -> SQLValue {
         switch value {
-        case .null, .other: .null
+        case .null, .raw: .null
         case .bool(let b): .int(b ? 1 : 0)
         case .number(let n): !n.isFinite ? .null : n == n.rounded() && abs(n) < 9.2e18 ? .int(Int64(n)) : .real(n)
         case .string(let s): .text(s)
@@ -397,22 +496,23 @@ final class SyncEngine {
         }
     }
 
-    /// A remote object as a row: the table's columns, image bytes decoded.
-    @concurrent private nonisolated static func parse(_ body: Data, _ table: SyncTable) async throws -> WireRow {
-        let all = try WireJSON.decode(body)
+    /// A remote object as a row (the table's columns, image bytes decoded)
+    /// and the fields left over.
+    @concurrent private nonisolated static func parse(_ body: Data, _ table: SyncTable) async throws -> (WireRow, WireRow) {
+        var extra = try WireJSON.decode(body)
         var row: WireRow = [:]
-        for column in table.columns { row[column] = all[column] ?? .null }
+        for column in table.columns { row[column] = extra.removeValue(forKey: column) ?? .null }
         if table.name == "attachments", case .string(let text)? = row["data"] {
             guard let bytes = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else {
                 throw WireError(message: "云端图片 \(table.name) 的数据不是 base64")
             }
             row["data"] = .bytes(bytes)
         }
-        return row
+        return (row, extra)
     }
 
-    @concurrent private nonisolated static func encode(_ row: WireRow, _ table: SyncTable) async -> Data {
-        WireJSON.encode(row, columns: table.columns)
+    @concurrent private nonisolated static func encode(_ row: WireRow, _ table: SyncTable, _ extra: WireRow) async -> Data {
+        WireJSON.encode(row, columns: table.columns, extra: extra)
     }
 
     // MARK: Concurrency

@@ -12,8 +12,9 @@ nonisolated enum WireValue: Sendable, Equatable {
     case string(String)
     /// A BLOB read from the database; travels as base64.
     case bytes(Data)
-    /// An array or object: no synced column holds one, so it is never stored.
-    case other
+    /// An array or object, as its JSON text. No column this version knows
+    /// holds one; a field from a newer version may, and is sent back as is.
+    case raw(String)
 
     /// JavaScript truthiness, for the few places the engine relies on it.
     var isTruthy: Bool {
@@ -22,7 +23,7 @@ nonisolated enum WireValue: Sendable, Equatable {
         case .bool(let b): b
         case .number(let n): n != 0 && !n.isNaN
         case .string(let s): !s.isEmpty
-        case .bytes, .other: true
+        case .bytes, .raw: true
         }
     }
 }
@@ -37,17 +38,21 @@ nonisolated struct WireError: Error, LocalizedError {
 nonisolated enum WireJSON {
     // MARK: Writing
 
-    /// `JSON.stringify` of the row's columns, in the order given.
-    static func encode(_ row: WireRow, columns: [String]) -> Data {
+    /// `JSON.stringify` of the row's columns, in the order given, then of
+    /// `extra`: fields of a newer version, which this one carries unread.
+    static func encode(_ row: WireRow, columns: [String], extra: WireRow = [:]) -> Data {
         var out = Data()
         out.reserveCapacity(256)
         out.append(UInt8(ascii: "{"))
-        for (i, column) in columns.enumerated() {
+        let known = Set(columns)
+        let fields = columns.map { ($0, row[$0] ?? .null) } + extra.keys.sorted().filter { !known.contains($0) }.map { ($0, extra[$0]!) }
+        for (i, (column, value)) in fields.enumerated() {
             if i > 0 { out.append(UInt8(ascii: ",")) }
             appendString(column, to: &out)
             out.append(UInt8(ascii: ":"))
-            switch row[column] ?? .null {
-            case .null, .other: out.append(contentsOf: "null".utf8)
+            switch value {
+            case .null: out.append(contentsOf: "null".utf8)
+            case .raw(let json): out.append(contentsOf: json.utf8)
             case .bool(let b): out.append(contentsOf: (b ? "true" : "false").utf8)
             case .number(let n): out.append(contentsOf: number(n).utf8)
             case .string(let s): appendString(s, to: &out)
@@ -176,11 +181,13 @@ nonisolated enum WireJSON {
             switch peek() {
             case UInt8(ascii: "\""): return .string(try string())
             case UInt8(ascii: "{"):
+                let start = at
                 _ = try nested(open: UInt8(ascii: "{"), close: UInt8(ascii: "}"), keyed: true, depth: depth)
-                return .other
+                return .raw(String(decoding: UnsafeBufferPointer(rebasing: bytes[start..<at]), as: UTF8.self))
             case UInt8(ascii: "["):
+                let start = at
                 _ = try nested(open: UInt8(ascii: "["), close: UInt8(ascii: "]"), keyed: false, depth: depth)
-                return .other
+                return .raw(String(decoding: UnsafeBufferPointer(rebasing: bytes[start..<at]), as: UTF8.self))
             case UInt8(ascii: "t"): try literal("true"); return .bool(true)
             case UInt8(ascii: "f"): try literal("false"); return .bool(false)
             case UInt8(ascii: "n"): try literal("null"); return .null

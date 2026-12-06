@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily Notebook · iOS 记账首页顶部</title>
+<style>
+/* Ways to draw the top of the iOS 记账 home, in the 暖光 style of
+   i-ios-warm.html. Same month, same panel below; only the figure on the
+   gradient differs. Each has to say three things: what the month cost, what
+   it went to (订阅 and 事项 included), and which day cost how much.
+   The second round (F to I) puts all three in one figure, laid over each
+   other; the first (A to E) kept them apart and was turned down.
+   Move the pointer over a figure to hold a day; click a category to see it
+   alone. */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --rounded: ui-rounded, "SF Pro Rounded", -apple-system, "PingFang SC", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --zoom: 0.62;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #e9e9ed; --page-text: #1d1d1f; --page-2: #5f5f66; --page-3: #8e8e93; --page-line: rgba(0,0,0,.1); --page-card: #f6f6f8; --page-accent: #7a3a48;
+  --label: #1f1c1a; --l2: rgba(45,38,34,.62); --l3: rgba(45,38,34,.32); --sep: rgba(45,38,34,.1);
+  --pn1: rgba(255,255,255,.5); --pn2: rgba(255,255,255,.86); --pn-line: rgba(255,255,255,.85); --grab: rgba(0,0,0,.2);
+  --tk: rgba(255,255,255,.9); --fill: rgba(60,45,40,.07);
+  --glass: rgba(255,255,255,.7); --glass-line: rgba(255,255,255,.95); --glass-shadow: 0 8px 24px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.04);
+  --g1: #5c2b37; --g2: #a55968; --g3: #dea4ad; --g4: #f9eaec; --ink: #7a3a48; --soft: #f5dadf;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c0c0d; --page-text: #ececee; --page-2: #a5a5ab; --page-3: #6f6f76; --page-line: rgba(255,255,255,.1); --page-card: #161618; --page-accent: #e9a7b3;
+  --label: #f1ece6; --l2: rgba(241,236,230,.62); --l3: rgba(241,236,230,.3); --sep: rgba(241,236,230,.1);
+  --pn1: rgba(255,255,255,.09); --pn2: rgba(255,255,255,.04); --pn-line: rgba(255,255,255,.14); --grab: rgba(255,255,255,.28);
+  --tk: rgba(255,255,255,.09); --fill: rgba(255,255,255,.08);
+  --glass: rgba(56,54,54,.7); --glass-line: rgba(255,255,255,.13); --glass-shadow: 0 8px 24px rgba(0,0,0,.5);
+  --g1: #3f1d26; --g2: #6a3441; --g3: #2a181c; --g4: #141011; --ink: #e9a7b3; --soft: rgba(233,167,179,.15);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--page-text); font: 14px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* ───────── page chrome ───────── */
+.top { position: sticky; top: 0; z-index: 50; height: 52px; display: flex; align-items: center; gap: 20px; padding: 0 32px; background: color-mix(in srgb, var(--page) 82%, transparent); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--page-line); }
+.top b { font-weight: 600; white-space: nowrap; }
+.top a { color: var(--page-2); text-decoration: none; font-size: 13px; }
+.top .sp { flex: 1; }
+.pseg { display: flex; background: var(--page-line); border-radius: 7px; padding: 2px; }
+.pseg button { padding: 3px 12px; border-radius: 5px; font-size: 13px; color: var(--page-2); white-space: nowrap; }
+.pseg button.on { background: var(--page-card); color: var(--page-text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.dir { max-width: 1500px; margin: 0 auto; padding: 36px 32px 12px; }
+.dir h2 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
+.dir .motto { color: var(--page-2); font-size: 15px; margin: 0 0 22px; }
+.dir.old { padding-top: 8px; }
+.dir.old h2 { font-size: 17px; color: var(--page-2); }
+.shots { display: flex; gap: 24px; flex-wrap: wrap; }
+.shot { margin: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.shot figcaption { margin-top: 10px; padding-left: 6px; display: flex; flex-direction: column; max-width: calc(410px * var(--zoom)); }
+.shot figcaption b { font-size: 13px; font-weight: 600; }
+.shot figcaption b i { font: 600 12px/1 var(--mono); font-style: normal; color: var(--page-accent); border: 1px solid currentColor; border-radius: 4px; padding: 2px 5px; margin-right: 6px; }
+.shot figcaption span { font-size: 12px; color: var(--page-3); }
+.cmp { max-width: 1500px; margin: 0 auto; padding: 28px 32px 36px; }
+.cmp table { width: 100%; border-collapse: collapse; background: var(--page-card); border-radius: 10px; overflow: hidden; font-size: 13px; table-layout: fixed; }
+.cmp th, .cmp td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--page-line); vertical-align: top; }
+.cmp tr:last-child > * { border-bottom: 0; }
+.cmp tbody th { font-weight: 500; color: var(--page-3); width: 120px; white-space: nowrap; }
+.cmp thead th { font-weight: 600; }
+.cmp thead th:first-child { width: 120px; }
+
+/* ───────── device and shared parts (from i-ios-warm.html) ───────── */
+.dev { zoom: var(--zoom); padding: 10px; border-radius: 65px; background: #121214; box-shadow: inset 0 0 0 1.5px #3c3c40, 0 26px 50px rgba(0,0,0,.18); }
+.phone { width: 390px; height: 844px; border-radius: 55px; position: relative; overflow: hidden; color: var(--label); font: 400 17px/22px var(--font); user-select: none; -webkit-user-select: none; }
+.phone i { font-style: normal; }
+.island { position: absolute; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; background: #000; border-radius: 20px; z-index: 40; }
+.sb { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 4px 32px 0 50px; font: 600 17px/22px var(--font); z-index: 39; color: #fff; }
+.sb .r { display: flex; gap: 6px; align-items: center; }
+.home { position: absolute; bottom: 8px; left: 50%; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: var(--label); z-index: 40; }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.glass { background: var(--glass); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: inset 0 0 0 1px var(--glass-line), var(--glass-shadow); }
+.hd { position: absolute; top: 62px; left: 24px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; z-index: 5; }
+.hd h1 { font: 800 32px/38px var(--rounded); margin: 0; display: flex; align-items: center; gap: 6px; }
+.hb { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.12), 0 6px 16px rgba(0,0,0,.12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.n { font-family: var(--rounded); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.3px; }
+.n i { font-size: .52em; font-weight: 600; letter-spacing: 0; }
+.n i:first-child { margin-right: 1px; }
+.tb { position: absolute; left: 20px; right: 20px; bottom: 22px; display: flex; gap: 10px; z-index: 8; }
+.tabs { flex: 1; height: 62px; border-radius: 31px; display: flex; padding: 4px; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 500 10px/12px var(--font); border-radius: 27px; }
+.tab.on { background: var(--fill); color: var(--ink); }
+.tsearch { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to bottom, transparent, var(--g4) 72%); z-index: 4; pointer-events: none; }
+.v1 { background: linear-gradient(180deg, var(--g1) 0%, var(--g2) 38%, var(--g3) 56%, var(--g4) 72%); }
+.panel { position: absolute; left: 10px; right: 10px; top: 418px; bottom: 0; border-radius: 40px 40px 0 0; padding: 26px 14px 0; background: linear-gradient(180deg, var(--pn1), var(--pn2) 140px); backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%); box-shadow: inset 0 1px 0 var(--pn-line), 0 -12px 34px rgba(0,0,0,.08); z-index: 3; }
+.panel::before { content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--grab); }
+.lb { font-size: 13px; line-height: 18px; color: var(--l2); display: flex; justify-content: space-between; align-items: baseline; margin: 12px 8px 8px; font-variant-numeric: tabular-nums; }
+.lb b { font: 600 15px/20px var(--font); color: var(--label); }
+.panel .r { display: flex; align-items: center; gap: 12px; background: var(--tk); border-radius: 20px; padding: 8px 14px; margin-bottom: 8px; min-height: 56px; box-shadow: inset 0 1px 0 var(--pn-line); }
+.panel .r .tx { flex: 1; min-width: 0; }
+.r .t2 { font-size: 13px; line-height: 18px; color: var(--l2); }
+.r .am { font-size: 17px; flex: none; }
+.r .am.n i { font-size: .72em; }
+.ti { width: 36px; height: 36px; border-radius: 11px; background: var(--soft); color: var(--ink); display: grid; place-items: center; flex: none; }
+/* the two ways in, as built: 事项预算 and 订阅 */
+.ents { display: flex; gap: 8px; }
+.ent { flex: 1; min-width: 0; height: 56px; border-radius: 28px; background: var(--fill); display: flex; align-items: center; padding-left: 16px; }
+.ent .tx { flex: 1; min-width: 0; }
+.ent b { font: 500 15px/20px var(--font); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ent b svg:last-child { color: var(--l3); }
+.ent span { display: block; font-size: 13px; line-height: 18px; color: var(--l2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ent .pl { width: 44px; height: 44px; border-radius: 50%; background: var(--tk); color: var(--ink); display: grid; place-items: center; margin-right: 6px; flex: none; }
+
+/* ───────── the hero ───────── */
+.hero { position: absolute; inset: 0 0 auto 0; height: 418px; color: #fff; z-index: 2; }
+.stat { position: absolute; top: 124px; left: 24px; right: 24px; }
+.stat small { display: block; font-size: 13px; line-height: 18px; opacity: .76; font-variant-numeric: tabular-nums; }
+.stat .n { font-size: 56px; line-height: 60px; display: block; }
+.fig { position: absolute; left: 0; top: 234px; display: block; }
+.fig text { font: 500 11px var(--rounded); fill: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
+[data-p] { cursor: pointer; }
+[data-scrub], [data-d] { cursor: crosshair; }
+
+/* a line of figures: what each part came to */
+.figs { position: absolute; left: 24px; right: 24px; top: 364px; display: flex; }
+.figs div { flex: 1; transition: opacity .15s; }
+.figs small { display: block; font-size: 12px; line-height: 16px; opacity: .76; }
+.figs b { display: block; font: 700 15px/20px var(--rounded); font-variant-numeric: tabular-nums; }
+.dim { opacity: .4; }
+.zero b, b.zero { opacity: .4; }
+
+/* C: a dot for each day, by week */
+.mat { position: absolute; left: 22px; top: 238px; display: grid; grid-template-columns: repeat(7, 24px); }
+.mat s { text-decoration: none; font-size: 11px; line-height: 14px; height: 20px; text-align: center; color: rgba(255,255,255,.6); }
+.mat i { height: 24px; display: grid; place-items: center; }
+.mat i::before { content: ""; width: var(--d); height: var(--d); border-radius: 50%; background: #fff; }
+.mat i.z::before { opacity: .32; }
+.mat i.peak::before { box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+.mat i.on { border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75); }
+.mat i.on::before { max-width: 14px; max-height: 14px; box-shadow: none; }
+.plist { position: absolute; left: 212px; right: 24px; top: 258px; display: grid; gap: 3px; }
+.plist div { height: 22px; border-radius: 7px; position: relative; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; font-size: 13px; line-height: 18px; transition: opacity .15s; }
+.plist div::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); min-width: 6px; border-radius: 7px; background: rgba(255,255,255,.2); }
+.plist span, .plist b { position: relative; }
+.plist b { font: 700 13px/18px var(--rounded); font-variant-numeric: tabular-nums; }
+
+/* D: a lane for each part */
+.fig .nm { font: 400 13px var(--font); fill: #fff; }
+.fig .amt { font: 700 13px var(--rounded); fill: #fff; }
+.fig g { transition: opacity .15s; }
+.fig .lab { font: 400 12px var(--font); fill: #fff; }
+.fig .lab .amt { font: 700 13px var(--rounded); }
+
+/* E: the ring and its parts */
+.ringc { position: absolute; left: 24px; top: 240px; width: 140px; height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.ringc small { font-size: 12px; line-height: 16px; opacity: .76; }
+.ringc b { font: 800 24px/28px var(--rounded); font-variant-numeric: tabular-nums; }
+.rlist { position: absolute; left: 190px; right: 24px; top: 242px; }
+.rlist div { height: 23px; display: flex; align-items: center; gap: 8px; font-size: 13px; transition: opacity .15s; }
+.rlist i { width: 9px; height: 9px; border-radius: 50%; background: #fff; flex: none; }
+.rlist span { flex: 1; }
+.rlist b { font: 700 13px var(--rounded); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>记账首页顶部</b>
+  <a href="i-ios-warm.html">定稿 · 暖光</a>
+  <span class="sp"></span>
+  <div class="pseg" id="theme"><button data-t="light">浅色</button><button data-t="dark">深色</button></div>
+</div>
+<main id="app"></main>
+
+<script>
+const P = {
+  chevR: '<path d="M9 5l7 7-7 7"/>', chevD: '<path d="M5 9l7 7 7-7"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>',
+  note: '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h4.5"/>',
+  todo: '<circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/>',
+  yen: '<circle cx="12" cy="12" r="8.5"/><path d="M9 7.5l3 4.5 3-4.5M12 12v5M9.5 12.5h5M9.5 15h5"/>',
+  food: '<path d="M4 2.5v6.5a2 2 0 002 2h2a2 2 0 002-2V2.5M7 2.5v19M20 15V2.5a5 5 0 00-4.5 5v5.5a2 2 0 002 2H20zm0 0v6.5"/>',
+  tram: '<rect x="4.5" y="3" width="15" height="16" rx="3"/><path d="M4.5 11h15M12 3v8M8 19l-2 3M16 19l2 3M8.5 15h.01M15.5 15h.01"/>',
+  bag: '<path d="M6 2.5l-3 4V20a2 2 0 002 2h14a2 2 0 002-2V6.5l-3-4H6zM3 6.5h18M16 10a4 4 0 01-8 0"/>',
+  game: '<rect x="2.5" y="6.5" width="19" height="11.5" rx="5.7"/><path d="M6.5 12.2h4M8.5 10.2v4M15 13.2h.01M17.5 11.2h.01"/>',
+  trip: '<rect x="3.5" y="7.5" width="17" height="12.5" rx="2.8"/><path d="M9 7.5V5.6A1.6 1.6 0 0110.6 4h2.8A1.6 1.6 0 0115 5.6v1.9"/>',
+  cycle: '<path d="M4.5 11.5a7.5 7.5 0 0113-4.2L19.5 9.5M19.5 5v4.5H15M19.5 12.5a7.5 7.5 0 01-13 4.2L4.5 14.500M4.500 19v-4.5H9"/>',
+};
+const I = (n, s = 24) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24">${P[n]}</svg>`;
+const SB = `<div class="island"></div><div class="sb"><span>9:41</span><span class="r">
+<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" width="3" height="12" rx=".8"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.5 4.2a10 10 0 0114 0M4.2 7.2a6 6 0 018.6 0"/><circle cx="8.5" cy="10.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".45"/></svg>
+</span></div>`;
+const N = (int, dec = '', pre = '', cls = '') => `<span class="n ${cls}">${pre ? `<i>${pre}</i>` : ''}${int}${dec ? `<i>${dec}</i>` : ''}</span>`;
+const TABS = [['book', '日记'], ['note', '笔记'], ['todo', '待办'], ['yen', '记账']];
+const tabbar = `<div class="fade"></div><div class="tb"><div class="tabs glass">${TABS.map(([ic, name], i) => `<div class="tab${i === 3 ? ' on' : ''}">${I(ic, 25)}<span>${name}</span></div>`).join('')}</div><div class="tsearch glass">${I('search', 25)}</div></div>`;
+
+/* ───────── the month: November 2026, in yuan a day ───────── */
+const DAYS = 30;
+const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']; // the 1st is a Sunday
+const on = (o) => Array.from({ length: DAYS }, (_, i) => o[i + 1] || 0);
+const FOOD = [0, 46, 62, 38, 85, 168, 120, 35, 42, 58, 30, 64, 142, 96, 48, 41, 66, 52, 34, 128, 88, 0, 0, 36, 75, 44, 110, 96, 156, 28];
+const RIDES = [0, 8, 8, 8, 8, 24, 0, 8, 8, 8, 8, 8, 36, 0, 8, 8, 8, 8, 8, 18, 0, 0, 0, 8, 8, 8, 8, 30, 0, 8];
+const FUN = on({ 7: 68, 14: 120, 29: 90 });
+const PARTS = [
+  ['居住', on({ 1: 3800 })],
+  ['餐饮', FOOD],
+  ['事项', on({ 21: 420, 22: 386, 23: 512.6 })],
+  ['购物', on({ 6: 220.5, 13: 278.4, 20: 89, 27: 199, 30: 132.4 })],
+  ['订阅', on({ 3: 144, 12: 15, 18: 68, 25: 25 })],
+  ['其他', RIDES.map((v, i) => v + FUN[i])],
+].map(([name, d], i) => ({ name, d, sum: d.reduce((a, b) => a + b, 0), tone: [0.95, 0.74, 0.56, 0.42, 0.31, 0.22][i] }));
+const TOT = FOOD.map((_, i) => PARTS.reduce((a, p) => a + p.d[i], 0));
+const TOTAL = TOT.reduce((a, b) => a + b, 0);
+const INCOME = 18500;
+const fmt = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whole = (v) => Math.round(v).toLocaleString('en-US');
+
+/* what a hero is showing: a part alone (or all), a held day (or the month) */
+const part = (s) => PARTS.find((p) => p.name === s.part);
+const series = (s) => (part(s) ? part(s).d : TOT);
+const head = (s) => {
+  const p = part(s);
+  const v = s.day ? series(s)[s.day - 1] : p ? p.sum : TOTAL;
+  const what = [s.day && `11月${s.day}日 ${WD[(s.day - 1) % 7]}`, p ? p.name : !s.day && '支出'].filter(Boolean).join(' · ');
+  const [a, b] = fmt(v).split('.');
+  return `<div class="stat"><small>${what}</small>${N(a, '.' + b, '¥')}<small>收入 ${fmt(INCOME)} · 结余 ${fmt(INCOME - TOTAL)}</small></div>`;
+};
+/* a part's amount: the month's, or the held day's */
+const amount = (p, s) => (s.day ? p.d[s.day - 1] : p.sum);
+const figs = (s) => `<div class="figs">${PARTS.map((p) => { const v = amount(p, s); return `<div data-p="${p.name}" class="${s.part && s.part !== p.name ? 'dim' : ''}${v ? '' : ' zero'}"><small>${p.name}</small><b>${v ? whole(v) : '–'}</b></div>`; }).join('')}</div>`;
+
+const X0 = 24, W = 342;
+const axis = (x, y) => [1, 10, 20, 30].map((d) => `<text x="${x(d).toFixed(1)}" y="${y}" text-anchor="${d === 1 ? 'start' : d === 30 ? 'end' : 'middle'}">${d === 1 ? '1日' : d}</text>`).join('');
+/* a curve through the points that never overshoots them */
+const curve = (pts) => {
+  const n = pts.length, m = [], t = [];
+  for (let i = 0; i < n - 1; i++) m[i] = (pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]);
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]);
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], h = (x1 - x0) / 3;
+    d += `C${(x0 + h).toFixed(1)},${(y0 + t[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - t[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+  return d;
+};
+const running = (d) => { let t = 0; return d.map((v) => (t += v)); };
+/* how big a day's mark is: by area, and a day far above the rest is no bigger than cap */
+/* a day spread over the days beside it, so that a ridge is a hill and not a needle */
+const soft = (d) => d.map((_, i) => { let t = 0, w = 0; [1, 4, 6, 4, 1].forEach((k, j) => { const v = d[i + j - 2]; if (v !== undefined) { t += k * v; w += k; } }); return t / w; });
+const size = (v, lo, hi, cap = 520) => lo + (hi - lo) * Math.sqrt(Math.min(v, cap) / cap);
+
+/* The running total, split by fine lines into what it went to, each layer
+   named inside itself; a part too thin to hold its name joins 其他. The days
+   are marked as beads on the line, bars or dots along the floor, or not.
+   `look` redraws it: veil (each layer fades from its line down to the floor),
+   origin (the month starts from nothing at the left), calm (a day leans on
+   its neighbours, so the line flows). */
+const strata = (s, days, look = {}) => {
+  const { veil, origin, calm } = look;
+  const x0 = 24, x1 = 366, x = (d) => (origin ? x0 + (d * (x1 - x0)) / DAYS : x0 + ((d - 1) * (x1 - x0)) / (DAYS - 1)), base = 148, tall = 134, y = (c) => base - (c / TOTAL) * tall;
+  const ease = (d) => { if (!calm) return d; const e = d.map((_, i) => ((d[i - 1] ?? d[i]) + 2 * d[i] + (d[i + 1] ?? d[i])) / 4), k = d.reduce((a, b) => a + b, 0) / (e.reduce((a, b) => a + b, 0) || 1); return e.map((v) => v * k); };
+  const bands = PARTS.map((p) => ({ name: p.name, d: p.d, sum: p.sum })), rest = bands.pop();
+  while (bands.length > 1 && Math.min(rest.sum, bands.at(-1).sum) < (15 / tall) * TOTAL) { const b = bands.pop(); rest.d = rest.d.map((v, i) => v + b.d[i]); rest.sum += b.sum; }
+  bands.push(rest);
+  let under = Array(DAYS).fill(0);
+  const layers = bands.map((b, k) => { const lo = under.map((c, i) => [x(i + 1), y(c)]); under = running(ease(b.d)).map((c, i) => c + under[i]); return { b, k, lo, hi: under.map((c, i) => [x(i + 1), y(c)]) }; });
+  const path = (pts) => curve(origin ? [[x0, base], ...pts] : pts), back = (pts) => curve([...(origin ? [[x0, base], ...pts] : pts)].reverse()).slice(1);
+  const total = layers.at(-1).hi, [px, py] = total[(s.day || DAYS) - 1], faded = (i) => (s.day && s.day !== i + 1 ? 0.45 : 1);
+  const layer = ({ b, k, lo, hi }) => {
+    const v = s.day ? b.d[s.day - 1] : b.sum, from = DAYS - 9, mid = (Math.min(...lo.slice(from).map((q) => q[1])) + Math.max(...hi.slice(from).map((q) => q[1]))) / 2;
+    const fill = veil ? `<path d="${path(hi)}L${x1},${base}L${x0},${base}Z" fill="url(#veil)"/>` : `<path d="${path(hi)}L${back(lo)}Z" fill="#fff" fill-opacity="${(0.08 + k * 0.07).toFixed(2)}"/>`;
+    return `${fill}${k < layers.length - 1 ? `<path d="${path(hi)}" stroke="#fff" stroke-opacity="${veil ? 0.55 : 0.5}" fill="none"/>` : ''}
+      <text class="lab" x="${x1 - 12}" y="${(mid + 4.5).toFixed(1)}" text-anchor="end" opacity="${v ? 1 : 0.4}">${b.name}<tspan class="amt" dx="6">${v ? whole(v) : '–'}</tspan></text>`;
+  };
+  const mark = (v, i) => {
+    if (!v) return '';
+    const cx = total[i][0].toFixed(1);
+    if (days === 'bars') { const h = size(v, 2, 22, 560), w = veil ? 4 : 5; return `<rect x="${(total[i][0] - w / 2).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" rx="${w / 2}" fill="#fff" fill-opacity="${s.day ? (s.day === i + 1 ? 1 : 0.3) : veil ? 0.62 : 0.5}"/>`; }
+    if (days === 'dots') return `<circle cx="${cx}" cy="${base}" r="${size(v, 1.4, 5).toFixed(1)}" fill="#fff" fill-opacity="${faded(i)}"/>`;
+    return `${v > 520 ? `<circle cx="${cx}" cy="${total[i][1].toFixed(1)}" r="8" fill="#fff" fill-opacity=".28"/>` : ''}<circle cx="${cx}" cy="${total[i][1].toFixed(1)}" r="${size(v, 1.5, 4.4).toFixed(1)}" fill="#fff" fill-opacity="${faded(i)}"/>`;
+  };
+  const tip = days === 'beads' ? (s.day ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="none" stroke="#fff" stroke-width="1.5"/>` : '')
+    : `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="#fff" fill-opacity=".25"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#fff"/>`;
+  return `${head(s)}<svg class="fig" width="390" height="170" viewBox="0 0 390 170" data-scrub="${x(1)},${x(DAYS)}" style="top:232px"><rect width="390" height="170" fill="transparent"/>
+    ${veil ? `<defs><linearGradient id="veil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>` : ''}
+    ${layers.map(layer).join('')}${days === 'none' ? '' : TOT.map(days === 'beads' ? mark : () => '').join('')}<path d="${path(total)}" stroke="#fff" stroke-width="${veil ? 2.5 : 2.25}" fill="none" stroke-linecap="round"/>
+    ${days === 'bars' || days === 'dots' ? TOT.map(mark).join('') : ''}${s.day ? `<path d="M${px.toFixed(1)},4V${base}" stroke="#fff" stroke-opacity=".5"/>` : ''}${tip}
+    ${axis(x, 164)}</svg>`;
+};
+
+const HERO = {
+  /* A: the running total as one line; the parts are a line of figures */
+  A: (s) => {
+    const x = (d) => X0 + ((d - 1) * W) / (DAYS - 1), y = (c) => 100 - (c / TOTAL) * 90;
+    const pts = (d) => running(d).map((c, i) => [x(i + 1), y(c)]);
+    const all = pts(TOT), own = part(s) ? pts(part(s).d) : all, line = curve(own);
+    const [px, py] = own[(s.day || DAYS) - 1];
+    return `${head(s)}<svg class="fig" width="390" height="122" viewBox="0 0 390 122" data-scrub="${X0},${X0 + W}"><rect width="390" height="122" fill="transparent"/>
+      <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      ${part(s) ? `<path d="${curve(all)}" stroke="#fff" stroke-opacity=".34" stroke-width="2" fill="none" stroke-linecap="round"/>` : ''}
+      <path d="${line}L${X0 + W},104L${X0},104Z" fill="url(#ag)"/><path d="${line}" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      ${s.day ? `<path d="M${px.toFixed(1)},4V104" stroke="#fff" stroke-opacity=".5"/>` : ''}
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="#fff" fill-opacity=".25"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="#fff"/>
+      ${axis(x, 119)}</svg>${figs(s)}`;
+  },
+
+  /* B: a bar a day; a day far above the rest is cut short */
+  B: (s) => {
+    const slot = W / DAYS, bw = 7, cap = 560, x = (d) => X0 + (d - 0.5) * slot;
+    const bar = (v, d, o) => {
+      if (!v) return '';
+      const cut = v > cap, h = cut ? 96 : Math.max(4, (v / cap) * 86), l = (x(d) - bw / 2).toFixed(1);
+      return cut
+        ? `<g fill="#fff" fill-opacity="${o}"><rect x="${l}" y="8" width="${bw}" height="9" rx="3.5"/><rect x="${l}" y="20" width="${bw}" height="84" rx="3.5"/></g>`
+        : `<rect x="${l}" y="${(104 - h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3.5" fill="#fff" fill-opacity="${o}"/>`;
+    };
+    const p = part(s);
+    return `${head(s)}<svg class="fig" width="390" height="122" viewBox="0 0 390 122" data-scrub="${x(1)},${x(DAYS)}"><rect width="390" height="122" fill="transparent"/>
+      ${TOT.map((v, i) => (v ? bar(v, i + 1, p ? 0.24 : s.day ? (s.day === i + 1 ? 1 : 0.36) : 0.62) : `<circle cx="${x(i + 1).toFixed(1)}" cy="102" r="1.6" fill="#fff" fill-opacity=".4"/>`)).join('')}
+      ${p ? p.d.map((v, i) => bar(TOT[i] > cap && v === TOT[i] ? v : Math.min(v, cap), i + 1, s.day && s.day !== i + 1 ? 0.5 : 1)).join('') : ''}
+      ${axis(x, 119)}</svg>${figs(s)}`;
+  },
+
+  /* C: a dot a day laid out by week, beside a bar for each part */
+  C: (s) => {
+    const cap = 520, top = Math.max(...PARTS.map((p) => p.sum)), d = series(s);
+    const dot = (v, i) => `<i data-d="${i + 1}" class="${v ? '' : 'z'}${v > cap ? ' peak' : ''}${s.day === i + 1 ? ' on' : ''}" style="--d:${v ? (5 + 15 * Math.sqrt(Math.min(v, cap) / cap)).toFixed(1) : 3}px"></i>`;
+    return `${head(s)}<div class="mat">${[...'一二三四五六日'].map((w) => `<s>${w}</s>`).join('')}${'<b></b>'.repeat(6)}${d.map(dot).join('')}</div>
+      <div class="plist">${PARTS.map((p) => { const v = amount(p, s); return `<div data-p="${p.name}" class="${s.part && s.part !== p.name ? 'dim' : ''}" style="--w:${((p.sum / top) * 100).toFixed(1)}%"><span>${p.name}</span><b class="${v ? '' : 'zero'}">${v ? whole(v) : '–'}</b></div>`; }).join('')}</div>`;
+  },
+
+  /* D: a lane for each part, a dot where it was spent */
+  D: (s) => {
+    const x0 = 66, x1 = 302, x = (d) => x0 + ((d - 1) * (x1 - x0)) / (DAYS - 1), cap = 520, row = 25;
+    const lane = (p, r) => {
+      const y = 13 + r * row, v = amount(p, s);
+      return `<g opacity="${s.part && s.part !== p.name ? 0.4 : 1}"><text class="nm" x="24" y="${y + 4.5}">${p.name}</text><path d="M${x0},${y}H${x1}" stroke="#fff" stroke-opacity=".18"/>
+        ${p.d.map((v, i) => { if (!v) return ''; const big = v > cap, rad = 1.8 + 5.4 * Math.sqrt(Math.min(v, cap) / cap); return `${big ? `<circle cx="${x(i + 1).toFixed(1)}" cy="${y}" r="${rad + 3}" fill="#fff" fill-opacity=".28"/>` : ''}<circle cx="${x(i + 1).toFixed(1)}" cy="${y}" r="${rad.toFixed(1)}" fill="#fff" fill-opacity="${s.day && s.day !== i + 1 ? 0.5 : 0.92}"/>`; }).join('')}
+        <text class="amt" x="366" y="${y + 4.5}" text-anchor="end" opacity="${v ? 1 : 0.4}">${v ? whole(v) : '–'}</text><rect data-p="${p.name}" x="0" y="${y - row / 2}" width="390" height="${row}" fill="transparent"/></g>`;
+    };
+    const h = PARTS.length * row;
+    return `${head(s)}<svg class="fig" width="390" height="${h + 22}" viewBox="0 0 390 ${h + 22}" data-scrub="${x0},${x1}" style="top:238px"><rect width="390" height="${h + 22}" fill="transparent"/>
+      ${s.day ? `<path d="M${x(s.day).toFixed(1)},0V${h}" stroke="#fff" stroke-opacity=".5"/>` : ''}${PARTS.map(lane).join('')}${axis(x, h + 16)}</svg>`;
+  },
+
+  /* E: the parts as a ring, the average day inside it */
+  E: (s) => {
+    const r = 61, c = 2 * Math.PI * r, p = part(s);
+    let at = 0;
+    const arcs = PARTS.map((q) => { const len = (q.sum / TOTAL) * c, a = `<circle data-p="${q.name}" cx="70" cy="70" r="${r}" fill="none" stroke="#fff" stroke-opacity="${p ? (p === q ? 1 : 0.2) : q.tone}" stroke-width="18" stroke-dasharray="${Math.max(1, len - 3).toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-at).toFixed(1)}"/>`; at += len; return a; }).join('');
+    return `${head(s)}<svg class="fig" width="140" height="140" viewBox="0 0 140 140" style="left:24px;top:240px"><g transform="rotate(-90 70 70)">${arcs}</g></svg>
+      <div class="ringc"><small>${p ? p.name : '日均'}</small><b>${p ? Math.round((p.sum / TOTAL) * 100) + '%' : whole(TOTAL / DAYS)}</b></div>
+      <div class="rlist">${PARTS.map((q) => `<div data-p="${q.name}" class="${p && p !== q ? 'dim' : ''}"><i style="opacity:${q.tone}"></i><span>${q.name}</span><b>${whole(q.sum)}</b></div>`).join('')}</div>`;
+  },
+
+  /* F: the running total behind, a lane of dots for each part over it */
+  F: (s) => {
+    const x0 = 66, x1 = 302, x = (d) => x0 + ((d - 1) * (x1 - x0)) / (DAYS - 1), row = 23, base = 146;
+    const pts = running(series(s)).map((c, i) => [x(i + 1), base - (c / TOTAL) * 136]), line = curve(pts);
+    const lane = (p, r) => {
+      const y = 15 + r * row, v = amount(p, s);
+      return `<g opacity="${s.part && s.part !== p.name ? 0.4 : 1}"><text class="nm" x="24" y="${y + 4.5}">${p.name}</text>
+        ${p.d.map((v, i) => (v ? `${v > 520 ? `<circle cx="${x(i + 1).toFixed(1)}" cy="${y}" r="10" fill="#fff" fill-opacity=".28"/>` : ''}<circle cx="${x(i + 1).toFixed(1)}" cy="${y}" r="${size(v, 1.8, 7).toFixed(1)}" fill="#fff" fill-opacity="${s.day && s.day !== i + 1 ? 0.5 : 1}"/>` : '')).join('')}
+        <text class="amt" x="366" y="${y + 4.5}" text-anchor="end" opacity="${v ? 1 : 0.4}">${v ? whole(v) : '–'}</text><rect data-p="${p.name}" x="0" y="${y - row / 2}" width="390" height="${row}" fill="transparent"/></g>`;
+    };
+    const [px, py] = pts[(s.day || DAYS) - 1];
+    return `${head(s)}<svg class="fig" width="390" height="170" viewBox="0 0 390 170" data-scrub="${x0},${x1}" style="top:232px"><rect width="390" height="170" fill="transparent"/>
+      <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient></defs>
+      <path d="${line}L${x1},${base}L${x0},${base}Z" fill="url(#fg)"/><path d="${line}" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>
+      ${s.day ? `<path d="M${px.toFixed(1)},0V${base}" stroke="#fff" stroke-opacity=".5"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="none" stroke="#fff" stroke-width="2"/>` : ''}
+      ${PARTS.map(lane).join('')}${axis(x, 164)}</svg>`;
+  },
+
+  /* G: a wave for each part, all from one baseline, each named at a crest */
+  G: (s) => {
+    const x0 = 24, x1 = 366, x = (d) => x0 + ((d - 1) * (x1 - x0)) / (DAYS - 1), base = 148, tall = 118, boxes = [];
+    const hit = (a) => boxes.some((b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < 14);
+    const waves = PARTS.map((p) => {
+      const pts = soft(p.d).map((v, i) => [x(i + 1), base - size(v, 0, tall, 560)]), v = amount(p, s), w = 30 + 7.6 * (v ? whole(v).length : 1);
+      /* the highest crest whose label is clear of the ones already placed */
+      const crests = pts.filter(([, y], i) => y < base - 6 && y <= (pts[i - 1] || pts[i])[1] && y <= (pts[i + 1] || pts[i])[1]).sort((a, b) => a[1] - b[1]);
+      let box = crests.map(([cx, cy]) => ({ x: Math.max(x0 + w / 2, Math.min(x1 - w / 2, cx)), y: Math.max(8, cy - 12), w })).find((c) => !hit(c)) || { x: Math.max(x0 + w / 2, Math.min(x1 - w / 2, (crests[0] || pts[0])[0])), y: 8, w };
+      while (hit(box) && box.y < base) box = { ...box, y: box.y + 14 };
+      boxes.push(box);
+      return { p, pts, v, box };
+    });
+    const wave = ({ p, pts }) => `<g opacity="${s.part && s.part !== p.name ? 0.25 : 1}"><path d="${curve(pts)}L${x1},${base}L${x0},${base}Z" fill="url(#gg)"/><path d="${curve(pts)}" stroke="#fff" stroke-opacity=".8" stroke-width="1.25" fill="none" stroke-linejoin="round"/></g>`;
+    const name = ({ p, v, box }) => `<g opacity="${s.part && s.part !== p.name ? 0.3 : 1}"><text class="lab" x="${box.x.toFixed(1)}" y="${(box.y + 4.5).toFixed(1)}" text-anchor="middle" opacity="${v ? 1 : 0.45}">${p.name}<tspan class="amt" dx="5">${v ? whole(v) : '–'}</tspan></text><rect data-p="${p.name}" x="${(box.x - box.w / 2).toFixed(1)}" y="${box.y - 8}" width="${box.w.toFixed(1)}" height="16" fill="transparent"/></g>`;
+    return `${head(s)}<svg class="fig" width="390" height="170" viewBox="0 0 390 170" data-scrub="${x0},${x1}" style="top:232px"><rect width="390" height="170" fill="transparent"/>
+      <defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="0" y1="${base - tall}" x2="0" y2="${base}"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient></defs>
+      ${waves.map(wave).join('')}${s.day ? `<path d="M${x(s.day).toFixed(1)},0V${base}" stroke="#fff" stroke-opacity=".6"/>` : ''}${waves.map(name).join('')}${axis(x, 164)}</svg>`;
+  },
+
+  /* H: a ridge for each part, each standing in front of the one above */
+  H: (s) => {
+    const x0 = 66, x1 = 302, x = (d) => x0 + ((d - 1) * (x1 - x0)) / (DAYS - 1), row = 21, tall = 44, first = 50;
+    const ridge = (p, r) => {
+      const base = first + r * row, v = amount(p, s), line = curve(soft(p.d).map((v, i) => [x(i + 1), base - size(v, 0, tall, 420)]));
+      return `<g opacity="${s.part && s.part !== p.name ? 0.3 : 1}"><linearGradient id="hg${r}" gradientUnits="userSpaceOnUse" x1="0" y1="${base - tall}" x2="0" y2="${base}"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+        <path d="${line}L${x1},${base}L${x0},${base}Z" fill="url(#hg${r})"/><path d="${line}" stroke="#fff" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+        <text class="nm" x="24" y="${base}">${p.name}</text><text class="amt" x="366" y="${base}" text-anchor="end" opacity="${v ? 1 : 0.4}">${v ? whole(v) : '–'}</text>
+        <rect data-p="${p.name}" x="0" y="${base - row + 4}" width="390" height="${row}" fill="transparent"/></g>`;
+    };
+    const foot = first + (PARTS.length - 1) * row;
+    return `${head(s)}<svg class="fig" width="390" height="178" viewBox="0 0 390 178" data-scrub="${x0},${x1}" style="top:232px"><rect width="390" height="178" fill="transparent"/>
+      ${PARTS.map(ridge).join('')}${s.day ? `<path d="M${x(s.day).toFixed(1)},0V${foot}" stroke="#fff" stroke-opacity=".6"/>` : ''}${axis(x, foot + 16)}</svg>`;
+  },
+
+  I: (s) => strata(s, 'beads'),
+  /* the third round: the same layers with less on them */
+  J: (s) => strata(s, 'none'),
+  K: (s) => strata(s, 'bars'),
+  /* K as chosen, redrawn */
+  K2: (s) => strata(s, 'bars', { veil: true, origin: true, calm: true }),
+  L: (s) => strata(s, 'dots'),
+};
+
+/* ───────── the page below the hero, the same in all five ───────── */
+const ent = (ic, name, sub) => `<div class="ent"><div class="tx"><b>${I(ic, 15)}${name}${I('chevR', 12)}</b><span>${sub}</span></div><span class="pl">${I('plus', 22)}</span></div>`;
+const lx = (ic, name, sub, int, dec) => `<div class="r"><span class="ti">${I(ic, 20)}</span><div class="tx"><div>${name}</div><div class="t2">${sub}</div></div>${N(int, dec, '', 'am')}</div>`;
+const PANEL = `<div class="panel"><div class="ents">${ent('trip', '事项预算', '东京')}${ent('cycle', '订阅', `已扣 ${fmt(PARTS[4].sum)}`)}</div>
+  <div class="lb"><b>11月30日 周一</b><span>−168.40</span></div>${lx('bag', '盒马', '购物 · 19:20', '−132', '.40')}${lx('food', '午餐', '餐饮 · 12:35', '−28', '.00')}${lx('tram', '地铁', '交通 · 08:52', '−8', '.00')}
+  <div class="lb"><b>11月29日 周日</b><span>−246.00</span></div>${lx('food', '晚餐', '餐饮 · 19:40', '−156', '.00')}${lx('game', '电影', '娱乐 · 15:10', '−90', '.00')}</div>${tabbar}`;
+const HD = `<div class="hd"><h1>11月 <span style="opacity:.6;display:grid">${I('chevD', 22)}</span></h1><span class="hb">${I('plus', 24)}</span></div>`;
+
+const ROUND3 = [
+  ['J', '只分层', '一条累计曲线，线下分层写名字；哪天花了多少，按住才看'],
+  ['K', '分层 + 底边小柱', '同一张图，底边加一排矮柱，一天一根'],
+  ['L', '分层 + 底边圆点', '同一张图，底边加一排圆点，越大花得越多'],
+];
+const ROUND2 = [
+  ['F', '曲线叠点阵', '累计曲线垫在下面，上面一类一行、一天一个点'],
+  ['G', '波形相叠', '每类一道波，从同一条底线起，互相透着叠在一起'],
+  ['H', '山脊', '每类一道起伏，一道压着一道'],
+  ['I', '曲线里分层', '总额曲线里用细线分出各类，名字写在层里，线上一天一个点'],
+];
+const ROUND1 = [
+  ['A', '曲线 + 一行分类', '线只画总额，分类退到线下面一行'],
+  ['B', '每日柱', '一天一根柱，房租那天截短'],
+  ['C', '点阵 + 分类条', '左边哪天花得多，右边花到哪了'],
+  ['D', '分类泳道', '每类一行：花在哪几天、多大、合计多少'],
+  ['E', '圆环', '占比最直观，不画每天'],
+];
+const shots = (list) => `<div class="shots">${list.map(([k, name, sub]) => `<figure class="shot"><div class="dev"><div class="phone v1" data-v="${k}">${SB}${HD}<div class="hero"></div>${PANEL}<div class="home"></div></div></div><figcaption><b><i>${k[0]}</i>${name}</b><span>${sub}</span></figcaption></figure>`).join('')}</div>`;
+document.getElementById('app').innerHTML = `<section class="dir"><h2>定稿：K 底边小柱，曲线重画</h2>
+  <p class="motto">曲线从月初的 0 起步，不再是一个方块；一天的数向前后各匀一点，线不再抖；每一层从自己的线往下淡出，到底边淡到没有，给小柱让出位置。</p>
+  ${shots([['K2', '重画后', '从月初的 0 起步，线更顺，每层往下淡出'], ['K', '重画前', '从 1 日的数起步，层是平涂的色块']])}</section>
+  <section class="dir old" style="padding-top:36px"><h2>第三轮：叠在一起，简单一点</h2>
+  <p class="motto">只留一条曲线，分类写在线下面的层里，太薄的类并进「其他」。三版只差“每天”怎么画。鼠标移到图上，相当于手指按住看某一天。</p>
+  ${shots(ROUND3.filter(([k]) => k !== 'K'))}</section>
+  <section class="dir old" style="padding-top:36px"><h2>第二轮（太复杂）</h2><p class="motto">累计、分类、每天，三样画在同一张图上。点一个分类只看这一类，再点一次取消。</p>${shots(ROUND2)}</section>
+  <section class="cmp"><table><thead><tr><th></th>${ROUND2.map(([k, name]) => `<th>${k} · ${name}</th>`).join('')}</tr></thead><tbody>
+  <tr><th>累计</th><td>垫底的那条曲线</td><td>没有</td><td>没有</td><td>最上面那条线，最清楚</td></tr>
+  <tr><th>花到哪了</th><td>行首的名字、行尾的合计，六类都在</td><td>写在各自波峰上的名字和金额，六类都在</td><td>行首的名字、行尾的合计，六类都在</td><td>层里的名字和金额；太薄的类并进「其他」</td></tr>
+  <tr><th>哪天花了多少</th><td>点的位置和大小，还分到每一类</td><td>波峰的位置和高度</td><td>起伏的位置和高度</td><td>线上的点，只有当天总数</td></tr>
+  <tr><th>代价</th><td>曲线和点阵各用各的纵向，只是叠放</td><td>没有累计；波叠得多的地方要按住才分得清</td><td>高度压缩过，只能比个大概</td><td>这个月购物和订阅都进了「其他」</td></tr>
+  </tbody></table></section>
+  <section class="dir old"><h2>第一轮（没有选）</h2><p class="motto">图和分类分开放的五版。</p>${shots(ROUND1)}</section><div style="height:80px"></div>`;
+
+/* ───────── holding a day, picking a part ───────── */
+const phones = [...document.querySelectorAll('.phone')];
+const state = new Map(phones.map((p) => [p, { part: null, day: null }]));
+const paint = (p) => (p.querySelector('.hero').innerHTML = HERO[p.dataset.v](state.get(p)));
+phones.forEach(paint);
+const dayAt = (e, p) => {
+  const cell = e.target.closest('[data-d]');
+  if (cell) return +cell.dataset.d;
+  const zone = e.target.closest('[data-scrub]');
+  if (!zone) return null;
+  const [a, b] = zone.dataset.scrub.split(',').map(Number), r = p.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * 390;
+  return Math.max(1, Math.min(DAYS, Math.round(((x - a) / (b - a)) * (DAYS - 1)) + 1));
+};
+document.addEventListener('pointermove', (e) => {
+  const over = e.target.closest ? e.target.closest('.phone') : null;
+  for (const p of phones) {
+    const s = state.get(p), day = p === over ? dayAt(e, p) : null;
+    if (day !== s.day) { s.day = day; paint(p); }
+  }
+});
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-p]'), p = el && el.closest('.phone');
+  if (!p) return;
+  const s = state.get(p);
+  s.part = s.part === el.dataset.p ? null : el.dataset.p;
+  paint(p);
+});
+
+const root = document.documentElement;
+const fit = () => {
+  const z = (document.querySelector('.shots').clientWidth - 3 * 24 - 6) / 4 / 410;
+  root.style.setProperty('--zoom', z >= 0.5 ? Math.min(0.74, z).toFixed(3) : 0.62);
+};
+fit();
+addEventListener('resize', fit);
+const setTheme = (t) => {
+  root.dataset.theme = t;
+  document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+};
+setTheme(new URLSearchParams(location.search).get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+document.getElementById('theme').addEventListener('click', (e) => e.target.dataset.t && setTheme(e.target.dataset.t));
+</script>
+</body>
+</html>

@@ -1030,20 +1030,6 @@
   border-radius: 4px;
 }
 
-/* A short mark in the tile; the 16px tile's 9px is the badge-digit exception. */
-.brand-ico b {
-  font: 600 var(--fs-sm) / 1 var(--font-ui);
-  letter-spacing: -0.03em;
-}
-
-.brand-ico.sm b {
-  font-size: var(--fs-xs);
-}
-
-.brand-ico.xs b {
-  font-size: 9px;
-}
-
 .sub-presets .chip-btn {
   display: inline-flex;
   align-items: center;
@@ -1055,11 +1041,9 @@
   opacity: 0.5;
 }
 
-/* A logo that is its own tile: no tile around it. */
+/* A logo that is its own tile or disc is cut to the tile's corners. */
 .brand-ico.full {
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
+  overflow: hidden;
 }
 
 /* 更多: every known app, by 国内 / 国外. */

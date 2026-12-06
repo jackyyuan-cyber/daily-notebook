@@ -38,12 +38,21 @@ struct Row {
     func optInt(_ column: String) -> Int? {
         switch values[column] {
         case .int(let i)?: Int(i)
-        case .real(let d)?: Int(d)
+        // A synced value too large for Int reads as missing, not a crash.
+        case .real(let d)?: d.isFinite && abs(d) < 9.2e18 ? Int(d) : nil
         default: nil
         }
     }
 
     func int(_ column: String) -> Int { optInt(column) ?? 0 }
+
+    func double(_ column: String) -> Double? {
+        switch values[column] {
+        case .real(let d)?: d
+        case .int(let i)?: Double(i)
+        default: nil
+        }
+    }
 
     func data(_ column: String) -> Data? {
         if case .blob(let d)? = values[column] { return d }
@@ -62,7 +71,12 @@ final class Database {
 
     /// Opens (creating if needed) the database file; ":memory:" for a throwaway one.
     init(path: String) throws {
-        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+        var flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+        #if os(iOS)
+            // The file and its journal are locked away with the phone, except
+            // while open: a sync still running as the phone locks can finish.
+            if path != ":memory:" { flags |= SQLITE_OPEN_FILEPROTECTION_COMPLETEUNLESSOPEN }
+        #endif
         guard sqlite3_open_v2(path, &handle, flags, nil) == SQLITE_OK else {
             throw SQLError(message: handle.map { String(cString: sqlite3_errmsg($0)) } ?? "cannot open", sql: path)
         }

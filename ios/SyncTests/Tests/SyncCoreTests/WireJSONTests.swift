@@ -31,8 +31,8 @@ import Testing
         #expect(row["t"] == .bool(true))
         #expect(row["f2"] == .bool(false))
         #expect(row["n"] == .null)
-        #expect(row["o"] == .other)
-        #expect(row["a"] == .other)
+        #expect(row["o"] == .raw(#"{"k":[1,{"z":"}"}]}"#))
+        #expect(row["a"] == .raw("[ ]"))
         #expect(row["e"] == .string(""))
         #expect(row.count == 9)
     }

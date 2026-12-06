@@ -6,6 +6,9 @@ enum Day {
     static let calendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.firstWeekday = 2
+        // Follows the phone into another time zone; a fixed one would keep
+        // the day of wherever the app was opened.
+        c.timeZone = .autoupdatingCurrent
         return c
     }()
 

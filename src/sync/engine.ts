@@ -13,6 +13,12 @@
 //      vanished remotely (purged on another device) are deleted here.
 // A row changed on both sides keeps the newer version; for notes the older
 // one is kept as a "conflict copy" so no writing is ever lost.
+//
+// Two things keep devices that disagree from losing edits (migration 11):
+// a local edit always moves updated_at past what the row held (a trigger),
+// so one made after pulling a row stamped by a clock that runs ahead still
+// counts as unsynced; and fields a newer version wrote that this one does not
+// know are kept in sync_extra and sent back with the row.
 import type { Driver, Param, Row } from "../db/driver";
 import { newId } from "../lib/id";
 
@@ -38,7 +44,7 @@ export interface Remote {
   deleteFile?(file: string): Promise<void>;
 }
 
-/** The synced tables and their columns. Unknown remote fields are ignored. */
+/** The synced tables and their columns. Remote fields not listed are carried along unread (sync_extra). */
 export const TABLES = {
   // Images first: a note never arrives on another device before its images.
   attachments: ["id", "mime", "data", "width", "height", "size", "created_at", "updated_at", "deleted_at"],
@@ -198,6 +204,52 @@ async function upsert(db: Driver, tbl: Table, row: Row) {
   );
 }
 
+/** The fields of a remote row that this version does not know. */
+function extraOf(tbl: Table, row: Row): Row {
+  const known = new Set<string>(TABLES[tbl]);
+  const out: Row = {};
+  for (const k of Object.keys(row).sort()) if (!known.has(k)) out[k] = row[k];
+  return out;
+}
+
+/**
+ * Keeps the unknown fields of the remote row, the newest ones whichever side
+ * won: they cannot have been edited here.
+ */
+async function setExtra(db: Driver, tbl: Table, id: string, extra: Row) {
+  if (Object.keys(extra).length === 0) {
+    await db.execute(`DELETE FROM sync_extra WHERE tbl = ? AND id = ?`, [tbl, id]);
+  } else {
+    await db.execute(
+      `INSERT INTO sync_extra(tbl, id, fields) VALUES (?, ?, ?)
+       ON CONFLICT(tbl, id) DO UPDATE SET fields = excluded.fields`,
+      [tbl, id, JSON.stringify(extra)],
+    );
+  }
+}
+
+/**
+ * Fields kept unread by an older version that this one knows: they go into
+ * their columns, so the row does not upload without them. Writing them is not
+ * an edit (updated_at stays).
+ */
+async function adoptKnownExtras(db: Driver) {
+  const kept = await db.query<{ tbl: string; id: string; fields: string }>(`SELECT tbl, id, fields FROM sync_extra`);
+  for (const r of kept) {
+    if (!(r.tbl in TABLES)) continue;
+    const tbl = r.tbl as Table;
+    const extra = JSON.parse(r.fields) as Row;
+    const known = TABLES[tbl].filter((c) => c in extra);
+    if (known.length === 0) continue;
+    const values = fromWire(tbl, extra);
+    await db.execute(`UPDATE ${tbl} SET ${known.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`, [
+      ...known.map((c) => values[c] as Param),
+      r.id,
+    ]);
+    await setExtra(db, tbl, r.id, extraOf(tbl, extra));
+  }
+}
+
 async function setState(db: Driver, tbl: Table, id: string, s: State) {
   await db.execute(
     `INSERT INTO sync_state(tbl, id, etag, base) VALUES (?, ?, ?, ?)
@@ -264,6 +316,7 @@ export async function runSync(db: Driver, remote: Remote, opts: SyncOptions): Pr
 
   const purgedRows = await db.query<{ tbl: Table; id: string }>(`SELECT tbl, id FROM sync_purged`);
   const purgedSet = new Set(purgedRows.map((p) => `${p.tbl}/${p.id}`));
+  await adoptKnownExtras(db);
 
   // 1. Pull.
   const toPull = listed.filter((o) => state.get(`${o.tbl}/${o.id}`)?.etag !== o.etag);
@@ -305,6 +358,7 @@ export async function runSync(db: Driver, remote: Remote, opts: SyncOptions): Pr
         }
       }
     }
+    await setExtra(db, o.tbl, o.id, extraOf(o.tbl, remoteRow));
     // Base is what the remote holds now: a newer local row still uploads.
     await setState(db, o.tbl, o.id, { etag: o.etag, base: rUpdated });
     state.set(`${o.tbl}/${o.id}`, { etag: o.etag, base: rUpdated });
@@ -318,6 +372,7 @@ export async function runSync(db: Driver, remote: Remote, opts: SyncOptions): Pr
     const [tbl, id] = k.split("/") as [Table, string];
     await db.execute(`DELETE FROM ${tbl} WHERE id = ?`, [id]);
     await db.execute(`DELETE FROM sync_state WHERE tbl = ? AND id = ?`, [tbl, id]);
+    await db.execute(`DELETE FROM sync_extra WHERE tbl = ? AND id = ?`, [tbl, id]);
     result.deleted++;
     result.changed.push(id);
   }
@@ -338,7 +393,9 @@ export async function runSync(db: Driver, remote: Remote, opts: SyncOptions): Pr
         if (row.deleted_at) await remote.deleteFile?.(file);
         else if (!row.synced) await remote.pushFile?.(file);
       }
-      const etag = await remote.put(keyOf(tbl, id), JSON.stringify(toWire(tbl, row)));
+      const [kept] = await db.query<{ fields: string }>(`SELECT fields FROM sync_extra WHERE tbl = ? AND id = ?`, [tbl, id]);
+      const extra = kept ? (JSON.parse(kept.fields) as Row) : {};
+      const etag = await remote.put(keyOf(tbl, id), JSON.stringify({ ...toWire(tbl, row), ...extraOf(tbl, extra) }));
       await setState(db, tbl, id, { etag, base: Number(row.updated_at) });
       result.pushed++;
       opts.onPushed?.(result.pushed);
@@ -351,6 +408,7 @@ export async function runSync(db: Driver, remote: Remote, opts: SyncOptions): Pr
     await remote.del(keyOf(p.tbl, p.id));
     await db.execute(`DELETE FROM sync_purged WHERE tbl = ? AND id = ?`, [p.tbl, p.id]);
     await db.execute(`DELETE FROM sync_state WHERE tbl = ? AND id = ?`, [p.tbl, p.id]);
+    await db.execute(`DELETE FROM sync_extra WHERE tbl = ? AND id = ?`, [p.tbl, p.id]);
     result.deleted++;
   });
 

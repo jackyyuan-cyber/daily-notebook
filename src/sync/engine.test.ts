@@ -346,4 +346,52 @@ describe("sync", () => {
     expect(r.deleted).toBe(0);
     expect(r.pushed).toBe(1);
   });
+
+  test("an edit on a device whose clock is behind still goes up", async () => {
+    // A's clock runs an hour ahead, so B's next edit is stamped earlier than
+    // the row it edits.
+    const ahead = 3_600_000 + 1000;
+    await addNote(a, "n1", "Plan", "from A", ahead);
+    await sync(a);
+    await sync(b);
+    await editNote(b, "n1", "from B, later", 2000);
+    expect(await b.query(`SELECT updated_at FROM notes WHERE id = 'n1'`)).toEqual([{ updated_at: ahead + 1 }]);
+    expect((await sync(b)).pushed).toBe(1);
+    await sync(a);
+    expect((await notes(a)).map((n) => n.plain)).toEqual(["from B, later"]);
+  });
+
+  test("rows the sync writes keep their time", async () => {
+    await addNote(a, "n1", "Plan", "v1", 5000);
+    await sync(a);
+    await sync(b);
+    await editNote(a, "n1", "v2", 6000);
+    await sync(a);
+    await sync(b);
+    // Replaced by the sync, not edited: no bump, so nothing to upload.
+    expect(await b.query(`SELECT updated_at FROM notes WHERE id = 'n1'`)).toEqual([{ updated_at: 6000 }]);
+    expect((await sync(b)).pushed).toBe(0);
+  });
+
+  test("fields of a newer version travel back untouched", async () => {
+    // A newer version wrote a field, and a list, this one does not know.
+    remote.objects.set("todos/t1.json", {
+      body: `{"id":"t1","title":"Buy milk","note":"","done":0,"due_date":null,"priority":0,"completed_at":null,"sort":0,"created_at":1,"updated_at":1,"deleted_at":null,"remind_at":1700000000000,"tags":["a",{"b":1}]}`,
+      etag: "x1",
+    });
+    await sync(b);
+    await b.execute(`UPDATE todos SET title = 'Buy oat milk', updated_at = 2 WHERE id = 't1'`);
+    expect((await sync(b)).pushed).toBe(1);
+    const text = remote.objects.get("todos/t1.json")!.body;
+    expect(text).toContain(`"title":"Buy oat milk"`);
+    expect(text.endsWith(`,"remind_at":1700000000000,"tags":["a",{"b":1}]}`)).toBe(true);
+  });
+
+  test("a carried field this version knows goes into its column", async () => {
+    await b.execute(`INSERT INTO todos(id, title, created_at, updated_at) VALUES ('t1', 'Buy milk', 1, 7)`);
+    await b.execute(`INSERT INTO sync_extra(tbl, id, fields) VALUES ('todos', 't1', '{"note":"oat","zz":1}')`);
+    await sync(b);
+    expect(await b.query(`SELECT note, updated_at FROM todos`)).toEqual([{ note: "oat", updated_at: 7 }]);
+    expect(await b.query(`SELECT fields FROM sync_extra`)).toEqual([{ fields: `{"zz":1}` }]);
+  });
 });

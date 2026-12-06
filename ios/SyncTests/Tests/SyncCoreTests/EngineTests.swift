@@ -264,6 +264,98 @@ func counts(_ r: SyncResult) -> [Int] { [r.pulled, r.pushed, r.deleted, r.confli
         #expect(try notes(a) == [])
     }
 
+    /// The data folder emptied in the console: nothing local goes until the
+    /// user says so, and keeping re-uploads it all.
+    @Test func anEditOnADeviceWhoseClockIsBehindStillGoesUp() async throws {
+        // A's clock runs an hour ahead, so B's next edit is stamped earlier
+        // than the row it edits.
+        let ahead: Int64 = 3_600_000 + 1000
+        try addNote(a, "n1", "Plan", "from A", ahead)
+        try await sync(a)
+        try await sync(b)
+        try editNote(b, "n1", "from B, later", 2000)
+        #expect(try b.query("SELECT updated_at FROM notes WHERE id = 'n1'").first?.int("updated_at") == Int(ahead) + 1)
+        #expect(try await sync(b).pushed == 1)
+        try await sync(a)
+        #expect(try notes(a).map(\.plain) == ["from B, later"])
+    }
+
+    @Test func rowsTheSyncWritesKeepTheirTime() async throws {
+        try addNote(a, "n1", "Plan", "v1", 5000)
+        try await sync(a)
+        try await sync(b)
+        try editNote(a, "n1", "v2", 6000)
+        try await sync(a)
+        try await sync(b)
+        // Replaced by the sync, not edited: no bump, so nothing to upload.
+        #expect(try b.query("SELECT updated_at FROM notes WHERE id = 'n1'").first?.int("updated_at") == 6000)
+        #expect(try await sync(b).pushed == 0)
+    }
+
+    @Test func fieldsOfANewerVersionTravelBackUntouched() async throws {
+        // A newer version wrote a field, and a list, this one does not know.
+        remote.objects["todos/t1.json"] = (
+            Data(
+                #"{"id":"t1","title":"Buy milk","note":"","done":0,"due_date":null,"priority":0,"completed_at":null,"sort":0,"created_at":1,"updated_at":1,"deleted_at":null,"remind_at":1700000000000,"tags":["a",{"b":1}]}"#
+                    .utf8), "x1"
+        )
+        try await sync(b)
+        try b.execute("UPDATE todos SET title = 'Buy oat milk', updated_at = 2 WHERE id = 't1'")
+        #expect(try await sync(b).pushed == 1)
+        let text = try #require(remote.text("todos/t1.json"))
+        #expect(text.contains(#""title":"Buy oat milk""#))
+        #expect(text.hasSuffix(#","remind_at":1700000000000,"tags":["a",{"b":1}]}"#))
+    }
+
+    @Test func aCarriedFieldThisVersionKnowsGoesIntoItsColumn() async throws {
+        try b.execute("INSERT INTO todos(id, title, created_at, updated_at) VALUES ('t1', 'Buy milk', 1, 7)")
+        try b.execute(#"INSERT INTO sync_extra(tbl, id, fields) VALUES ('todos', 't1', '{"note":"oat","zz":1}')"#)
+        try await sync(b)
+        let row = try #require(try b.query("SELECT note, updated_at FROM todos").first)
+        #expect(row.string("note") == "oat")
+        #expect(row.int("updated_at") == 7)
+        #expect(try b.query("SELECT fields FROM sync_extra").first?.string("fields") == #"{"zz":1}"#)
+    }
+
+    @Test func aCloudThatLostEverythingAsksBeforeDeletingAndCanBeRefilled() async throws {
+        for i in 1...4 { try addNote(a, "n\(i)", "Note \(i)", "text \(i)", 1000) }
+        try await sync(a)
+        remote.objects = [:]
+
+        await #expect(throws: VanishedError(count: 4)) { try await self.sync(a) }
+        #expect(try notes(a).count == 4)
+
+        var keep = SyncOptions(remoteId: "r1")
+        keep.vanished = .keep
+        let r = try await SyncEngine.run(db: a, remote: remote, options: keep)
+        #expect(r.pushed == 4)
+        #expect(remote.objects.count == 4)
+        #expect(try notes(a).count == 4)
+    }
+
+    @Test func manyPurgedElsewhereAreDeletedOnceConfirmed() async throws {
+        for i in 1...12 { try addNote(a, "n\(i)", "Note \(i)", "text \(i)", 1000) }
+        try await sync(a)
+        for i in 1...12 { remote.objects["notes/n\(i).json"] = nil }
+
+        await #expect(throws: VanishedError(count: 12)) { try await self.sync(a) }
+        var delete = SyncOptions(remoteId: "r1")
+        delete.vanished = .delete
+        let r = try await SyncEngine.run(db: a, remote: remote, options: delete)
+        #expect(r.deleted == 12)
+        #expect(try notes(a) == [])
+    }
+
+    @Test func aFewPurgedElsewhereNeedNoQuestion() {
+        #expect(!SyncEngine.tooManyVanished(0, of: 0))
+        #expect(!SyncEngine.tooManyVanished(1, of: 1))
+        #expect(!SyncEngine.tooManyVanished(9, of: 500))
+        #expect(!SyncEngine.tooManyVanished(40, of: 500))
+        #expect(SyncEngine.tooManyVanished(50, of: 500))
+        #expect(SyncEngine.tooManyVanished(10, of: 20))
+        #expect(SyncEngine.tooManyVanished(3, of: 3))
+    }
+
     @Test func theSameDaysJournalWrittenOnTwoDevicesMerges() async throws {
         try addNote(a, "j-2026-11-29", "", "A's day", 1000, kind: "journal", journalDate: "2026-11-29")
         try addNote(b, "j-2026-11-29", "", "B's day", 2000, kind: "journal", journalDate: "2026-11-29")

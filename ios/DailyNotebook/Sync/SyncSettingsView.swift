@@ -20,10 +20,10 @@ struct SyncEntryRow: View {
         } label: {
             HStack(spacing: 12) {
                 IconTile(symbol: "icloud")
-                Text("同步").font(.system(size: 17)).foregroundStyle(Color.label1)
+                Text("同步").font(.ui(17)).foregroundStyle(Color.label1)
                 Spacer(minLength: 8)
-                Text(state).font(.system(size: 15)).foregroundStyle(Color.label2).monospacedDigit()
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.label3)
+                Text(state).font(.ui(15)).foregroundStyle(Color.label2).monospacedDigit()
+                Image(systemName: "chevron.right").font(.ui(13, .semibold)).foregroundStyle(Color.label3)
             }
             .rowCard()
         }
@@ -35,6 +35,7 @@ struct SyncSettingsView: View {
     @Environment(SyncService.self) private var sync
     @State private var editing = false
     @State private var confirmingDisconnect = false
+    @State private var confirmingVanished = false
 
     var body: some View {
         WarmScreen {
@@ -54,11 +55,22 @@ struct SyncSettingsView: View {
         row("路径", Cloud.displayPrefix(settings.prefix), symbol: "folder")
         row("端到端加密", settings.encrypted ? "已开启" : "未开启", symbol: settings.encrypted ? "lock" : "lock.open")
         row("上次同步", lastSync, symbol: "arrow.triangle.2.circlepath")
-        if let error = sync.error {
-            Text(error).font(.system(size: 13)).foregroundStyle(Color.label1).padding(.horizontal, 6).padding(.top, 4)
+        if let count = sync.vanished {
+            Text("云端少了 \(count) 条内容：可能在另一台设备上永久删除了，也可能云端的文件被清掉了。这台设备上的还在，同步暂停到你决定。")
+                .font(.ui(13)).foregroundStyle(Color.label1).padding(.horizontal, 6).padding(.top, 4)
+            HStack(spacing: 8) {
+                Button("保留并重新上传") { Task { await sync.resolveVanished(deleteHere: false) } }.buttonStyle(SyncButton(primary: true))
+                Button("这里也删除") { confirmingVanished = true }.buttonStyle(SyncButton(primary: false))
+            }
+            .padding(.top, 4)
+            .confirmationDialog("在这台设备上删除这 \(count) 条？", isPresented: $confirmingVanished, titleVisibility: .visible) {
+                Button("删除", role: .destructive) { Task { await sync.resolveVanished(deleteHere: true) } }
+            }
+        } else if let error = sync.error {
+            Text(error).font(.ui(13)).foregroundStyle(Color.label1).padding(.horizontal, 6).padding(.top, 4)
         } else if let conflicts = sync.lastResult?.conflicts, conflicts > 0 {
             Text("\(conflicts) 条两边都改过，较旧的笔记已另存为冲突副本")
-                .font(.system(size: 13)).foregroundStyle(Color.label2).padding(.horizontal, 6).padding(.top, 4)
+                .font(.ui(13)).foregroundStyle(Color.label2).padding(.horizontal, 6).padding(.top, 4)
         }
 
         HStack(spacing: 8) {
@@ -69,7 +81,7 @@ struct SyncSettingsView: View {
         }
         .padding(.top, 12)
         Button("断开连接") { confirmingDisconnect = true }
-            .font(.system(size: 15))
+            .font(.ui(15))
             .foregroundStyle(Color.label2)
             .frame(maxWidth: .infinity, minHeight: 44)
             .confirmationDialog("断开后这台设备不再同步，云端数据保留", isPresented: $confirmingDisconnect, titleVisibility: .visible) {
@@ -88,9 +100,9 @@ struct SyncSettingsView: View {
     private func row(_ title: String, _ value: String, symbol: String) -> some View {
         HStack(spacing: 12) {
             IconTile(symbol: symbol)
-            Text(title).font(.system(size: 17)).foregroundStyle(Color.label1)
+            Text(title).font(.ui(17)).foregroundStyle(Color.label1)
             Spacer(minLength: 8)
-            Text(value).font(.system(size: 15)).foregroundStyle(Color.label2).monospacedDigit().lineLimit(1).truncationMode(.middle)
+            Text(value).font(.ui(15)).foregroundStyle(Color.label2).monospacedDigit().lineLimit(1).truncationMode(.middle)
         }
         .rowCard()
     }
@@ -104,7 +116,7 @@ private struct SyncButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 17, weight: .medium))
+            .font(.ui(17, .medium))
             .foregroundStyle(primary ? Color.onInk : Color.label1)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(primary ? AnyShapeStyle(hue.ink) : AnyShapeStyle(Color.rowFill), in: Capsule())
@@ -175,10 +187,10 @@ private struct SyncForm: View {
             SecureField(saved?.encrypted == true ? "云端已加密，输入密码" : "留空则不加密", text: $passphrase)
         }
         Text("SecretKey 只存在这台设备的钥匙串里。数据在本机加密后再上传，忘记加密密码将无法恢复云端数据")
-            .font(.system(size: 13)).foregroundStyle(Color.label2).padding(.horizontal, 6).padding(.top, 4)
+            .font(.ui(13)).foregroundStyle(Color.label2).padding(.horizontal, 6).padding(.top, 4)
 
         if let error {
-            Text(error).font(.system(size: 15)).foregroundStyle(Color.label1).padding(.horizontal, 6).padding(.top, 8)
+            Text(error).font(.ui(15)).foregroundStyle(Color.label1).padding(.horizontal, 6).padding(.top, 8)
         }
         HStack(spacing: 8) {
             if let cancel { Button("取消", action: cancel).buttonStyle(SyncButton(primary: false)) }
@@ -215,8 +227,8 @@ private struct SyncForm: View {
 
     private func notice(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle").font(.system(size: 15))
-            Text(text).font(.system(size: 15))
+            Image(systemName: "exclamationmark.triangle").font(.ui(15))
+            Text(text).font(.ui(15))
         }
         .foregroundStyle(Color.label1)
         .rowCard()
@@ -224,9 +236,9 @@ private struct SyncForm: View {
 
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 13)).foregroundStyle(Color.label2)
+            Text(label).font(.ui(13)).foregroundStyle(Color.label2)
             content()
-                .font(.system(size: 17))
+                .font(.ui(17))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(minHeight: 28)

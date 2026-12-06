@@ -6,6 +6,8 @@ struct SearchHome: View {
     @Environment(Store.self) private var store
     @State private var query = ""
     @State private var sections: [SearchSection] = []
+    @State private var todo: Todo?
+    @State private var record: Tx?
 
     private struct Reload: Hashable {
         let revision: Int
@@ -19,7 +21,7 @@ struct SearchHome: View {
             WarmScreen {
                 if trimmed.isEmpty {
                     EmptyHint("搜笔记、日记、待办和账目")
-                    SyncEntryRow()
+                    SettingsEntryRow()
                 } else if sections.isEmpty {
                     EmptyHint("没有找到「\(trimmed)」")
                 }
@@ -29,6 +31,8 @@ struct SearchHome: View {
                         switch hit.target {
                         case .note(let id): NavigationLink(value: NoteRoute(id: id)) { row(hit) }.buttonStyle(.plain)
                         case .day(let date): NavigationLink(value: DayRoute(date: date)) { row(hit) }.buttonStyle(.plain)
+                        case .todo(let id): Button { todo = store.todo(id) } label: { row(hit) }.buttonStyle(.plain)
+                        case .record(let id): Button { record = store.transaction(id) } label: { row(hit) }.buttonStyle(.plain)
                         case .none: row(hit)
                         }
                     }
@@ -37,7 +41,14 @@ struct SearchHome: View {
             .warmTitle("搜索")
             .searchable(text: $query, prompt: "搜索")
             .notebookDestinations()
-            .task(id: Reload(revision: store.revision, query: trimmed)) { sections = store.search(trimmed) }
+            .task(id: Reload(revision: store.revision, query: trimmed)) {
+                // Typing on: search once the query holds still for a moment.
+                if !trimmed.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
+                guard !Task.isCancelled else { return }
+                sections = store.search(trimmed)
+            }
+            .sheet(item: $todo) { TodoSheet(todo: $0).environment(\.hue, .todo) }
+            .sheet(item: $record) { AddTransactionSheet(record: $0).environment(\.hue, .ledger) }
         }
         .environment(\.hue, .misc)
     }
@@ -46,9 +57,9 @@ struct SearchHome: View {
         HStack(spacing: 12) {
             IconTile(symbol: hit.symbol)
             VStack(alignment: .leading, spacing: 1) {
-                Text(marked(hit.title, hit.hue)).font(.system(size: 17)).foregroundStyle(Color.label1).lineLimit(1)
+                Text(marked(hit.title, hit.hue)).font(.ui(17)).foregroundStyle(Color.label1).lineLimit(1)
                 if !hit.detail.isEmpty {
-                    Text(marked(hit.detail, hit.hue)).font(.system(size: 13)).foregroundStyle(Color.label2).lineLimit(1)
+                    Text(marked(hit.detail, hit.hue)).font(.ui(13)).foregroundStyle(Color.label2).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)

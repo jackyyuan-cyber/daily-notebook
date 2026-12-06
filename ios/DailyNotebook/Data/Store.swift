@@ -49,6 +49,8 @@ struct NoteDetail {
     let folderID: String?
     /// The folder's name.
     let folder: String?
+    /// The day, when this is a day's journal rather than a note.
+    var journalDate: String?
 }
 
 /// A folder a note can be moved into, named with the folders above it.
@@ -77,6 +79,8 @@ struct NotesHomeData {
     var pinned = 0
     /// Pinned notes, or the latest ones when nothing is pinned.
     var featured: [NoteSummary] = []
+    /// The latest notes not pinned, while pinned ones fill the cards.
+    var recent: [NoteSummary] = []
     var folders: [FolderCount] = []
     var tags: [TagCount] = []
 }
@@ -116,6 +120,12 @@ struct Tx: Identifiable, Hashable {
     let category: String
     let note: String
     let date: String
+    /// The trip it belongs to and that trip's name, for the list's tag.
+    var trip: String?
+    var tripName: String?
+    /// The subscription it is a charge of, and its name.
+    var subscription: String?
+    var subscriptionName: String?
 }
 
 struct LedgerMonthData {
@@ -131,6 +141,8 @@ struct SearchHit: Identifiable, Hashable {
     enum Target: Hashable {
         case note(String)
         case day(String)
+        case todo(String)
+        case record(String)
         case none
     }
     let id: String
@@ -163,28 +175,69 @@ final class Store {
     /// How each note open for writing saves what it holds.
     @ObservationIgnored private var editors: [UUID: () -> Void] = [:]
 
+    /// What was just deleted, and how to bring it back; the bar at the
+    /// bottom of the screen offers it for a few seconds.
+    private(set) var undoOffer: UndoOffer?
+
     init(db: Database) {
         self.db = db
     }
 
-    static func open() -> Store {
+    /// Why the notebook could not be opened, and where its file is.
+    struct OpenFailure: Error {
+        let message: String
+        /// The database file, when there is one to save a copy of.
+        let file: URL?
+    }
+
+    /// The notebook on this device. It never stands in for one that failed
+    /// to open: writing to a stand-in would lose everything typed, and a sync
+    /// would fill it from the cloud.
+    static func open() -> Result<Store, OpenFailure> {
+        var file: URL?
         do {
             let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let db = try Database(path: dir.appending(path: "notebook.db").path)
+            let path = dir.appending(path: "notebook.db")
+            file = FileManager.default.fileExists(atPath: path.path) ? path : nil
+            let db = try Database(path: path.path)
+            // Files made before the database asked for this at opening.
+            for suffix in ["", "-wal", "-shm"] {
+                try? FileManager.default.setAttributes(
+                    [.protectionKey: FileProtectionType.completeUnlessOpen], ofItemAtPath: path.path + suffix)
+            }
             try Schema.migrate(db)
             let store = Store(db: db)
             #if DEBUG && targetEnvironment(simulator)
                 SampleData.fillIfEmpty(store)
             #endif
-            return store
+            return .success(store)
         } catch {
-            // Keep the app usable for this run; nothing typed will be kept.
-            let db = try! Database(path: ":memory:")
-            try? Schema.migrate(db)
-            let store = Store(db: db)
-            store.problem = "打不开数据库，这次记录的内容不会保存。\(error)"
-            return store
+            return .failure(OpenFailure(message: String(describing: error), file: file))
         }
+    }
+
+    // MARK: Undo
+
+    struct UndoOffer: Identifiable {
+        let id = UUID()
+        let title: String
+        let undo: () -> Void
+    }
+
+    private func offerUndo(_ title: String, _ undo: @escaping () -> Void) {
+        undoOffer = UndoOffer(title: title, undo: undo)
+    }
+
+    /// Brings back what `offer` deleted, if it is still the one on offer.
+    func undo(_ offer: UndoOffer) {
+        guard undoOffer?.id == offer.id else { return }
+        undoOffer = nil
+        offer.undo()
+    }
+
+    /// The offer timed out or was waved away.
+    func dismissUndo(_ offer: UndoOffer) {
+        if undoOffer?.id == offer.id { undoOffer = nil }
     }
 
     /// Whether this is the simulator's made-up notebook.
@@ -211,13 +264,13 @@ final class Store {
         for save in editors.values { save() }
     }
 
-    private static let live = "deleted_at IS NULL"
+    static let live = "deleted_at IS NULL"
     /// plain without surrounding blank lines (older rows kept them).
     private static let plain = "trim(plain, ' ' || char(10) || char(9))"
     /// A trip's spending I had no share in is not my ledger's.
-    private static let counted = "(trip_id IS NULL OR amount > 0)"
+    static let counted = "(trip_id IS NULL OR amount > 0)"
 
-    private func rows(_ sql: String, _ params: [SQLValue] = []) -> [Row] {
+    func rows(_ sql: String, _ params: [SQLValue] = []) -> [Row] {
         do {
             return try db.query(sql, params)
         } catch {
@@ -226,7 +279,9 @@ final class Store {
         }
     }
 
-    private func write(_ body: () throws -> Void) {
+    func write(_ body: () throws -> Void) {
+        // Undo is for the last thing done: any later change ends the offer.
+        undoOffer = nil
         do {
             try body()
             revision += 1
@@ -243,9 +298,21 @@ final class Store {
             .first.map { Doc.entries($0.string("content")) } ?? []
     }
 
-    func journalHome() -> JournalHomeData {
+    /// The days of a month with something written (journalDatesInMonth).
+    func journalDays(in month: String) -> Set<String> {
+        Set(
+            rows(
+                """
+                SELECT journal_date FROM notes WHERE \(Self.live) AND kind = 'journal' AND journal_date LIKE ?
+                AND (\(Self.plain) <> '' OR image_count > 0)
+                """, [.text("\(month)-%")]
+            ).map { $0.string("journal_date") })
+    }
+
+    /// The day shown, with how steadily the writing has gone up to today.
+    func journalHome(showing date: String) -> JournalHomeData {
         var data = JournalHomeData()
-        data.entries = journalEntries(on: today)
+        data.entries = journalEntries(on: date)
 
         // Five weeks, Monday first, ending with this week.
         let start = Day.add(today, days: -Day.weekdayIndex(today) - 28)
@@ -326,6 +393,47 @@ final class Store {
         }
     }
 
+    /// The row holding a day's journal, to open it in the editor.
+    func journalID(on date: String) -> String? {
+        rows("SELECT id FROM notes WHERE \(Self.live) AND kind = 'journal' AND journal_date = ? LIMIT 1", [.text(date)]).first?.string("id")
+    }
+
+    /// Takes one thought out of a day's journal, offering to put it back.
+    func deleteJournalEntry(on date: String, _ entry: Int) {
+        guard let row = rows("SELECT id, content FROM notes WHERE \(Self.live) AND kind = 'journal' AND journal_date = ? LIMIT 1", [.text(date)]).first
+        else { return }
+        let id = row.string("id")
+        let before = row.string("content")
+        let after = writeJournal(id, Doc.removingEntry(entry, from: before))
+        offerUndo("已删除一条日记") { [weak self] in
+            guard let self else { return }
+            // A sync may have changed the day since: putting back the old
+            // text would drop that change.
+            guard rows("SELECT content FROM notes WHERE id = ?", [.text(id)]).first?.string("content") == after else {
+                problem = "这一天在别处有了新改动，没能撤销"
+                return
+            }
+            writeJournal(id, Doc.parse(before))
+        }
+    }
+
+    /// Stores a day's document with the columns derived from it. Returns the
+    /// stored content.
+    @discardableResult
+    func writeJournal(_ id: String, _ doc: Doc.Node) -> String {
+        let d = Doc.derived(doc)
+        let tasks = (try? JSONSerialization.data(withJSONObject: d.openTasks)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        write {
+            try db.execute(
+                "UPDATE notes SET content = ?, plain = ?, tags = ?, open_tasks = ?, thumb = ?, image_count = ?, updated_at = ? WHERE id = ?",
+                [
+                    .text(d.content), .text(d.plain), .text(d.tags.joined(separator: " ")), .text(tasks), SQLValue(d.thumb),
+                    .int(Int64(d.imageCount)), .int(Int64(Day.millis())), .text(id),
+                ])
+        }
+        return d.content
+    }
+
     // MARK: Notes
 
     private static let summaryColumns = "id, title, substr(\(plain), 1, 160) AS snippet, tags, pinned, thumb, updated_at"
@@ -364,6 +472,11 @@ final class Store {
         }
         let all = notes(in: .all, limit: 8)
         data.featured = data.pinned > 0 ? all.filter(\.pinned) : Array(all.prefix(5))
+        if data.pinned > 0 {
+            data.recent = Array(rows(
+                "SELECT \(Self.summaryColumns) FROM notes WHERE \(Self.live) AND kind = 'note' AND pinned = 0 ORDER BY updated_at DESC LIMIT 3"
+            ).map(summary))
+        }
 
         // Top-level folders, each counting the notes of everything inside it.
         // A parent that is missing or deleted leaves its folder at top level.
@@ -402,14 +515,15 @@ final class Store {
     func note(_ id: String) -> NoteDetail? {
         rows(
             """
-            SELECT n.id, n.title, n.content, n.updated_at, n.pinned, f.id AS folder_id, f.name AS folder FROM notes n
+            SELECT n.id, n.kind, n.journal_date, n.title, n.content, n.updated_at, n.pinned, f.id AS folder_id, f.name AS folder FROM notes n
             LEFT JOIN folders f ON f.id = n.folder_id AND f.deleted_at IS NULL WHERE n.id = ? AND n.deleted_at IS NULL
             """, [.text(id)]
         ).first.map {
             NoteDetail(
                 id: $0.string("id"), title: $0.string("title"), content: $0.string("content"),
                 updated: Date(timeIntervalSince1970: Double($0.int("updated_at")) / 1000), pinned: $0.int("pinned") != 0,
-                folderID: $0.optString("folder_id"), folder: $0.optString("folder"))
+                folderID: $0.optString("folder_id"), folder: $0.optString("folder"),
+                journalDate: $0.string("kind") == "journal" ? $0.optString("journal_date") : nil)
         }
     }
 
@@ -422,6 +536,52 @@ final class Store {
             return path(parent, seen.union([row.string("id")])) + " / " + row.string("name")
         }
         return folders.map { FolderChoice(id: $0.string("id"), path: path($0, [])) }.sorted { $0.path < $1.path }
+    }
+
+    // MARK: Folders
+
+    /// A new folder at the top level, placed last (createFolder).
+    func createFolder(_ name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        let now = Int64(Day.millis())
+        write {
+            try db.execute(
+                "INSERT INTO folders(id, name, parent_id, sort, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?)",
+                [.text(newID()), .text(name), .int(now), .int(now), .int(now)])
+        }
+    }
+
+    func renameFolder(_ id: String, _ name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        write { try db.execute("UPDATE folders SET name = ?, updated_at = ? WHERE id = ?", [.text(name), .int(Int64(Day.millis())), .text(id)]) }
+    }
+
+    /// Deletes a folder with the folders inside it; their notes go to 最近删除
+    /// (deleteFolder). Undo brings back the folders and those notes.
+    func deleteFolder(_ folder: FolderCount) {
+        let ids = folder.subtree.isEmpty ? [folder.id] : folder.subtree
+        let marks = ids.map { _ in "?" }.joined(separator: ", ")
+        let now = Int64(Day.millis())
+        let params = [SQLValue.int(now), .int(now)] + ids.map(SQLValue.text)
+        write {
+            try db.transaction {
+                try db.execute("UPDATE notes SET deleted_at = ?, updated_at = ? WHERE folder_id IN (\(marks)) AND \(Self.live)", params)
+                try db.execute("UPDATE folders SET deleted_at = ?, updated_at = ? WHERE id IN (\(marks))", params)
+            }
+        }
+        offerUndo("已删除文件夹「\(folder.name)」") { [weak self] in
+            guard let self else { return }
+            let later = Int64(Day.millis())
+            let back = [SQLValue.int(later), .int(now)] + ids.map(SQLValue.text)
+            write {
+                try db.transaction {
+                    try db.execute("UPDATE folders SET deleted_at = NULL, updated_at = ? WHERE deleted_at = ? AND id IN (\(marks))", back)
+                    try db.execute("UPDATE notes SET deleted_at = NULL, updated_at = ? WHERE deleted_at = ? AND folder_id IN (\(marks))", back)
+                }
+            }
+        }
     }
 
     /// An empty note, in `folder` if given. Returns its id.
@@ -492,10 +652,35 @@ final class Store {
         }
     }
 
-    /// Moves a note to the trash.
+    /// Moves a note to 最近删除.
     func trashNote(_ id: String) {
         let now = Int64(Day.millis())
         write { try db.execute("UPDATE notes SET deleted_at = ?, updated_at = ? WHERE id = ?", [.int(now), .int(now), .text(id)]) }
+        offerUndo("已移到最近删除") { [weak self] in self?.restoreNote(id) }
+    }
+
+    /// Brings a note back from 最近删除 (restoreNote); one whose folder was
+    /// deleted meanwhile comes back with no folder.
+    func restoreNote(_ id: String) {
+        write {
+            try db.execute(
+                """
+                UPDATE notes SET deleted_at = NULL, updated_at = ?,
+                  folder_id = CASE WHEN folder_id IN (SELECT id FROM folders WHERE \(Self.live)) THEN folder_id END
+                WHERE id = ?
+                """, [.int(Int64(Day.millis())), .text(id)])
+        }
+    }
+
+    /// Removes a note in 最近删除 for good, here and in the cloud (purgeNote).
+    func purgeNote(_ id: String) {
+        write {
+            try db.transaction {
+                try db.execute(
+                    "INSERT OR IGNORE INTO sync_purged(tbl, id) SELECT 'notes', id FROM notes WHERE id = ? AND deleted_at IS NOT NULL", [.text(id)])
+                try db.execute("DELETE FROM notes WHERE id = ? AND deleted_at IS NOT NULL", [.text(id)])
+            }
+        }
     }
 
     /// Removes a note left completely empty (no title, no text, nothing
@@ -569,6 +754,10 @@ final class Store {
         return data
     }
 
+    func todo(_ id: String) -> Todo? {
+        rows("SELECT * FROM todos WHERE id = ? AND \(Self.live)", [.text(id)]).first.map(todo)
+    }
+
     func createTodo(_ title: String, due: String?) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
@@ -600,6 +789,11 @@ final class Store {
     func deleteTodo(_ id: String) {
         let now = Int64(Day.millis())
         write { try db.execute("UPDATE todos SET deleted_at = ?, updated_at = ? WHERE id = ?", [.int(now), .int(now), .text(id)]) }
+        offerUndo("已删除待办") { [weak self] in self?.restoreTodo(id) }
+    }
+
+    func restoreTodo(_ id: String) {
+        write { try db.execute("UPDATE todos SET deleted_at = NULL, updated_at = ? WHERE id = ?", [.int(Int64(Day.millis())), .text(id)]) }
     }
 
     // MARK: Ledger
@@ -607,15 +801,26 @@ final class Store {
     private func tx(_ r: Row) -> Tx {
         Tx(
             id: r.string("id"), income: r.string("type") == "income", amount: r.int("amount"), category: r.string("category"),
-            note: r.string("note"), date: r.string("date"))
+            note: r.string("note"), date: r.string("date"), trip: r.optString("trip_id"), tripName: r.optString("trip_name"),
+            subscription: r.optString("sub_id"), subscriptionName: r.optString("sub_name"))
+    }
+
+    /// One ordinary record, as the ledger lists it.
+    func transaction(_ id: String) -> Tx? {
+        rows(
+            "SELECT id, type, amount, category, note, date, trip_id, sub_id FROM transactions WHERE id = ? AND \(Self.live)", [.text(id)]
+        ).first.map(tx)
     }
 
     func ledger(month: String) -> LedgerMonthData {
+        chargeDue()
         var data = LedgerMonthData(month: month)
         data.txs = rows(
             """
-            SELECT id, type, amount, category, note, date FROM transactions
-            WHERE \(Self.live) AND \(Self.counted) AND date LIKE ? ORDER BY date DESC, created_at DESC
+            SELECT t.id, t.type, t.amount, t.category, t.note, t.date, t.trip_id, tr.name AS trip_name, t.sub_id, su.name AS sub_name
+            FROM transactions t LEFT JOIN trips tr ON tr.id = t.trip_id AND tr.deleted_at IS NULL
+              LEFT JOIN subscriptions su ON su.id = t.sub_id AND su.deleted_at IS NULL
+            WHERE t.deleted_at IS NULL AND (t.trip_id IS NULL OR t.amount > 0) AND t.date LIKE ? ORDER BY t.date DESC, t.created_at DESC
             """, [.text("\(month)-%")]
         ).map(tx)
         data.daily = Array(repeating: 0, count: Day.days(in: month))
@@ -639,6 +844,22 @@ final class Store {
         return months.sorted(by: >)
     }
 
+    /// The category group of most records of the kind in the last 30 days,
+    /// trips' bills and subscriptions' charges aside: where a new record most
+    /// likely goes.
+    func usualGroup(income: Bool) -> String {
+        var counts: [String: Int] = [:]
+        for r in rows(
+            """
+            SELECT category, COUNT(*) AS n FROM transactions
+            WHERE \(Self.live) AND type = ? AND date >= ? AND trip_id IS NULL AND sub_id IS NULL GROUP BY category
+            """, [.text(income ? "income" : "expense"), .text(Day.add(today, days: -30))]
+        ) {
+            counts[Categories.group(of: r.string("category")).key, default: 0] += r.int("n")
+        }
+        return counts.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? (income ? "work" : "food")
+    }
+
     func saveTransaction(income: Bool, amount: Int, category: String, note: String, date: String) {
         guard amount > 0 else { return }
         let now = Int64(Day.millis())
@@ -652,9 +873,27 @@ final class Store {
         }
     }
 
+    /// Changes an ordinary record (not a trip's bill or a subscription's charge).
+    func updateTransaction(_ id: String, income: Bool, amount: Int, category: String, note: String, date: String) {
+        guard amount > 0 else { return }
+        write {
+            try db.execute(
+                "UPDATE transactions SET type = ?, amount = ?, category = ?, note = ?, date = ?, updated_at = ? WHERE id = ?",
+                [
+                    .text(income ? "income" : "expense"), .int(Int64(amount)), .text(category),
+                    .text(note.trimmingCharacters(in: .whitespacesAndNewlines)), .text(date), .int(Int64(Day.millis())), .text(id),
+                ])
+        }
+    }
+
     func deleteTransaction(_ id: String) {
         let now = Int64(Day.millis())
         write { try db.execute("UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id = ?", [.int(now), .int(now), .text(id)]) }
+        offerUndo("已删除记录") { [weak self] in self?.restoreTransaction(id) }
+    }
+
+    func restoreTransaction(_ id: String) {
+        write { try db.execute("UPDATE transactions SET deleted_at = NULL, updated_at = ? WHERE id = ?", [.int(Int64(Day.millis())), .text(id)]) }
     }
 
     // MARK: Search
@@ -695,7 +934,7 @@ final class Store {
         ).map {
             SearchHit(
                 id: "t" + $0.string("id"), hue: .todo, symbol: $0.int("done") != 0 ? "checkmark.circle.fill" : "circle",
-                title: $0.string("title"), detail: $0.optString("due_date").map(Day.friendly) ?? "")
+                title: $0.string("title"), detail: $0.optString("due_date").map(Day.friendly) ?? "", target: .todo($0.string("id")))
         }
         // A record matches by its note or by the name of its category.
         let named = (Categories.expense + Categories.income).flatMap { [$0.category] + $0.subs }
@@ -703,14 +942,16 @@ final class Store {
         let byName = named.isEmpty ? "" : " OR category IN (\(named.map { _ in "?" }.joined(separator: ", ")))"
         let txs = rows(
             """
-            SELECT id, type, amount, category, note, date FROM transactions
+            SELECT id, type, amount, category, note, date, trip_id, sub_id FROM transactions
             WHERE \(Self.live) AND \(Self.counted) AND (note LIKE ? \(esc)\(byName)) ORDER BY date DESC LIMIT 30
             """, [like] + named.map(SQLValue.text)
         ).map(tx).map {
             let category = Categories.find($0.category)
             return SearchHit(
                 id: "x" + $0.id, hue: .ledger, symbol: category.symbol, title: $0.note.isEmpty ? category.label : $0.note,
-                detail: "\(Categories.group(of: $0.category).label) · \(Day.friendly($0.date))", amount: $0.income ? $0.amount : -$0.amount)
+                detail: "\(Categories.group(of: $0.category).label) · \(Day.friendly($0.date))", amount: $0.income ? $0.amount : -$0.amount,
+                // A trip's bill or a subscription's charge is changed where it belongs.
+                target: $0.trip == nil && $0.subscription == nil ? .record($0.id) : .none)
         }
         return [("笔记", notes), ("日记", days), ("待办", todos), ("账目", txs)]
             .filter { !$0.1.isEmpty }.map { SearchSection(title: $0.0, hits: $0.1) }

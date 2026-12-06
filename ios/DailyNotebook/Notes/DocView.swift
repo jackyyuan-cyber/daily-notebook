@@ -26,12 +26,12 @@ struct DocBlock: View {
             if kids.isEmpty {
                 Color.clear.frame(height: 6)
             } else {
-                Text(inline(node)).font(.system(size: 17)).lineSpacing(5)
+                Text(inline(node)).font(.ui(17)).lineSpacing(5)
             }
         case "heading":
             let level: Int = Doc.attr(node, "level") ?? 1
             Text(inline(node))
-                .font(.system(size: [24, 20, 17][min(max(level, 1), 3) - 1], weight: .semibold))
+                .font(.ui([24, 20, 17][min(max(level, 1), 3) - 1], .semibold))
                 .padding(.top, 8)
         case "bulletList", "orderedList":
             let first: Int = Doc.attr(node, "start") ?? 1
@@ -39,7 +39,7 @@ struct DocBlock: View {
                 ForEach(Array(kids.enumerated()), id: \.offset) { i, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(Doc.type(node) == "orderedList" ? "\(first + i)." : "•")
-                            .font(.system(size: 17))
+                            .font(.ui(17))
                             .monospacedDigit()
                             .foregroundStyle(Color.label2)
                             .frame(minWidth: 18, alignment: .trailing)
@@ -61,7 +61,7 @@ struct DocBlock: View {
             }
         case "codeBlock":
             ScrollView(.horizontal) {
-                Text(Doc.text(node)).font(.system(size: 13, design: .monospaced)).lineSpacing(4).padding(.horizontal, 14).padding(.vertical, 12)
+                Text(Doc.text(node)).font(.ui(13, design: .monospaced)).lineSpacing(4).padding(.horizontal, 14).padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
             .background(Color.quietFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -80,7 +80,7 @@ struct DocBlock: View {
                         GridRow {
                             ForEach(Array(Doc.children(row).enumerated()), id: \.offset) { _, cell in
                                 Text(Doc.text(cell))
-                                    .font(.system(size: 15, weight: Doc.type(cell) == "tableHeader" ? .semibold : .regular))
+                                    .font(.ui(15, Doc.type(cell) == "tableHeader" ? .semibold : .regular))
                             }
                         }
                     }
@@ -119,7 +119,7 @@ struct DocBlock: View {
             Spacer()
             Text("在 Mac 上查看").foregroundStyle(Color.label3)
         }
-        .font(.system(size: 15))
+        .font(.ui(15))
         .foregroundStyle(Color.label2)
         .padding(.horizontal, 14)
         .frame(height: 48)
