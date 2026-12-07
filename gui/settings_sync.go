@@ -97,13 +97,13 @@ func (a *App) syncPane(s stx, st *settingsUI) {
 			a.securityCheckView(s, st, sp)
 			return
 		}
-		a.syncStatus(s, st, sp)
+		a.syncSettingsStatus(s, st, sp)
 		return
 	}
 	a.syncSetup(s, sp)
 }
 
-func (a *App) syncStatus(s stx, st *settingsUI, sp *syncPane) {
+func (a *App) syncSettingsStatus(s stx, st *settingsUI, sp *syncPane) {
 	c, p := s.c, s.p
 	cs := sp.settings
 	sy := a.Sync.State()

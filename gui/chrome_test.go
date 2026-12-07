@@ -10,15 +10,15 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// fakeSync is a sync engine in a fixed state, counting SyncNow.
-type fakeSync struct {
+// chromeSync is a sync engine in a fixed state, counting SyncNow.
+type chromeSync struct {
 	st    SyncState
 	syncs int
 }
 
-func (f *fakeSync) State() SyncState { return f.st }
-func (f *fakeSync) SyncNow()         { f.syncs++ }
-func (f *fakeSync) Restart()         {}
+func (f *chromeSync) State() SyncState { return f.st }
+func (f *chromeSync) SyncNow()         { f.syncs++ }
+func (f *chromeSync) Restart()         {}
 
 // chromeFixture is an app with folders (one nested), tagged notes, two
 // tabs and a document's stats.
@@ -91,7 +91,7 @@ func newChromeApp(t *testing.T, layout Layout, theme string) *chromeFixture {
 	a.OpenJournal(today(), true)
 	a.OpenNote(f.notes[1], true)
 	a.Doc = &DocStats{Words: 1280}
-	a.Sync = &fakeSync{st: SyncState{Status: "idle", LastSyncAt: time.Now().Add(-5 * time.Minute).UnixMilli()}}
+	a.Sync = &chromeSync{st: SyncState{Status: "idle", LastSyncAt: time.Now().Add(-5 * time.Minute).UnixMilli()}}
 	return f
 }
 
@@ -215,10 +215,10 @@ func TestStatusBarSync(t *testing.T) {
 	if err := tt.Click("已同步 · 5 分钟前"); err != nil {
 		t.Fatal(err)
 	}
-	if fs := a.Sync.(*fakeSync); fs.syncs != 1 {
+	if fs := a.Sync.(*chromeSync); fs.syncs != 1 {
 		t.Errorf("synced %d times", fs.syncs)
 	}
-	a.Sync.(*fakeSync).st = SyncState{Status: "syncing", Done: 3, Total: 10}
+	a.Sync.(*chromeSync).st = SyncState{Status: "syncing", Done: 3, Total: 10}
 	tt.Frame()
 	if !tt.HasText("同步中 3/10") {
 		t.Errorf("syncing: %q", tt.Texts())
@@ -261,6 +261,8 @@ func TestMacSidebar(t *testing.T) {
 		t.Errorf("settings %q", a.Settings)
 	}
 	a.Settings = ""
+	tt.Frame()
+	tt.Advance(time.Second) // let the settings dialog fade out
 	if err := tt.Click("隐藏边栏和列表  ⌘\\"); err != nil {
 		t.Fatal(err)
 	}
