@@ -1,0 +1,2020 @@
+{
+ "attachments": {
+  "img1": {
+   "mime": "image/png",
+   "data": "iVBORw=="
+  },
+  "photo": {
+   "mime": "image/jpeg",
+   "data": "/9j/4A=="
+  },
+  "anim": {
+   "mime": "image/gif",
+   "data": "R0lGOA=="
+  },
+  "weird": {
+   "mime": "application/x-foo",
+   "data": "AAEC"
+  },
+  "empty": {
+   "mime": "image/png",
+   "data": ""
+  },
+  "../x": {
+   "mime": "image/png",
+   "data": "iVBORw=="
+  }
+ },
+ "cases": [
+  {
+   "name": "basic",
+   "note": {
+    "title": "  基本 \"文本\" & <标签>  ",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 1
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "一级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 2
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "二级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 3
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "三级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 4
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "四级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "attrs": {
+        "level": "2"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "字符串级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 0
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "零级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "content": [
+        {
+         "type": "text",
+         "text": "无级"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 2.5
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "小数级"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "plain "
+        },
+        {
+         "type": "text",
+         "text": "bold",
+         "marks": [
+          {
+           "type": "bold"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " "
+        },
+        {
+         "type": "text",
+         "text": "both",
+         "marks": [
+          {
+           "type": "bold"
+          },
+          {
+           "type": "italic"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " "
+        },
+        {
+         "type": "text",
+         "text": "strike",
+         "marks": [
+          {
+           "type": "strike"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "u",
+         "marks": [
+          {
+           "type": "underline"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "code <x>",
+         "marks": [
+          {
+           "type": "code"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "mark",
+         "marks": [
+          {
+           "type": "highlight"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "unknown",
+         "marks": [
+          {
+           "type": "superscript"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "line1\nline2"
+        },
+        {
+         "type": "hardBreak"
+        },
+        {
+         "type": "text",
+         "text": "after break"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": []
+      },
+      {
+       "type": "paragraph"
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "link",
+         "marks": [
+          {
+           "type": "link",
+           "attrs": {
+            "href": "https://example.com/a?b=1&c=2"
+           }
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " bad",
+         "marks": [
+          {
+           "type": "link",
+           "attrs": {
+            "href": "javascript:alert(1)"
+           }
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " mail",
+         "marks": [
+          {
+           "type": "link",
+           "attrs": {
+            "href": "mailto:a@b.com"
+           }
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " rel",
+         "marks": [
+          {
+           "type": "link",
+           "attrs": {
+            "href": "/relative"
+           }
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " bold-link",
+         "marks": [
+          {
+           "type": "bold"
+          },
+          {
+           "type": "link",
+           "attrs": {
+            "href": "HTTPS://Example.COM:443/路径"
+           }
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " nohref",
+         "marks": [
+          {
+           "type": "link"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "horizontalRule"
+      },
+      {
+       "type": "blockquote",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "quoted 'single' \"double\""
+          }
+         ]
+        },
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "second"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "mention",
+       "attrs": {
+        "id": "x"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "unknown node keeps text"
+        }
+       ]
+      },
+      {
+       "type": "emptyUnknown"
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "text with attrs"
+        },
+        {
+         "type": "text",
+         "text": "num"
+        },
+        {
+         "type": "text"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "lists",
+   "note": {
+    "title": "Lists",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "bulletList",
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "one"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "two"
+            }
+           ]
+          },
+          {
+           "type": "bulletList",
+           "content": [
+            {
+             "type": "listItem",
+             "content": [
+              {
+               "type": "paragraph",
+               "content": [
+                {
+                 "type": "text",
+                 "text": "nested"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "orderedList",
+       "attrs": {
+        "start": 1
+       },
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "a"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "orderedList",
+       "attrs": {
+        "start": 3
+       },
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "c"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "d"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "orderedList",
+       "attrs": {
+        "start": "5"
+       },
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "five"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "orderedList",
+       "attrs": {
+        "start": 0
+       },
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "zero"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "orderedList",
+       "attrs": {
+        "start": -2
+       },
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "neg"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "orderedList",
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "none"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "taskList",
+       "content": [
+        {
+         "type": "taskItem",
+         "attrs": {
+          "checked": true
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "done"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "taskItem",
+         "attrs": {
+          "checked": false
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "todo"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "taskItem",
+         "attrs": {
+          "checked": "yes"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "truthy string"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "taskItem",
+         "attrs": {
+          "checked": 0
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "zero"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "taskItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "no attrs"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "taskItem",
+         "attrs": {
+          "checked": false
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "parent"
+            }
+           ]
+          },
+          {
+           "type": "taskList",
+           "content": [
+            {
+             "type": "taskItem",
+             "attrs": {
+              "checked": true
+             },
+             "content": [
+              {
+               "type": "paragraph",
+               "content": [
+                {
+                 "type": "text",
+                 "text": "child"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "tables",
+   "note": {
+    "title": "Tables",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "table",
+       "content": [
+        {
+         "type": "tableRow",
+         "content": [
+          {
+           "type": "tableHeader",
+           "attrs": {
+            "colspan": 2,
+            "rowspan": 1
+           },
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "head"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "tableHeader",
+           "attrs": {
+            "colspan": 1,
+            "rowspan": 2
+           },
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "tall"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableRow",
+         "content": [
+          {
+           "type": "tableCell",
+           "attrs": {
+            "colspan": 1
+           },
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "a"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "tableCell",
+           "attrs": {
+            "colspan": "3"
+           },
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "b"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableRow",
+         "content": [
+          {
+           "type": "tableCell",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": []
+            }
+           ]
+          },
+          {
+           "type": "tableCell",
+           "attrs": {
+            "colspan": 1.5
+           },
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "x"
+              }
+             ]
+            },
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "y"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "code",
+   "note": {
+    "title": "Code",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "js"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "const a = '<x>'; // hi\nfunction foo(b) { return 1.5 + b; }"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "python"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "def f(x):\n    return 'a' # c"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "go"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "package main\n\nfunc main() { fmt.Println(\"hi\", 42) }"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "html"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "<div class=\"a\">x &amp; y</div>"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "json"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "{\"a\": 1, \"b\": [true, null, \"s\"]}"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "sql"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "SELECT * FROM t WHERE a = 'x';"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "bash"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "echo \"$HOME\" # comment"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "plaintext"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "x <= 1 && y"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "\"><img>"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "odd language name"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "diff"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "js"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "multi "
+        },
+        {
+         "type": "text",
+         "text": "text "
+        },
+        {
+         "type": "text"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "rust"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "media",
+   "note": {
+    "title": "Media",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "img1",
+        "alt": "an \"alt\" <x>",
+        "width": 640,
+        "height": 480,
+        "widthPct": 50
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "img1",
+        "widthPct": 150
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "photo",
+        "width": 10
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "anim",
+        "width": "20",
+        "height": "30"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "weird"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "empty"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "gone"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "attachment": "../x"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "src": "https://cdn.example.com/a b.png?x=1&y=2",
+        "alt": null
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "src": "http://insecure.example.com/i.png"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "src": "javascript:alert(1)"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "src": "data:image/png;base64,AAAA"
+       }
+      },
+      {
+       "type": "image",
+       "attrs": {
+        "src": "mailto:a@b.c"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "file": "abcdef123456.mp4",
+        "name": "v.mp4",
+        "widthPct": 80
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "file": "bad/name.mp4"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "file": "",
+        "src": "https://v.example.com/v.mp4"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "src": "ftp://v.example.com/v.mp4"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "embed": "youtube",
+        "embedId": "dQw4w9WgXcQ&x=<y>",
+        "name": "A \"video\""
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "embed": "bilibili",
+        "embedId": "BV1xx411c7mD"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "embed": "bilibili",
+        "embedId": "av170001",
+        "widthPct": 120
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "embed": "bilibili",
+        "embedId": "AV12"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "embed": "vimeo",
+        "embedId": "123",
+        "src": "https://v.example.com/fallback.mp4"
+       }
+      },
+      {
+       "type": "video",
+       "attrs": {
+        "embed": "youtube",
+        "embedId": 123
+       }
+      },
+      {
+       "type": "htmlBlock",
+       "attrs": {
+        "code": "<b>hi</b>"
+       }
+      },
+      {
+       "type": "htmlBlock",
+       "attrs": {
+        "code": "<b>hi</b>"
+       }
+      },
+      {
+       "type": "htmlBlock",
+       "attrs": {
+        "code": "<HTML lang=en><body><p>doc</p></BODY></html>"
+       }
+      },
+      {
+       "type": "htmlBlock",
+       "attrs": {
+        "code": "<html>\n<p>no body"
+       }
+      },
+      {
+       "type": "htmlBlock",
+       "attrs": {
+        "code": "<htmlx>not a document</htmlx>"
+       }
+      },
+      {
+       "type": "htmlBlock",
+       "attrs": {
+        "code": "   \n "
+       }
+      },
+      {
+       "type": "htmlBlock"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "files",
+   "note": {
+    "title": "Files",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 0
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 500
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1023
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1024
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1536
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 2560
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 10240
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1048575
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1048576
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1310720
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 1153434
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": 5000000000.0
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": "2048"
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": -5
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": null
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx",
+        "name": "报告 \"final\".docx",
+        "size": "abc"
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "fedcba987654.docx"
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "name": "",
+        "size": 10
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": "../../etc/passwd",
+        "name": "x"
+       }
+      },
+      {
+       "type": "attachment",
+       "attrs": {
+        "file": ".hidden",
+        "name": "dot"
+       }
+      },
+      {
+       "type": "pdf",
+       "attrs": {
+        "file": "0123456789ab.pdf",
+        "name": "a.pdf",
+        "size": 2048,
+        "pages": 12
+       }
+      },
+      {
+       "type": "pdf",
+       "attrs": {
+        "file": "0123456789ab.pdf",
+        "pages": "3"
+       }
+      },
+      {
+       "type": "pdf",
+       "attrs": {
+        "name": "nofile.pdf",
+        "pages": 0,
+        "size": 0
+       }
+      },
+      {
+       "type": "pdf",
+       "attrs": {
+        "name": null,
+        "pages": "x"
+       }
+      },
+      {
+       "type": "sheet",
+       "attrs": {
+        "file": "book123.xlsx",
+        "name": "预算.xlsx",
+        "size": 4096,
+        "active": 1,
+        "data": {
+         "sheets": [
+          {
+           "name": "一月",
+           "rows": [
+            [
+             "项目",
+             "金额",
+             "备注"
+            ],
+            [
+             "房租",
+             "¥3,500.00",
+             ""
+            ],
+            [
+             "比例",
+             "12.5%",
+             "(1,200)"
+            ],
+            [
+             "短"
+            ]
+           ],
+           "totalRows": 4,
+           "totalCols": 3
+          },
+          {
+           "name": "<二月>",
+           "rows": [
+            [
+             "a",
+             "-1.5",
+             "+2"
+            ],
+            [
+             "$1,000",
+             "€.5",
+             "1e3"
+            ]
+           ],
+           "totalRows": 2000,
+           "totalCols": 3
+          },
+          {
+           "name": "empty",
+           "rows": [],
+           "totalRows": 0,
+           "totalCols": 0
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "sheet",
+       "attrs": {
+        "name": "wide",
+        "data": {
+         "sheets": [
+          {
+           "name": "s",
+           "rows": [
+            [
+             "0",
+             "1",
+             "2",
+             "3",
+             "4",
+             "5",
+             "6",
+             "7",
+             "8",
+             "9",
+             "10",
+             "11",
+             "12",
+             "13",
+             "14",
+             "15",
+             "16",
+             "17",
+             "18",
+             "19",
+             "20",
+             "21",
+             "22",
+             "23",
+             "24",
+             "25",
+             "26",
+             "27"
+            ]
+           ],
+           "totalRows": 1,
+           "totalCols": 60
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "sheet",
+       "attrs": {
+        "name": "active-too-big",
+        "active": 9,
+        "data": {
+         "sheets": [
+          {
+           "name": "x",
+           "rows": [
+            [
+             "1"
+            ]
+           ],
+           "totalRows": 1,
+           "totalCols": 1
+          },
+          {
+           "name": "y",
+           "rows": [
+            [
+             "2"
+            ]
+           ],
+           "totalRows": 1,
+           "totalCols": 1
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "sheet",
+       "attrs": {
+        "name": "nodata"
+       }
+      },
+      {
+       "type": "sheet",
+       "attrs": {
+        "data": null
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "linkcards",
+   "note": {
+    "title": "Links",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://site.com/post",
+        "title": "Post",
+        "site": "Site",
+        "description": "A <desc> & more",
+        "image": "https://site.com/og.png"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://site.com/post",
+        "title": "",
+        "site": "Only site",
+        "imageAttachment": "img1",
+        "image": "https://ignored.example/x.png"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://site.com/p2",
+        "imageAttachment": "gone"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://site.com/p3",
+        "image": "javascript:x"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "javascript:alert(1)",
+        "title": "bad"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "mailto:a@b.com",
+        "title": "mail",
+        "view": "embed"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://embed.example/x?a=1",
+        "title": "Embed",
+        "site": "E",
+        "view": "embed"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://embed.example/y",
+        "view": "embed",
+        "height": 50
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://embed.example/z",
+        "view": "embed",
+        "height": 99999,
+        "site": "Z"
+       }
+      },
+      {
+       "type": "linkCard",
+       "attrs": {
+        "href": "https://embed.example/w",
+        "view": "embed",
+        "height": "300"
+       }
+      },
+      {
+       "type": "linkCard"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "journal_titled",
+   "note": {
+    "title": "有标题的日记",
+    "kind": "journal",
+    "journal_date": "2026-12-02",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "today"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "journal_untitled",
+   "note": {
+    "title": "   ",
+    "kind": "journal",
+    "journal_date": "2024-02-29",
+    "updated_at": 0,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "leap"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "journal_odd_date",
+   "note": {
+    "title": "",
+    "kind": "journal",
+    "journal_date": "2026-13-40",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": []
+    }
+   }
+  },
+  {
+   "name": "untitled_note",
+   "note": {
+    "title": "",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "x"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "plaintext",
+   "note": {
+    "title": "Old",
+    "updated_at": 1764680820123,
+    "text": "first line\n\n<b>second</b> & 'third'\n"
+   }
+  },
+  {
+   "name": "empty",
+   "slug": "slug-with_\"odd\"&<chars>",
+   "note": {
+    "title": "Empty",
+    "updated_at": 1764680820123
+   }
+  },
+  {
+   "name": "not_object",
+   "note": {
+    "title": "Number doc",
+    "updated_at": 1764680820123,
+    "text": "42"
+   }
+  },
+  {
+   "name": "summary",
+   "note": {
+    "title": "Summary",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "heading",
+       "attrs": {
+        "level": 1
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "Heading　with spaces"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "  lots   of\t\twhitespace \n here "
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。这是一段很长的中文文本，用来测试摘要的截断。"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀😀😀tail"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "after the limit"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "summary_emoji_cut",
+   "note": {
+    "title": "Cut",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀😀😀"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "code2",
+   "note": {
+    "title": "More code",
+    "updated_at": 0,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "javascript"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "function f() {}\nfoo(1); console.log(x); a.b(c)\nclass A {}\nif (x) { while (y) {} } parseInt(s); this.x;"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "js"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "function add(a, b = 2) { return a + b }\n/* block\ncomment */ let n = 0x1F + .5e-3;"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "python"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "def h(a, b=1):\n  return x(1)\nclass A:\n    pass\nprint(len(self.y), None, True)\n\"\"\"doc\nstring\"\"\""
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "py"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "def g():\n    pass"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "bash"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "echo $HOME ${X} \"$Y\" 'q$z'\nls -la # list"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "sh"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "export A=1; if [ -f x ]; then cat x; fi"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "sql"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "select a, count(*) from t where b <> 1 and c >= 2 or d != 3"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "ts"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "function f(): void {}\nconst x: number = 1;"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "json"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "{\"a\": -1.5e3, \"b\": false}"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "css"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": ".a { color: red; } /* c */"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "html"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "<!-- note --><p>a &amp; b &#169;</p>"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "c"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "int main(void) { return 0; } // done"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "yaml"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "key: value # c"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

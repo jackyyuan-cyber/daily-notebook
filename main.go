@@ -1,9 +1,9 @@
 // Daily Notebook: notes, journal, todos and a ledger in one local-first app.
 //
-// The Go side is deliberately thin: it owns the window, the menus and the
-// platform glue (theme, SQLite). Data models, storage queries and the future
-// sync engine live in the TypeScript frontend so the UI can move to another
-// shell later without a rewrite.
+// Go owns everything: the data (internal/store), sync, MCP and sharing, and
+// the window, drawn on the GPU by MyGo's native UI (package gui). The only
+// web page left is the document editor (editor/), which each editor pane of
+// the window shows in a web view, calling the store through bindings.
 package main
 
 import (
@@ -11,12 +11,15 @@ import (
 	"log"
 	"os"
 
+	"daily-notebook/gui"
+	"daily-notebook/internal/store"
+
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/sqlite"
+	"github.com/egoist/mygo/ui"
 )
 
-// Command is sent to the page when a menu item or shortcut is used.
-var Command = mygo.NewEvent[string]("command")
+// app is the window's state, made once and given to every main window.
+var app *gui.App
 
 // Shell exposes platform features the page cannot reach on its own.
 type Shell struct{}
@@ -36,12 +39,12 @@ func (Shell) SetTheme(mode string) {
 	}
 }
 
-// SetLayout tells the window which layout the page shows: the macOS ones
-// ("mac", "mail", "glass") put the sidebar material behind the page, which
-// only their sidebar lets through; "console" paints every pixel itself, so
-// the window needs none. Into or out of 液态玻璃 the traffic lights move,
-// which takes a new window (layout.go): the page saves what it holds first.
-func (Shell) SetLayout(layout string) {
+// setLayout applies the layout to the window: the macOS ones ("mac", "mail",
+// "glass") put the sidebar material behind the view, which only their
+// sidebar lets through; "console" paints every pixel itself, so the window
+// needs none. Into or out of 液态玻璃 the traffic lights move, which takes a
+// new window (layout.go), showing the same state.
+func setLayout(layout string) {
 	saveLayout(layout)
 	winMu.Lock()
 	w, made := mainWin, windowLayout
@@ -67,27 +70,40 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
 		os.Exit(runMCPRelay())
 	}
-	app := mygo.App
-	setupEnvironment(app)
+	setupEnvironment(mygo.App)
 
-	mygo.Use(sqlite.Plugin)
+	st, err := store.OpenIn(currentEnv.DataDir)
+	if err != nil {
+		log.Fatalf("database: %v", err)
+	}
 	cloud := &Cloud{}
+	services := map[string]any{"cloud": cloud, "media": &Media{cloud: cloud}, "share": &Share{}, "quick": Quick{}, "updates": Updates{}, "mcp": MCP{}, "web": Web{}}
+	app = gui.New(st, gui.Services{
+		DataDir:         currentEnv.DataDir,
+		SetTheme:        Shell{}.SetTheme,
+		SetLayout:       setLayout,
+		ShowQuickPanel:  showQuick,
+		CheckForUpdates: func() { go Updates{}.Check() },
+		Get:             func(name string) any { return services[name] },
+	})
+	gui.BindEditor(app)
 	mygo.Bind(Shell{})
 	mygo.Bind(cloud)
-	mygo.Bind(&Media{cloud: cloud})
+	mygo.Bind(services["media"])
 	mygo.Bind(Web{})
 	mygo.Bind(Quick{})
 	mygo.Bind(Updates{})
 	mygo.Bind(MCP{})
-	mygo.Bind(&Share{})
+	mygo.Bind(services["share"])
 
-	app.WhenReady(func() {
+	mygo.App.WhenReady(func() {
+		Shell{}.SetTheme(app.Prefs.Theme)
 		// Videos stream from media://localhost/<file> (with range requests).
 		if err := serveMedia(); err != nil {
 			log.Printf("media: %v", err)
 		}
 		startTempCleaner()
-		app.SetMenu(buildMenu())
+		mygo.App.SetMenu(buildMenu())
 		openWindow()
 		setupQuick()
 		setupUpdates(cloud)
@@ -95,21 +111,23 @@ func main() {
 			log.Printf("mcp: %v", err)
 		}
 	})
-	app.OnWindowAllClosed(func() {})
-	app.OnActivate(func(hasVisibleWindows bool) {
+	mygo.App.OnWindowAllClosed(func() {})
+	mygo.App.OnActivate(func(hasVisibleWindows bool) {
 		if !hasVisibleWindows {
 			openWindow()
 		}
 	})
-	if err := app.Run(); err != nil {
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { app.Close() })
+	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+	st.Close()
 }
 
 func command(name string) func(*mygo.MenuItem, *mygo.Window) {
 	return func(_ *mygo.MenuItem, w *mygo.Window) {
 		if w != nil {
-			_ = Command.Emit(w, name)
+			w.Update(func() { app.RunCommand(name) })
 		}
 	}
 }
@@ -170,7 +188,7 @@ func tabMenu() []*mygo.MenuItem {
 }
 
 func openWindow() {
-	layout := savedLayout()
+	layout := string(app.Layout())
 	lights, toolbar := trafficLights(layout)
 	w := mygo.NewWindow(mygo.WindowOptions{
 		Title:          "Daily Notebook",
@@ -182,23 +200,31 @@ func openWindow() {
 		TitleBarHeight: toolbar,
 		// The 14pt traffic lights, centred in the layout's top toolbar.
 		TrafficLightPosition: lights,
-		BackgroundColor:      "light-dark(#ffffff, #121315)", // --bg-main in src/styles
-		// The macOS layout's sidebar shows the material through the page
-		// (Shell.SetLayout); until the page says which layout it shows, the
-		// material fills the window rather than the desktop showing through.
+		BackgroundColor:      "light-dark(#ffffff, #121315)", // BgMain in gui/theme.go
+		// The macOS layouts' source list shows the material through the
+		// view, which paints everything else itself.
 		Transparent: true,
-		Vibrancy:    mygo.VibrancySidebar,
+		Vibrancy:    vibrancyFor(layout),
 		StateKey:    "main",
-		URL:         "/",
+		Content:     ui.View(app.View),
 	})
+	app.Attach(w)
 	winMu.Lock()
 	mainWin, windowLayout = w, layout
 	winMu.Unlock()
 	w.OnClosed(func() {
+		app.Close()
 		winMu.Lock()
 		if mainWin == w {
 			mainWin = nil
 		}
 		winMu.Unlock()
 	})
+}
+
+func vibrancyFor(layout string) mygo.Vibrancy {
+	if layout == "console" {
+		return mygo.VibrancyNone
+	}
+	return mygo.VibrancySidebar
 }
