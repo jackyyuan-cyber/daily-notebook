@@ -15,13 +15,15 @@ gives exact signatures.
 
 | Path | What |
 |---|---|
-| `main.go`, `*.go` (package main) | App wiring: window, menus, platform services (Cloud, Media, Share, Updates, MCP, Quick panel). |
-| `internal/store` | The SQLite data layer, ported from `src/db/repo.ts`: every query the app makes. Go owns the database (`notebook.db` in the data folder). |
-| `internal/sharerender` | A note → the static HTML page the share server publishes. |
+| `main.go`, `*.go` (package main) | App wiring: window, menus, platform services (Cloud, Media, Share, Updates, MCP, Quick panel). `gui_services.go` adapts them to the interfaces package gui declares (`Services.Get`); `sync_wire.go` and `share_wire.go` start sync and sharing. |
+| `internal/store` | The SQLite data layer: every query the app makes. Go owns the database (`notebook.db` in the data folder). |
+| `internal/syncer` | The sync engine and its service (sync on start, on focus, after edits, every 5 minutes). It writes the same remote objects as the old TypeScript engine; `testdata/crosscheck.json` pins that. |
+| `internal/sharer`, `internal/sharerender` | Publishing notes: the share flow, and a note → the static HTML page the share server serves. |
+| `internal/categories` | The ledger's categories (`categories.json`), their icons and colors. |
 | `gui/` (package gui) | The whole native interface. |
-| `gui/icons/*.svg` | lucide icons; `gui.Icon("folder-plus")`. Add names to `scripts/gen-icons.ts` and run `bun scripts/gen-icons.ts`. |
+| `gui/icons/*.svg` | lucide icons; `gui.Icon("folder-plus")`. After using a new one, run `bun scripts/gen-icons.ts`: it picks up every lucide name quoted in `gui/*.go` (names built at run time go in its `EXTRA`). |
+| `gui/brands/*.svg` | Subscription brand logos (`BrandTile`). |
 | `editor/` | The editor web page (Vite + React + Tiptap), the only frontend left. |
-| `src/` | The old React app: the reference each port reads. It is deleted once every part is ported. |
 
 ## How package gui is put together
 
@@ -36,9 +38,15 @@ gives exact signatures.
     anything over the layout; return early when closed.
   - `registerCommand(&Command{…})`: named actions for the menu and palette.
   - `registerLedgerView(LedgerTrips, …)`: the ledger's month / trips / subs views.
-- `frame.go` composes the four layouts; `chrome.go` is the title bar, rail,
-  status bar, source list, tab strip and bars; `docarea.go` the editor panes;
-  `widgets.go` the shared controls; `theme.go` the tokens.
+- `frame.go` composes the four layouts; `chrome*.go` are the title bar, rail,
+  status bar, source list, tab strip, toasts and the focus-mode edges;
+  `foldernav.go` the folder tree; `search.go` the ⌘K palette; `docarea.go`
+  the editor panes; `widgets.go` the shared controls; `theme.go` the tokens.
+- Services package main provides are interfaces declared here
+  (`settings_services.go`: `CloudAPI`, `UpdatesAPI`, `MCPAPI`, `QuickAPI`,
+  `ShareService`; `services.go`: `SyncService`), looked up through
+  `Services.Get`. A nil one shows its page as unavailable, which is how the
+  tests run.
 
 ### Data in views
 
@@ -65,7 +73,8 @@ module's own struct (made once in its `registerSection` maker), or `Local(a, key
   `ui.Table`, `ui.Chart`, `ui.Scroll`…), which take their colors from the
   theme the palette sets.
 - Every layout: the list column's header is `ColHeader` (邮件 moves it into
-  its toolbar for you); rows in 液态玻璃 round with `RadiusLg`. Check your
+  its toolbar for you), a page's is `PageHeader` / `PageTitle`; rows in
+  液态玻璃 round with `RadiusLg`. Check your
   views in all four layouts and both color modes.
 - The reference for each view is its `.tsx` and the CSS it uses under
   `src/styles/`. Port behavior and look faithfully: the same texts, the same
@@ -91,5 +100,17 @@ bindings `mygo generate` writes (`editor/src/mygo.ts`):
   thin shim over them.
 - `Editor.Doc()` pulls what the pane shows; the `editorShow` event pushes
   changes (`EditorDoc` in docarea.go: kind, id/date, theme, accent, layout,
-  wide, outline, focus). `Editor.Report(words, saving)` feeds the status bar;
-  `Editor.Open…`, `Editor.Command(id)` let the page navigate and run commands.
+  wide, outline, focus, autoLocalize). `Editor.Report(words, saving)` feeds
+  the status bar.
+- The page acts on the window through the rest of `Editor`: `OpenNote`,
+  `OpenJournal`, `OpenSplit`, `CloseSplit`, `Command(id)`, `Toast`,
+  `Share(noteId)` (the share dialog), `SetWide`, `SetOutline`, `NoteGone`
+  (a trashed note closes its tabs), `Changed` (refresh the lists after a
+  write), `Focus` (the pane took the keyboard).
+- Events back to the page: `docReplaced` (sync rewrote open notes),
+  `flushDocs` (save now, before a sync or a share), `quickNote` (append
+  captured text to today's journal).
+- On its first load the page hands the old app's localStorage settings to
+  `Editor.ImportLegacy`, once, so tabs, layout and widths carry over.
+- Besides `Store` and `Editor` the page calls `Cloud.settings`, `Media.*`
+  (attachments) and `Web.*` (link previews).
