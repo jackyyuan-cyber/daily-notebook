@@ -48,6 +48,17 @@ type glassLook struct {
 }
 
 func (a *App) glassMaterial() glassLook {
+	return a.glassMaterialOf(false)
+}
+
+// glassCardMaterial is the sidebar card's glass: in light mode a cool gray
+// over the window's material, so that it sits apart from the white page
+// the capsules float over.
+func (a *App) glassCardMaterial() glassLook {
+	return a.glassMaterialOf(true)
+}
+
+func (a *App) glassMaterialOf(card bool) glassLook {
 	if a.P().Dark {
 		return glassLook{
 			fill: ui.Hex("#2b2c31").Alpha(0.74),
@@ -58,8 +69,12 @@ func (a *App) glassMaterial() glassLook {
 			far:  Shadow{0, 6, 20, 0, ui.RGBA(0, 0, 0, 0.32)},
 		}
 	}
+	fill := ui.RGBA(255, 255, 255, 0.76)
+	if card {
+		fill = ui.RGBA(242, 242, 245, 0.72)
+	}
 	return glassLook{
-		fill: ui.RGBA(255, 255, 255, 0.76),
+		fill: fill,
 		rim:  ui.RGBA(255, 255, 255, 0.8),
 		top:  ui.RGBA(255, 255, 255, 1),
 		edge: ui.RGBA(0, 0, 0, 0.075),
@@ -119,7 +134,7 @@ func (a *App) glassWorkspace(c *ui.Context, off bool) {
 func (a *App) glassDock(c *ui.Context) {
 	ui.Row(c).Width(a.Prefs.SideW).Shrink(0).Padding(GlassGap).Background(a.P().BgMain).AlignItems(ui.Stretch).Children(func() {
 		card := ui.Column(c).Grow(1).MinWidth(0).Radius(GlassRadius).AlignItems(ui.Stretch)
-		a.glassMaterial().apply(card)
+		a.glassCardMaterial().apply(card)
 		card.Children(func() { a.macSidebar(c, 0) })
 	})
 }
