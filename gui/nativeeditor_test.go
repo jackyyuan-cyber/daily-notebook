@@ -14,6 +14,7 @@ import (
 	"daily-notebook/internal/store"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/richtext"
 )
 
 func nativeOn(t *testing.T) {
@@ -605,6 +606,89 @@ func TestNativeEditorOutline(t *testing.T) {
 			if tt.HasText("排期") {
 				t.Errorf("the outline shows: %q", tt.Texts())
 			}
+		}
+	}
+}
+
+// TestNativeEditorPasteMarkdown: plain text that reads as Markdown pastes as
+// its formatting, a picture alone on its line as the page's image block; the
+// toast takes it back as the text it was. Other text, and text pasted in
+// code, pastes as it is.
+func TestNativeEditorPasteMarkdown(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "粘贴"})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	clickAccess(t, tt, "正文")
+	nd := a.nativeDocs()["note:"+id]
+
+	md := "## 清单\n- [ ] 买牛奶\n- **面包**\n\n![图](https://127.0.0.1:1/a.png)"
+	tt.SetClipboard(md)
+	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Frame()
+	if !tt.HasText("已按 Markdown 粘贴") {
+		t.Fatalf("no toast: %q", tt.Texts())
+	}
+	pause(tt)
+	n, _ := a.Store.GetNote(id)
+	for _, want := range []string{
+		`{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"清单"}]}`,
+		`{"type":"taskItem","attrs":{"checked":false},"content":[{"type":"paragraph","content":[{"type":"text","text":"买牛奶"}]}]}`,
+		`{"type":"text","marks":[{"type":"bold"}],"text":"面包"}`,
+		`{"type":"image","attrs":{"attachment":null,"src":"https://127.0.0.1:1/a.png","alt":"图","width":0,"height":0,"widthPct":null}}`,
+	} {
+		if !strings.Contains(n.Content, want) {
+			t.Errorf("no %s in %s", want, n.Content)
+		}
+	}
+	snapshot(t, tt, "native-paste-markdown")
+
+	// Back as the text it was.
+	if err := tt.Click("粘贴为纯文本"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if s := nd.rt.Text().PlainText(); s != md {
+		t.Errorf("as plain text %q", s)
+	}
+	pause(tt)
+	if n, _ := a.Store.GetNote(id); strings.Contains(n.Content, `"heading"`) {
+		t.Errorf("saved %s", n.Content)
+	}
+
+	// Not Markdown: as it is.
+	nd.rt.SetText(richtext.NewText(""))
+	clickAccess(t, tt, "正文")
+	tt.SetClipboard("今天 - 明天")
+	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Frame()
+	if s := nd.rt.Text().PlainText(); s != "今天 - 明天" || nd.pasted != nil && nd.pasted.version == nd.rt.Version() {
+		t.Errorf("plain paste %q", s)
+	}
+
+	// In code: as it is.
+	nd.rt.SetText(richtext.TextOf(richtext.Paragraph{Style: richtext.ParagraphStyle{CodeBlock: true}}))
+	clickAccess(t, tt, "正文")
+	nd.rt.SetSelection(0, 0)
+	tt.SetClipboard("# 不是标题")
+	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Frame()
+	if s, st := nd.rt.Text().PlainText(), nd.rt.Text().ParagraphStyleAt(0); s != "# 不是标题" || !st.CodeBlock {
+		t.Errorf("in code %q %+v", s, st)
+	}
+}
+
+func TestLooksLikeMarkdown(t *testing.T) {
+	for s, want := range map[string]bool{
+		"# 标题": true, "- 一项": true, "1. 第一": true, "> 引用": true, "```go": true, "| a | b |": true,
+		"一行 **粗**": false, "第一行\n有 **粗** 的": true, "第一行\n[链接](https://a.b)": true,
+		"普通的一段话": false, "今天 - 明天": false, "#标签 不是标题": false,
+	} {
+		if got := looksLikeMarkdown(s); got != want {
+			t.Errorf("looksLikeMarkdown(%q) = %v", s, got)
 		}
 	}
 }

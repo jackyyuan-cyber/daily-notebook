@@ -59,6 +59,7 @@ type nativeDoc struct {
 	langs               []string // the code's languages by paragraph, read at langsAt
 	langsAt             uint64
 	spansGen            int
+	pasted              *nativePasted // the last paste as Markdown, which the toast takes back
 }
 
 // codeLanguage is the language of paragraph i, a line of code: read for
@@ -136,10 +137,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 	if note != nil {
 		content, title = note.Content, note.Title
 	}
-	textW := float32(720 - 96)
-	if d.Wide {
-		textW = 1120 - 96
-	}
+	textW := nativeTextW(d.Wide)
 	if nd == nil {
 		doc := richdoc.Parse(content)
 		if pageOnly(doc.Text) {
@@ -190,6 +188,15 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		a.Doc = &DocStats{Words: nd.words, Saving: nd.dirty || nd.titleDirty}
 	}
 	return true
+}
+
+// nativeTextW is the width of the text's column, which pictures and cards
+// are sized to: the page's 720, or 1120 in 宽版, less its padding.
+func nativeTextW(wide bool) float32 {
+	if wide {
+		return 1120 - 96
+	}
+	return 720 - 96
 }
 
 // nativeLeave saves the documents no pane shows any more and forgets them;
@@ -337,6 +344,15 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 		opts.Theme.Padding = [2]float32{side, 0}
 		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
 		opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
+		svc := c.Services()
+		opts.OnCommand = func(name string) bool { return name == "paste" && a.pasteMarkdown(svc, nd) }
+		slashKey := opts.OnKey
+		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
+			if key == ui.KeyV && mods == ui.Cmd && a.pasteMarkdown(svc, nd) {
+				return true
+			}
+			return slashKey(key, mods)
+		}
 		// Code colored by its block's language (nativecode.go), read again
 		// as the text changes, and only once a line of code is drawn.
 		colors, tags := codeColors(p), opts.Spans
@@ -368,6 +384,7 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				nd.slash.picked = false
 				a.nativeChanged(c, nd, false)
 			}
+			a.nativePasteToast(c, nd)
 		})
 	})
 }
