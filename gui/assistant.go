@@ -1,0 +1,557 @@
+package gui
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"daily-notebook/internal/assistant"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
+)
+
+// The assistant's panel at the right of the open document: one
+// conversation per document, kept for the session and written nowhere. A
+// question goes to AssistantAPI.Ask on a goroutine of its own, which owns
+// nothing the views read: each event and the result come back through
+// App.Update, where the turn's reducer takes them.
+
+const assistantW = 360
+
+type assistantUI struct {
+	open  bool
+	chats map[string]*chat // by docKey
+	turns int              // the last turn's id
+	// focus puts the caret in the composer in the next frame.
+	focus bool
+
+	mdKey string
+	md    markdown.Options
+}
+
+// chat is one document's conversation.
+type chat struct {
+	turns []*chatTurn
+	// thread is what the model has been told so far: the finished turns.
+	thread assistant.Thread
+	draft  string
+	list   ui.ListState
+}
+
+type turnState int
+
+const (
+	turnRunning turnState = iota
+	turnDone
+	turnStopped
+	turnFailed
+)
+
+// chatTurn is a question and the reply to it.
+type chatTurn struct {
+	id    int
+	ask   string
+	parts []chatPart
+	state turnState
+	// note says why a failed turn failed; needsKey offers the settings.
+	note     string
+	needsKey bool
+	// cancel stops the turn while it runs.
+	cancel context.CancelFunc
+	copied time.Time
+}
+
+// chatPart is a stretch of the reply's text, or a tool call between two.
+type chatPart struct {
+	text string
+	tool *toolCall
+}
+
+type toolCall struct {
+	id, name, title string
+	input           json.RawMessage
+	done, failed    bool
+}
+
+// apply takes one event of the turn's reply. A turn that ended takes none:
+// what a stopped request still sends is dropped.
+func (t *chatTurn) apply(ev assistant.Event) {
+	if t.state != turnRunning {
+		return
+	}
+	switch ev := ev.(type) {
+	case assistant.TextDelta:
+		if n := len(t.parts); n > 0 && t.parts[n-1].tool == nil {
+			t.parts[n-1].text += ev.Text
+		} else {
+			t.parts = append(t.parts, chatPart{text: ev.Text})
+		}
+	case assistant.ToolStarted:
+		t.parts = append(t.parts, chatPart{tool: &toolCall{id: ev.ID, name: ev.Name, title: ev.Title, input: ev.Input}})
+	case assistant.ToolFinished:
+		for _, part := range t.parts {
+			if part.tool != nil && part.tool.id == ev.ID {
+				part.tool.done, part.tool.failed = true, ev.IsError
+			}
+		}
+	}
+}
+
+// finish ends a running turn with what Ask returned.
+func (t *chatTurn) finish(outcome assistant.Outcome, err error) {
+	if t.state != turnRunning {
+		return
+	}
+	t.state = turnFailed
+	var fail *assistant.Error
+	switch {
+	case errors.As(err, &fail):
+		t.note = fail.Error()
+		t.needsKey = fail.Reason == assistant.NoKey || fail.Reason == assistant.KeyRejected
+	case err != nil:
+		t.note = err.Error()
+	case outcome == assistant.Cut:
+		t.note = "回复太长，被截断了"
+	case outcome == assistant.Refused:
+		t.note = "模型拒绝了这个请求"
+	default:
+		t.state = turnDone
+	}
+}
+
+// reply is the turn's text, as copied.
+func (t *chatTurn) reply() string {
+	var texts []string
+	for _, part := range t.parts {
+		if part.tool == nil {
+			texts = append(texts, strings.TrimSpace(part.text))
+		}
+	}
+	return strings.Join(texts, "\n\n")
+}
+
+func (ch *chat) running() bool {
+	return len(ch.turns) > 0 && ch.turns[len(ch.turns)-1].state == turnRunning
+}
+
+func assistantOf(a *App) *assistantUI {
+	return Local(a, "assistant", func() *assistantUI { return &assistantUI{chats: map[string]*chat{}} })
+}
+
+// assistantFor reports whether the panel can show beside d: there is the
+// service, a document to ask about, and focus mode is off.
+func (a *App) assistantFor(d EditorDoc) bool {
+	return a.assistantAPI() != nil && d.Kind != "" && !a.Focus
+}
+
+// ToggleAssistant opens the panel beside the open document, or closes it.
+func (a *App) ToggleAssistant() {
+	if !isDocSection(a.Section) || !a.assistantFor(a.docFor("main")) {
+		return
+	}
+	st := assistantOf(a)
+	st.open = !st.open
+	st.focus = st.open
+}
+
+func init() {
+	registerCommand(&Command{ID: "assistant", Label: "AI 助手", Keys: "⌘L", Kw: "ai zs aizs assistant chat claude", Icon: "sparkles",
+		Run:  func(a *App) { a.ToggleAssistant() },
+		When: func(a *App) bool { return isDocSection(a.Section) && a.assistantFor(a.docFor("main")) }})
+}
+
+// assistantBtn is the panel's button in the document bar.
+func (a *App) assistantBtn(c *ui.Context) {
+	if !a.assistantFor(a.docFor("main")) {
+		return
+	}
+	if a.toolBtn(c, "sparkles", "AI 助手  ⌘L", shapeCapsule, assistantOf(a).open).Clicked() {
+		a.ToggleAssistant()
+	}
+}
+
+// ask starts a turn of ch about d.
+func (a *App) ask(ch *chat, d EditorDoc, text string) {
+	text = strings.TrimSpace(text)
+	api := a.assistantAPI()
+	if text == "" || api == nil || ch.running() {
+		return
+	}
+	st := assistantOf(a)
+	st.turns++
+	ctx, cancel := context.WithCancel(context.Background())
+	t := &chatTurn{id: st.turns, ask: text, cancel: cancel}
+	ch.turns = append(ch.turns, t)
+	ch.list.ScrollToEnd()
+
+	// The model reads the document from the store: save what was just typed.
+	a.flushNative(time.Now(), true)
+	doc, thread := AssistantDoc{Kind: d.Kind, ID: d.ID, Date: d.Date}, ch.thread
+	go func() {
+		a.FlushEditors(time.Second)
+		next, outcome, err := api.Ask(ctx, doc, thread, text, func(ev assistant.Event) {
+			a.Update(func() { t.apply(ev) })
+		})
+		a.Update(func() {
+			cancel()
+			t.finish(outcome, err)
+			if t.state == turnDone {
+				ch.thread = next
+			}
+		})
+	}()
+}
+
+// stop ends the running turn where it is; what came so far stays.
+func (ch *chat) stop() {
+	if !ch.running() {
+		return
+	}
+	t := ch.turns[len(ch.turns)-1]
+	t.state = turnStopped
+	t.cancel()
+}
+
+// retry asks the last question again, in place of the turn that did not
+// finish.
+func (a *App) retry(ch *chat, d EditorDoc) {
+	if len(ch.turns) == 0 || ch.running() {
+		return
+	}
+	last := ch.turns[len(ch.turns)-1]
+	ch.turns = ch.turns[:len(ch.turns)-1]
+	a.ask(ch, d, last.ask)
+}
+
+// assistantPanel is the panel beside the document d.
+func (a *App) assistantPanel(c *ui.Context, d EditorDoc) {
+	st := assistantOf(a)
+	api := a.assistantAPI()
+	if !st.open || !a.assistantFor(d) {
+		return
+	}
+	p := a.P()
+	key := docKey(d)
+	ch := st.chats[key]
+	if ch == nil {
+		ch = &chat{}
+		st.chats[key] = ch
+	}
+	status := api.Status()
+	panel := ui.Column(c.Key("assistant")).Width(assistantW).Shrink(0).Margin(0, GlassGap, GlassGap, 0).
+		Radius(GlassRadius).Background(p.BgList).AlignItems(ui.Stretch).Clip().
+		Transition(ui.ElementTransition{Animation: &animPop, Colors: true, Enter: &ui.Motion{}})
+	panel.Children(func() {
+		ui.Row(c).Height(40).Shrink(0).Padding(0, 8, 0, 14).AlignItems(ui.Center).Children(func() {
+			Txt(c, "助手", FsSm, p.Text2).FontWeight(600)
+			ui.Spacer(c)
+			if len(ch.turns) > 0 && a.IconBtn(c, "square-pen", "新对话", CtlSm).Clicked() {
+				ch.stop()
+				ch = &chat{}
+				st.chats[key] = ch
+				st.focus = true
+			}
+		})
+		switch {
+		case !status.Ready:
+			ui.Spacer(c)
+		case !status.Configured:
+			a.Empty(c, "还没有设置 API 密钥", func() {
+				if a.PrimaryBtn(c, "打开设置", "").Clicked() {
+					a.Settings = "assistant"
+				}
+			})
+		default:
+			if len(ch.turns) == 0 {
+				a.assistantStart(c, ch, d)
+			} else {
+				a.conversation(c, st, ch, d)
+			}
+			a.composer(c.Key("composer:"+key), st, ch, d)
+		}
+	})
+}
+
+// assistantStart is the panel before the first question: what to tap to
+// ask the usual things.
+func (a *App) assistantStart(c *ui.Context, ch *chat, d EditorDoc) {
+	p := a.P()
+	noun := "笔记"
+	if d.Kind == "journal" {
+		noun = "日记"
+	}
+	prompts := []struct{ label, ask string }{
+		{"总结", "总结这篇" + noun},
+		{"提炼要点", "提炼这篇" + noun + "的要点"},
+		{"延伸灵感", "从这篇" + noun + "出发，给我一些可以继续想、继续写的方向"},
+		{"相关笔记", "在我的笔记本里找出和这篇" + noun + "相关的笔记，说说它们之间的联系"},
+	}
+	ui.Column(c).Grow(1).MinHeight(0).Center().Gap(14).Padding(24, 20).Children(func() {
+		Txt(c, "问问这篇"+noun, Fs, p.Text3)
+		ui.Row(c).Wrap().Gap(6).Justify(ui.Center).Children(func() {
+			for _, pr := range prompts {
+				b := ui.ButtonBase(c.Key(pr.label)).Height(Ctl).Padding(0, 12).Radius(Ctl / 2).Background(a.macTone().Field)
+				if b.Hovered() || b.Pressed() {
+					b.Background(a.macTone().Sel)
+				}
+				a.glassButton(b, false)
+				b.Children(func() { Txt(c, pr.label, FsSm, p.Text2).NoWrap() })
+				if b.Clicked() {
+					a.ask(ch, d, pr.ask)
+				}
+			}
+		})
+	})
+}
+
+// conversation lists the turns; it follows the end as a reply comes,
+// until the person scrolls away from it.
+func (a *App) conversation(c *ui.Context, st *assistantUI, ch *chat, d EditorDoc) {
+	ch.list.Key = func(i int) any { return ch.turns[i].id }
+	ch.list.FollowEnd = true
+	ch.list.FollowAnimation = &ui.Smooth
+	md := a.chatMarkdown(c, st)
+	ui.List(c, &ch.list, len(ch.turns), func(i int) {
+		a.turn(c, md, ch, d, ch.turns[i], i == len(ch.turns)-1)
+	}).Grow(1).MinHeight(0).Padding(4, 0, 12, 0).Gap(18)
+}
+
+// turn is a question in its bubble and, under it, the reply as it reads:
+// its text, a line for each tool call, and how it ended.
+func (a *App) turn(c *ui.Context, md *markdown.Options, ch *chat, d EditorDoc, t *chatTurn, last bool) {
+	p := a.P()
+	running := t.state == turnRunning
+	ui.Column(c).Gap(10).Padding(0, 14).AlignItems(ui.Stretch).Children(func() {
+		ui.Row(c).Justify(ui.End).Children(func() {
+			Txt(c, t.ask, Fs, p.Text).LineHeight(1.5).Selectable().Padding(7, 12).Radius(14).
+				Background(a.macTone().Field).MaxWidth(assistantW - 80)
+		})
+		for i, part := range t.parts {
+			switch {
+			case part.tool != nil:
+				a.toolLine(c.Key(i), part.tool)
+			case running && i == len(t.parts)-1:
+				markdown.Stream(c.Key(i), part.text, md)
+			default:
+				markdown.View(c.Key(i), part.text, md)
+			}
+		}
+		// Waiting for the model: before its first word, and after a tool answered.
+		if n := len(t.parts); running && (n == 0 || (t.parts[n-1].tool != nil && t.parts[n-1].tool.done)) {
+			ui.Spinner(c).Size(12, 12).TextColor(p.Text3).Label("正在回答").AlignSelf(ui.Start).Margin(2, 0)
+		}
+		switch t.state {
+		case turnDone:
+			a.copyReply(c, t)
+		case turnStopped, turnFailed:
+			note, color := t.note, p.Text2
+			if t.state == turnStopped {
+				note, color = "已停止", p.Text3
+			}
+			ui.Column(c).Gap(4).AlignItems(ui.Start).Children(func() {
+				Txt(c, note, FsSm, color).LineHeight(1.5).Selectable()
+				ui.Row(c).Gap(2).Margin(0, 0, 0, -8).Children(func() {
+					if t.needsKey && a.quietBtn(c, "打开设置").Clicked() {
+						a.Settings = "assistant"
+					}
+					if last && a.quietBtn(c, "重试").Clicked() {
+						a.retry(ch, d)
+					}
+				})
+			})
+		}
+	})
+}
+
+// quietBtn is a button of text alone, for what follows a line in the
+// conversation.
+func (a *App) quietBtn(c *ui.Context, label string) ui.Element {
+	p := a.P()
+	b := ui.ButtonBase(c.Key(label)).Height(CtlSm).Padding(0, 8).Radius(Radius)
+	if b.Hovered() || b.Pressed() {
+		b.Background(p.Hover)
+	}
+	a.glassButton(b, false)
+	return b.Children(func() { Txt(c, label, FsSm, p.Text2).FontWeight(500).NoWrap() })
+}
+
+// copyReply copies a finished reply, showing for a moment that it did.
+func (a *App) copyReply(c *ui.Context, t *chatTurn) {
+	icon, tip := "copy", "复制"
+	if at := t.copied; !at.IsZero() {
+		if left := 1500*time.Millisecond - c.Now().Sub(at); left > 0 {
+			icon, tip = "check", "已复制"
+			c.After(left)
+		}
+	}
+	if a.IconBtn(c, icon, tip, CtlSm).AlignSelf(ui.Start).Margin(-4, 0, 0, -5).Clicked() {
+		c.WriteClipboard(t.reply())
+		t.copied = c.Now()
+	}
+}
+
+// toolLine is one tool call: what the assistant looked up, and no more.
+func (a *App) toolLine(c *ui.Context, t *toolCall) {
+	p := a.P()
+	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+		if t.done {
+			ui.Icon(c, Icon(toolIcon(t.name))).Size(13, 13).TextColor(p.Text3)
+		} else {
+			ui.Spinner(c).Size(12, 12).TextColor(p.Text3)
+		}
+		label := a.toolLabel(t)
+		if t.failed {
+			label += "，没有结果"
+		}
+		Txt(c, label, FsSm, p.Text3).MaxLines(1).Ellipsis("…").Shrink(1).MinWidth(0)
+	})
+}
+
+func toolIcon(name string) string {
+	switch {
+	case name == "search":
+		return "search"
+	case strings.Contains(name, "journal"):
+		return "calendar-days"
+	case strings.Contains(name, "note"):
+		return "file-text"
+	case strings.Contains(name, "todo"):
+		return "circle-check"
+	case strings.Contains(name, "folder"):
+		return "folder"
+	case strings.Contains(name, "tag"):
+		return "tag"
+	case name == "get_overview":
+		return "book-open"
+	}
+	return "wallet"
+}
+
+// toolLabel is a tool call in the person's words: the tool's own title
+// and what it was asked for, as 搜索「东京」 or 读取《读书笔记》.
+func (a *App) toolLabel(t *toolCall) string {
+	var in struct{ Query, ID, Date, Tag string }
+	_ = json.Unmarshal(t.input, &in)
+	switch {
+	case in.Query != "":
+		return t.title + "「" + in.Query + "」"
+	case t.name == "get_note" && in.ID != "" && a.Store != nil:
+		name := Load(a, "assistant-note:"+in.ID, func() (string, error) {
+			n, err := a.Store.GetNote(in.ID)
+			switch {
+			case err != nil || n == nil:
+				return "", err
+			case n.JournalDate != nil:
+				return *n.JournalDate, nil
+			case n.Title == "":
+				return "无标题", nil
+			}
+			return n.Title, nil
+		})
+		if name != "" {
+			// 《》 already says a note: 读取笔记 reads 读取《…》.
+			return strings.TrimSuffix(t.title, "笔记") + "《" + name + "》"
+		}
+	case in.Date != "":
+		return t.title + " " + in.Date
+	case in.Tag != "":
+		return t.title + " #" + strings.TrimPrefix(in.Tag, "#")
+	}
+	return t.title
+}
+
+// composer is where a question is written: ↵ sends, ⇧↵ breaks the line,
+// and while a reply comes the send button stops it.
+func (a *App) composer(c *ui.Context, st *assistantUI, ch *chat, d EditorDoc) {
+	p := a.P()
+	running := ch.running()
+	box := ui.Row(c).Shrink(0).Margin(0, 10, 10, 10).Padding(6, 6, 6, 12).Gap(6).Radius(16).AlignItems(ui.End)
+	if p.Dark {
+		box.Background(a.macTone().Field)
+	} else {
+		a.raised(box)
+	}
+	box.Children(func() {
+		in := ui.TextAreaBase(c.Key("draft"), &ch.draft).Grow(1).MinWidth(0).Lines(1, 6).Margin(4, 0).
+			FontSize(Fs).LineHeight(1.5).TextColor(p.Text).CaretColor(p.Accent).
+			Placeholder("问点什么").PlaceholderColor(p.Text4).Label("提问").
+			Tooltip("↵ 发送　⇧↵ 换行")
+		in.OnTextKey(func(k ui.TextKey) bool {
+			switch {
+			case k.Key == ui.KeyEnter && k.Mods == 0:
+				if text := k.Text(); !ch.running() && strings.TrimSpace(text) != "" {
+					k.SetText("")
+					a.ask(ch, d, text)
+				}
+				return true
+			case k.Key == ui.KeyEscape && ch.running():
+				ch.stop()
+				return true
+			}
+			return false
+		})
+		if st.focus {
+			in.Focus()
+			st.focus = false
+		}
+		icon, tip := "arrow-up", "发送"
+		if running {
+			icon, tip = "square", "停止"
+		}
+		idle := !running && strings.TrimSpace(ch.draft) == ""
+		send := ui.ButtonBase(c.Key("send")).Size(Ctl, Ctl).Shrink(0).Radius(Ctl / 2).Label(tip).Tooltip(tip).Disabled(idle)
+		fill, glyph := p.Accent, p.AccentText
+		switch {
+		case idle:
+			fill, glyph = a.macTone().Field, p.Text4
+		case send.Hovered() || send.Pressed():
+			fill = p.AccentHover
+		}
+		send.Background(fill)
+		a.glassButton(send, true)
+		send.Children(func() {
+			size := float32(15)
+			if running {
+				size = 11
+			}
+			ui.Icon(c, Icon(icon)).Size(size, size).TextColor(glyph)
+		})
+		if send.Clicked() {
+			if running {
+				ch.stop()
+			} else {
+				text := ch.draft
+				ch.draft = ""
+				a.ask(ch, d, text)
+			}
+		}
+	})
+}
+
+// chatMarkdown are the reply's Markdown options at the panel's size, made
+// again when the palette changes.
+func (a *App) chatMarkdown(c *ui.Context, st *assistantUI) *markdown.Options {
+	p := a.P()
+	key := fmt.Sprint(p.Dark, p.Accent)
+	if st.mdKey != key {
+		st.mdKey = key
+		th := markdown.DefaultTheme(c.Theme())
+		th.FontSize = Fs
+		th.LineHeight = 1.6
+		th.Text, th.Muted, th.Strong = p.Text, p.Text3, p.Text
+		th.Link = p.Accent
+		th.CodeBackground = a.macTone().Field
+		th.CodeBlockBackground, th.CodeBlockBorder = a.macTone().Field, ui.Transparent
+		th.QuoteBar, th.QuoteText = a.macTone().Sep, p.Text2
+		th.Rule = a.macTone().Sep
+		th.Headings[0] = markdown.HeadingStyle{Size: 1.2308, Weight: 600, Top: 1.1, Bottom: 0.3}
+		th.Headings[1] = markdown.HeadingStyle{Size: 1.1538, Weight: 600, Top: 1.1, Bottom: 0.25}
+		th.Headings[2] = markdown.HeadingStyle{Size: 1.0769, Weight: 600, Top: 1, Bottom: 0.2}
+		st.md = markdown.Options{Theme: th, WrapCode: true}
+	}
+	return &st.md
+}

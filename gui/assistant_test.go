@@ -3,10 +3,14 @@ package gui
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"daily-notebook/internal/assistant"
+	"daily-notebook/internal/store"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -151,5 +155,332 @@ func TestAssistantSettingsUnavailable(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("AI 助手仅在桌面应用中可用") {
 		t.Errorf("texts %q", tt.Texts())
+	}
+}
+
+// assistantNotes makes the note the panel is asked about and one the
+// assistant reads, and opens the first.
+func assistantNotes(t *testing.T, a *App) (open, other string) {
+	t.Helper()
+	save := func(title, plain, doc string) string {
+		id, err := a.Store.CreateNote(store.NewNote{Title: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: plain, OpenTasks: []string{}}); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	para := func(s string) string {
+		return `{"type":"paragraph","content":[{"type":"text","text":"` + s + `"}]}`
+	}
+	head := func(s string) string {
+		return `{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"` + s + `"}]}`
+	}
+	other = save("读书笔记", "川端康成《古都》，写的是京都的四季。",
+		`{"type":"doc","content":[`+para("川端康成《古都》，写的是京都的四季。")+`]}`)
+	time.Sleep(2 * time.Millisecond)
+	open = save("京都行程", "第一天\n清水寺、二年坂，傍晚去祇园。\n第二天\n岚山竹林，下午坐小火车。\n第三天\n伏见稻荷，晚上回大阪。",
+		`{"type":"doc","content":[`+strings.Join([]string{
+			head("第一天"), para("清水寺、二年坂，傍晚去祇园。"),
+			head("第二天"), para("岚山竹林，下午坐小火车。"),
+			head("第三天"), para("伏见稻荷，晚上回大阪。"),
+		}, ",")+`]}`)
+	a.ShowNotes("", "")
+	a.OpenNote(open, false)
+	return open, other
+}
+
+// asked waits for the question the panel sends next.
+func (f *fakeAssistant) asked(t *testing.T) *fakeTurn {
+	t.Helper()
+	select {
+	case turn := <-f.turns:
+		return turn
+	case <-time.After(5 * time.Second):
+		t.Fatal("the panel asked nothing")
+		return nil
+	}
+}
+
+// idle fails when the panel sent a question.
+func (f *fakeAssistant) idle(t *testing.T) {
+	t.Helper()
+	select {
+	case turn := <-f.turns:
+		t.Fatalf("the panel asked %q", turn.ask)
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+func hasButton(tt *ui.Tester, name string) bool {
+	_, ok := tt.AccessByRole(ui.RoleButton, name)
+	return ok
+}
+
+// TestAssistantPanel: the panel opens beside the note; a tap on a prompt
+// asks, the reply streams in with a line for each tool call, and stop ends
+// the turn. Enter sends what was typed, a failure offers what to do next,
+// and each document keeps its own conversation.
+func TestAssistantPanel(t *testing.T) {
+	nativeOn(t)
+	for _, theme := range []string{"light", "dark"} {
+		f := newFakeAssistant(true)
+		a := newAssistantApp(t, theme, f)
+		open, other := assistantNotes(t, a)
+		tt := newTester(a)
+		tt.Frame()
+		if tt.HasText("问问这篇笔记") {
+			t.Fatal("the panel shows before it was asked for")
+		}
+		clickRole(t, tt, ui.RoleButton, "AI 助手  ⌘L")
+		tt.Frame()
+		for _, want := range []string{"问问这篇笔记", "总结", "提炼要点", "延伸灵感", "相关笔记"} {
+			if !tt.HasText(want) {
+				t.Fatalf("the empty panel has no %q: %q", want, tt.Texts())
+			}
+		}
+		if !tt.Focused("提问") {
+			t.Error("opening the panel left the caret elsewhere")
+		}
+		settle(tt)
+		snapshot(t, tt, "assistant-empty-"+theme)
+
+		click(t, tt, "相关笔记")
+		turn := f.asked(t)
+		if want := (AssistantDoc{Kind: "note", ID: open}); turn.doc != want || !strings.Contains(turn.ask, "相关的笔记") {
+			t.Fatalf("asked %q about %+v", turn.ask, turn.doc)
+		}
+		tt.Frame()
+		if !tt.HasText(turn.ask) || !hasButton(tt, "停止") || hasButton(tt, "发送") {
+			t.Errorf("a turn running: %q", tt.Texts())
+		}
+		turn.emit(assistant.ToolStarted{ID: "t1", Name: "search", Title: "搜索", Input: []byte(`{"query":"京都"}`)})
+		turn.emit(assistant.ToolFinished{ID: "t1"})
+		turn.emit(assistant.ToolStarted{ID: "t2", Name: "get_note", Title: "读取笔记", Input: []byte(`{"id":"` + other + `"}`)})
+		turn.emit(assistant.ToolFinished{ID: "t2"})
+		turn.emit(assistant.TextDelta{Text: "《读书笔记》里记了川端康成的《古都》，"})
+		turn.emit(assistant.TextDelta{Text: "写的正是京都的四季。\n\n- **第一天**的清水寺和祇园都在书里出现过\n- 岚山可以对照书里写北山杉的段落"})
+		settle(tt)
+		for _, want := range []string{"搜索「京都」", "读取《读书笔记》", "写的正是京都的四季。"} {
+			if !tt.HasText(want) {
+				t.Errorf("the reply so far has no %q: %q", want, tt.Texts())
+			}
+		}
+		snapshot(t, tt, "assistant-chat-"+theme)
+		if theme != "light" {
+			continue
+		}
+
+		clickRole(t, tt, ui.RoleButton, "停止")
+		select {
+		case <-turn.ctx.Done():
+		case <-time.After(5 * time.Second):
+			t.Fatal("stop left the request running")
+		}
+		tt.Frame()
+		if !tt.HasText("已停止") || !hasButton(tt, "发送") || !tt.HasText("写的正是京都的四季。") {
+			t.Errorf("after stop: %q", tt.Texts())
+		}
+		// What a stopped request still sends does not show.
+		turn.emit(assistant.TextDelta{Text: "迟到的一句"})
+		tt.Frame()
+		if tt.HasText("迟到的一句") {
+			t.Error("a stopped turn took more text")
+		}
+
+		click(t, tt, "重试")
+		again := f.asked(t)
+		if again.ask != turn.ask {
+			t.Errorf("retry asked %q, want %q", again.ask, turn.ask)
+		}
+		again.emit(assistant.TextDelta{Text: "和《读书笔记》有关。"})
+		again.end <- fakeEnd{outcome: assistant.Finished}
+		waitFor(t, tt, "the reply to end", func() bool { return hasButton(tt, "复制") })
+		if tt.HasText("已停止") || tt.HasText("写的正是京都的四季。") {
+			t.Errorf("retry kept the stopped turn: %q", tt.Texts())
+		}
+		settle(tt)
+		snapshot(t, tt, "assistant-done-"+theme)
+		clickRole(t, tt, ui.RoleButton, "复制")
+		if got := tt.Clipboard(); got != "和《读书笔记》有关。" {
+			t.Errorf("copied %q", got)
+		}
+
+		// Shift+Enter breaks the line, Enter on a composition is the input
+		// method's, Enter sends.
+		clickRole(t, tt, ui.RoleTextField, "提问")
+		tt.Type("哪天最赶")
+		tt.Key(ui.Shift, ui.KeyEnter)
+		tt.Type("怎么调")
+		tt.Compose("zheng", 5)
+		tt.Key(0, ui.KeyEnter)
+		f.idle(t)
+		tt.Type("整")
+		tt.Key(0, ui.KeyEnter)
+		typed := f.asked(t)
+		if typed.ask != "哪天最赶\n怎么调整" {
+			t.Errorf("Enter sent %q", typed.ask)
+		}
+		tt.Frame()
+		if info, _ := tt.AccessByRole(ui.RoleTextField, "提问"); info.Value != "" {
+			t.Errorf("the composer still holds %q", info.Value)
+		}
+		typed.end <- fakeEnd{err: &assistant.Error{Reason: assistant.KeyRejected}}
+		waitFor(t, tt, "the failure", func() bool {
+			return tt.HasText("模型服务拒绝了 API 密钥，请在「设置 → AI 助手」重新填写")
+		})
+		if !tt.HasText("重试") {
+			t.Errorf("a failed turn offers no retry: %q", tt.Texts())
+		}
+		settle(tt)
+		snapshot(t, tt, "assistant-failed-"+theme)
+		click(t, tt, "打开设置")
+		if a.Settings != "assistant" {
+			t.Errorf("settings opened at %q", a.Settings)
+		}
+		a.Settings = ""
+		tt.Frame()
+
+		// The other note has its own conversation; this one's is kept.
+		a.OpenNote(other, true)
+		tt.Frame()
+		if !tt.HasText("问问这篇笔记") || tt.HasText("哪天最赶") {
+			t.Errorf("the other note's panel: %q", tt.Texts())
+		}
+		a.OpenNote(open, false)
+		tt.Frame()
+		if !tt.HasText("和《读书笔记》有关。") {
+			t.Errorf("the conversation was not kept: %q", tt.Texts())
+		}
+		clickRole(t, tt, ui.RoleButton, "新对话")
+		tt.Frame()
+		if !tt.HasText("问问这篇笔记") || tt.HasText("和《读书笔记》有关。") {
+			t.Errorf("after a new conversation: %q", tt.Texts())
+		}
+
+		a.SetFocus(true)
+		tt.Frame()
+		if tt.HasText("问问这篇笔记") {
+			t.Error("the panel shows in focus mode")
+		}
+	}
+}
+
+// TestAssistantAsksAboutWhatIsOpen: a question finds what was just typed
+// already saved, for the model reads the note from the store; a journal
+// day is asked about by its date.
+func TestAssistantAsksAboutWhatIsOpen(t *testing.T) {
+	nativeOn(t)
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	open, _ := assistantNotes(t, a)
+	tt := newTester(a)
+	tt.Frame()
+	tt.Frame()
+	nd := a.nativeDocs()["note:"+open]
+	if nd == nil {
+		t.Fatal("the note did not open in the native editor")
+	}
+	clickAccess(t, tt, "正文")
+	nd.rt.SetSelection(nd.rt.Text().Len(), nd.rt.Text().Len())
+	tt.Type("还想去鸭川")
+	a.RunCommand("assistant")
+	tt.Frame()
+	click(t, tt, "总结")
+	turn := f.asked(t)
+	if n, err := a.Store.GetNote(open); err != nil || !strings.Contains(n.Plain, "还想去鸭川") {
+		t.Errorf("asked before saving what was typed: %q, %v", n.Plain, err)
+	}
+	turn.end <- fakeEnd{outcome: assistant.Finished}
+
+	if _, err := a.Store.EnsureJournal(today()); err != nil {
+		t.Fatal(err)
+	}
+	a.OpenJournal(today(), false)
+	tt.Frame()
+	if !tt.HasText("问问这篇日记") {
+		t.Fatalf("the journal's panel: %q", tt.Texts())
+	}
+	click(t, tt, "提炼要点")
+	if turn := f.asked(t); turn.doc != (AssistantDoc{Kind: "journal", Date: today()}) || turn.ask != "提炼这篇日记的要点" {
+		t.Errorf("asked %q about %+v", turn.ask, turn.doc)
+	}
+}
+
+// TestAssistantFollowsTheEnd: a long reply keeps its last line in view as
+// it comes, until the person scrolls up to read.
+func TestAssistantFollowsTheEnd(t *testing.T) {
+	nativeOn(t)
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	assistantNotes(t, a)
+	tt := newTester(a)
+	tt.Frame()
+	a.RunCommand("assistant")
+	tt.Frame()
+	click(t, tt, "总结")
+	turn := f.asked(t)
+	// What the list clips away is found with no height.
+	inView := func(s string) bool {
+		r, ok := tt.Find(s)
+		return ok && r.H > 0
+	}
+	for i := 1; i <= 60; i++ {
+		turn.emit(assistant.TextDelta{Text: fmt.Sprintf("这是第 %d 段。\n\n", i)})
+	}
+	settle(tt)
+	settle(tt)
+	if !inView("这是第 60 段。") || inView("这是第 1 段。") {
+		t.Fatalf("the view did not follow the reply to its end")
+	}
+	tt.Scroll(1280-assistantW/2, 400, 0, -600)
+	settle(tt)
+	if inView("这是第 60 段。") {
+		t.Fatal("scrolling did not move the conversation up")
+	}
+	turn.emit(assistant.TextDelta{Text: "这是最后一段。"})
+	settle(tt)
+	settle(tt)
+	if inView("这是最后一段。") {
+		t.Error("the view jumped to the end while the person read above")
+	}
+}
+
+// TestAssistantNoKey: without a key the panel says so and leads to the
+// settings; without the service there is no panel to open.
+func TestAssistantNoKey(t *testing.T) {
+	nativeOn(t)
+	for _, theme := range []string{"light", "dark"} {
+		f := newFakeAssistant(false)
+		a := newAssistantApp(t, theme, f)
+		assistantNotes(t, a)
+		tt := newTester(a)
+		tt.Frame()
+		a.RunCommand("assistant")
+		tt.Frame()
+		if !tt.HasText("还没有设置 API 密钥") {
+			t.Fatalf("texts %q", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleTextField, "提问"); ok {
+			t.Error("a composer with no key to ask with")
+		}
+		settle(tt)
+		snapshot(t, tt, "assistant-nokey-"+theme)
+		click(t, tt, "打开设置")
+		if a.Settings != "assistant" {
+			t.Errorf("settings opened at %q", a.Settings)
+		}
+	}
+
+	a := newAssistantApp(t, "light", nil)
+	assistantNotes(t, a)
+	tt := newTester(a)
+	tt.Frame()
+	a.RunCommand("assistant")
+	tt.Frame()
+	if hasButton(tt, "AI 助手  ⌘L") || tt.HasText("问问这篇笔记") {
+		t.Errorf("a panel without the service: %q", tt.Texts())
 	}
 }

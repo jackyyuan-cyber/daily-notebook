@@ -159,6 +159,7 @@ func buildMenu() *mygo.Menu {
 			{Label: "显示/隐藏列表", Accelerator: "CmdOrCtrl+\\", Click: command("toggle-sidebar")},
 			{Label: "专注模式", Accelerator: "CmdOrCtrl+.", Click: command("focus")},
 			{Label: "在右侧打开 / 关闭分屏", Accelerator: "CmdOrCtrl+Alt+\\", Click: command("split")},
+			{Label: "AI 助手", Accelerator: "CmdOrCtrl+L", Click: command("assistant")},
 			{Label: "切换浅色/深色", Accelerator: "CmdOrCtrl+Shift+D", Click: command("toggle-theme")},
 			mygo.Separator(),
 			{Role: mygo.RoleReload},

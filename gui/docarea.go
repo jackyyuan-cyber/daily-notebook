@@ -8,8 +8,9 @@ import (
 )
 
 // The editor area of notes and journal (DocArea.tsx): the tab strip, the
-// active document, and optionally a second one to its right with a
-// draggable divider. Each pane is a web view showing the editor page
+// active document, optionally a second one to its right with a draggable
+// divider, and the assistant's panel (assistant.go) at the far right. Each
+// document pane is a web view showing the editor page
 // (editor/), which hears what to show through EditorShow and reads and
 // writes the document through the bound Store (editorbridge.go).
 
@@ -151,6 +152,7 @@ func (a *App) DocArea(c *ui.Context) {
 				}
 			})
 		}
+		a.assistantPanel(c, d)
 	})
 	if a.editors != nil {
 		a.editors.tell()
