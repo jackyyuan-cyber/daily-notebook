@@ -34,7 +34,9 @@ type glassState struct {
 	panelsW float32
 }
 
-func (a *App) glassState() *glassState { return Local(a, "glass", func() *glassState { return &glassState{} }) }
+func (a *App) glassState() *glassState {
+	return Local(a, "glass", func() *glassState { return &glassState{} })
+}
 
 // ---------- Material ----------
 
@@ -127,7 +129,7 @@ func (a *App) glassDock(c *ui.Context) {
 func (a *App) glassListCol(c *ui.Context) {
 	p := a.P()
 	sv := a.SectionView(a.Section)
-	ui.Column(c.Key("list-"+string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(p.BgMain).AlignItems(ui.Stretch).Children(func() {
+	ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(p.BgMain).AlignItems(ui.Stretch).Children(func() {
 		if sv == nil {
 			return
 		}
@@ -299,7 +301,7 @@ func glassSeg[K comparable](a *App, c *ui.Context, scope any, value K, opts []Se
 		thumb = ui.RGBA(255, 255, 255, 0.16)
 	}
 	chosen, changed := value, false
-	row := ui.Row(c).Height(CtlSm+4).Padding(2).Gap(2).Radius((CtlSm+4)/2).Background(track).FocusGroup(ui.Horizontal)
+	row := ui.Row(c).Height(CtlSm + 4).Padding(2).Gap(2).Radius((CtlSm + 4) / 2).Background(track).FocusGroup(ui.Horizontal)
 	if grow {
 		row.Grow(1)
 	}
