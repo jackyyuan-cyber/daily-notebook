@@ -430,6 +430,25 @@ var dialogExit = ui.ElementTransition{
 	Exit:         &ui.Motion{},
 }
 
+// popMotion is how menus and popovers come and go: in from 4px towards
+// what opened them, a little smaller, and out the same way, quicker, as
+// AppKit's menus and popovers. Flip mirrors it for one that opened above.
+var popMotion = ui.ElementTransition{
+	Duration:     150 * time.Millisecond,
+	Ease:         easeStandard,
+	ExitDuration: 100 * time.Millisecond,
+	ExitEase:     ui.EaseIn,
+	Enter:        &ui.Motion{Scale: 0.96, Y: -4, Flip: true},
+	Exit:         &ui.Motion{Scale: 0.96, Y: -4, Flip: true},
+}
+
+// popIn gives an attached panel (a popover, a drawn menu, a suggestion
+// list) popMotion, scaling from the edge nearest what it is attached to.
+func popIn(panel ui.Element) { panel.AttachedOrigin().Transition(popMotion) }
+
+// popMenu is the options of every menu MyGo draws in the window.
+var popMenu = ui.PopoverMenuOptions{Panel: popIn}
+
 // dialogEnter is how every dialog and the palette come and go: the dimmed
 // window fades in, the panel with it from 4px higher; closed, both fade out.
 func dialogEnter(c *ui.Context, backdrop, panel ui.Element) {

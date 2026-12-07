@@ -166,7 +166,7 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			key := t.Key()
 			action = func() { a.CloseTabsFor(func(x Tab) bool { return x.Key() != key }) }
 		}
-	})
+	}, popMenu)
 	tab.Children(func() {
 		if layout == LayoutMac {
 			if a.macTabBody(c, t, label, on, hovered) {

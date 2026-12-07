@@ -283,7 +283,7 @@ func (a *App) accentSwatches(s stx, st *settingsUI) {
 			st.pickColor = !st.pickColor
 			st.color = ui.Hex(cs.Light)
 		}
-		ui.Popover(c, w, &st.pickColor, func() {
+		pick := ui.Popover(c, w, &st.pickColor, func() {
 			ui.Column(c).Width(240).Padding(4).Children(func() {
 				if ui.ColorPicker(c, &st.color).Label("自定义颜色").Changed() {
 					hex := colorHex(st.color)
@@ -291,6 +291,9 @@ func (a *App) accentSwatches(s stx, st *settingsUI) {
 				}
 			})
 		})
+		if pick.Valid() {
+			popIn(pick)
+		}
 	})
 }
 

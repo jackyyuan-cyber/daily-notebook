@@ -412,6 +412,7 @@ func (a *App) qtCatField(c *ui.Context, q *quickTxState, v quickTxView) {
 	ui.Overlay(c, func() {
 		list := ui.Scroll(c.Key("qt-cats")).AttachTo(field, ui.AnchorBottomLeft, ui.AnchorTopLeft).Margin(4, 0, 0, 6).
 			MinWidth(w).MaxHeight(260).Padding(4).Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong)
+		popIn(list)
 		p.Shadow.Apply(list).Children(func() {
 			ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 				for i, o := range v.options {
@@ -542,6 +543,7 @@ func (a *App) qtNoteField(c *ui.Context, q *quickTxState, v quickTxView) {
 	ui.Overlay(c, func() {
 		list := ui.Scroll(c.Key("qt-trips")).AttachTo(field, ui.AnchorBottomLeft, ui.AnchorTopLeft).Margin(4, 0, 0, 6).
 			MinWidth(w).MaxHeight(260).Padding(4).Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong)
+		popIn(list)
 		p.Shadow.Apply(list).Children(func() {
 			ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 				for i, t := range v.tripOptions {

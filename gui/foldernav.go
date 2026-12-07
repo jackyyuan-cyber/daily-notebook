@@ -284,7 +284,7 @@ func (a *App) folderRow(c *ui.Context, st *folderNav, tree *store.FolderTree, f 
 		if menuItem(m, "删除文件夹", "trash-2").Danger().Chosen() {
 			action = func() { st.deleting = f }
 		}
-	})
+	}, popMenu)
 	switch {
 	case r.DoubleClicked():
 		action = func() { st.renaming, st.adding, st.draft = id, false, f.Name }
