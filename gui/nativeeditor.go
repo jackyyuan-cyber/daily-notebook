@@ -205,6 +205,19 @@ func (a *App) nativeLeave() {
 	}
 }
 
+// pageDoc is what the page of pane is told to show: nothing while the
+// native editor shows the pane's document. Hidden, the page would still
+// load it, and take the keyboard for a new note, report its length over
+// the native editor's and discard it as empty with the native editor's
+// text unsaved.
+func (a *App) pageDoc(pane string) EditorDoc {
+	d := a.docFor(pane)
+	if d.Kind != "" && a.nativeDocs()[docKey(d)] != nil {
+		d.Kind, d.ID, d.Date = "", "", ""
+	}
+	return d
+}
+
 // pageDocs are the documents handed to the page, by docKey, while a pane
 // shows them.
 func (a *App) pageDocs() map[string]bool {

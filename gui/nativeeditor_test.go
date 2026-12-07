@@ -473,7 +473,11 @@ func TestNativeEditorCards(t *testing.T) {
 			t.Errorf("opened %q", u)
 		}
 
-		// Edit in the page, and back once the pane moves on.
+		// Edit in the page, and back once the pane moves on. The page is
+		// told nothing while the native editor shows the note.
+		if d := a.pageDoc("main"); d.Kind != "" {
+			t.Errorf("the page was told %+v", d)
+		}
 		clickAccess(t, tt, "更多")
 		if err := tt.ChooseMenuItem("在网页编辑器中编辑"); err != nil {
 			t.Fatal(err)
@@ -482,6 +486,9 @@ func TestNativeEditorCards(t *testing.T) {
 		tt.Frame()
 		if a.nativeDocs()["note:"+id] != nil || !a.pageDocs()["note:"+id] {
 			t.Fatal("the document stayed in the native editor")
+		}
+		if d := a.pageDoc("main"); d.Kind != "note" || d.ID != id {
+			t.Errorf("the page was told %+v", d)
 		}
 		a.OpenNote(other, false)
 		tt.Frame()
@@ -508,5 +515,32 @@ func TestCardOf(t *testing.T) {
 	}
 	if got := cardOf(json.RawMessage(cardBlocks[6])); got != (card{icon: "link", title: "Example", sub: "example.com", link: "https://example.com"}) {
 		t.Errorf("link card %+v", got)
+	}
+}
+
+// TestNativeEditorQuickNote: a thought captured while today shows in the
+// native editor keeps what was typed there, and shows.
+func TestNativeEditorQuickNote(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	a.Go(SecJournal)
+	a.OpenJournal(today(), false)
+	tt := newTester(a)
+	tt.Frame()
+	clickAccess(t, tt, "正文")
+	tt.Type("早上跑步")
+	tt.Frame()
+	if err := a.SubmitQuick("买牛奶"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	j, _ := a.Store.FindJournal(today())
+	if j == nil || !strings.Contains(j.Plain, "早上跑步") || !strings.Contains(j.Plain, "买牛奶") {
+		t.Fatalf("journal %+v", j)
+	}
+	nd := a.nativeDocs()["journal:"+today()]
+	if s := nd.rt.Text().PlainText(); !strings.Contains(s, "早上跑步") || !strings.Contains(s, "买牛奶") {
+		t.Errorf("the editor shows %q", s)
 	}
 }

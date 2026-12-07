@@ -101,7 +101,7 @@ func (e *editorPanes) tell() {
 		if wv == nil {
 			continue
 		}
-		d := e.a.docFor(pane)
+		d := e.a.pageDoc(pane)
 		if e.told[wv] == d {
 			continue
 		}
