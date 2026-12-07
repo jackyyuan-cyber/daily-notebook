@@ -361,6 +361,9 @@ type segOpt struct {
 // seg is .seg: segments choosing one value, each with an optional tooltip.
 // It reports the value clicked, "" for none.
 func (s stx) seg(key, value string, opts []segOpt, disabled bool) string {
+	if s.a.Layout() == LayoutGlass {
+		return s.glassSeg(key, value, opts, disabled)
+	}
 	p := s.p
 	picked := ""
 	ui.Row(s.c.Key(key)).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).

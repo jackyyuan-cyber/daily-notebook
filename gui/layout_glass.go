@@ -318,29 +318,34 @@ var glassToastMotion = ui.ElementTransition{
 // ---------- Segmented controls ----------
 
 // glassSeg is a segmented control of glass: a recessed capsule whose thumb
-// glides to the chosen segment. grow shares the width equally.
-func glassSeg[K comparable](a *App, c *ui.Context, scope any, value K, opts []SegOption[K], grow bool) (K, bool) {
+// glides to the chosen segment. grow shares the width equally; tip, when
+// not nil, gives a segment its tooltip.
+func glassSeg[K comparable](a *App, c *ui.Context, scope any, value K, opts []SegOption[K], grow bool, tip func(K) string) (K, bool) {
 	p := a.P()
 	track, thumb := a.macTone().Field, ui.Hex("#ffffff")
 	if p.Dark {
 		thumb = ui.RGBA(255, 255, 255, 0.16)
 	}
 	chosen, changed := value, false
-	row := ui.Row(c).Height(CtlSm + 4).Padding(2).Gap(2).Radius((CtlSm + 4) / 2).Background(track).FocusGroup(ui.Horizontal)
+	row := ui.Row(c).Height(CtlSm + 4).Padding(2).Gap(2).Radius((CtlSm + 4) / 2).Background(track).FocusGroup(ui.Horizontal).Role(ui.RoleRadioGroup)
 	if grow {
 		row.Grow(1)
 	}
 	row.Children(func() {
 		for _, o := range opts {
 			on := value == o.Value
-			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(CtlSm / 2).Disabled(o.Disabled).Label(o.Label)
+			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(CtlSm / 2).Disabled(o.Disabled).Label(o.Label).
+				Role(ui.RoleRadio).Checked(on)
+			if tip != nil && tip(o.Value) != "" {
+				b.Tooltip(tip(o.Value))
+			}
 			if grow {
 				b.Grow(1).Basis(0).MinWidth(0).Padding(0, 4)
 			}
 			color := p.Text2
 			if on {
 				color = p.Text
-			} else if b.Hovered() {
+			} else if b.Hovered() && !o.Disabled {
 				color = p.Text
 			}
 			b.Children(func() {
@@ -373,7 +378,7 @@ func glassSeg[K comparable](a *App, c *ui.Context, scope any, value K, opts []Se
 func (a *App) glassLedgerViewSwitch(c *ui.Context) {
 	opts := []SegOption[LedgerView]{{Value: LedgerMonth, Label: "月度"}, {Value: LedgerTrips, Label: "事项预算"}, {Value: LedgerSubs, Label: "订阅"}}
 	ui.Row(c).Padding(4, 8, 4, 8).Shrink(0).AlignItems(ui.Stretch).Children(func() {
-		if v, ok := glassSeg(a, c, "ledger-views", a.LedgerView, opts, true); ok {
+		if v, ok := glassSeg(a, c, "ledger-views", a.LedgerView, opts, true, nil); ok {
 			a.showLedgerView(v)
 		}
 	})
@@ -463,4 +468,22 @@ func (a *App) glassInset(e ui.Element) bool {
 	}
 	e.BorderWidth(0, 0, 0, 0).Margin(0, 8).Radius(RadiusLg)
 	return true
+}
+
+// glassSeg is the settings' seg in 液态玻璃; it reports the value clicked,
+// "" for none.
+func (s stx) glassSeg(key, value string, opts []segOpt, disabled bool) string {
+	segs := make([]SegOption[string], len(opts))
+	tips := map[string]string{}
+	for i, o := range opts {
+		segs[i] = SegOption[string]{Value: o.value, Label: o.label, Icon: o.icon, Disabled: disabled}
+		tips[o.value] = o.tip
+	}
+	picked := ""
+	ui.Row(s.c.Key(key)).Children(func() {
+		if v, ok := glassSeg(s.a, s.c, "settings:"+key, value, segs, false, func(v string) string { return tips[v] }); ok {
+			picked = v
+		}
+	})
+	return picked
 }

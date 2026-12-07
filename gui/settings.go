@@ -130,7 +130,16 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	b := ui.ButtonBase(c.Key(id)).Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).
 		Role(ui.RoleTab).Selected(on)
 	color, iconColor := p.Text2, p.Text3
+	glass := a.Layout() == LayoutGlass
 	switch {
+	case glass:
+		b.Radius(RadiusLg)
+		a.glassRowStates(b, on)
+		if on {
+			color, iconColor = p.Text, p.Accent
+		} else if b.Hovered() {
+			color = p.Text
+		}
 	case on:
 		b.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -139,6 +148,9 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 		color = p.Text
 	}
 	b.Children(func() {
+		if on && glass {
+			a.glassSelection(c, "settings", RadiusLg)
+		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()
 		if on {

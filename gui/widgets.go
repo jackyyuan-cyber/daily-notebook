@@ -118,7 +118,7 @@ type SegOption[K comparable] struct {
 // choice changed.
 func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) bool {
 	if a.Layout() == LayoutGlass {
-		v, changed := glassSeg(a, c, value, *value, opts, false)
+		v, changed := glassSeg(a, c, value, *value, opts, false, nil)
 		*value = v
 		return changed
 	}
