@@ -94,10 +94,25 @@ type toolCall struct {
 	declined bool
 }
 
-// toolAsk is a call's question to the person; answer takes their yes or no.
+// toolAsk is a call's question to the person; answer takes theirs.
 type toolAsk struct {
 	ask    assistant.Ask
-	answer chan<- bool
+	answer chan<- assistant.Answer
+	// pick is the label of the option picked of the question's choice.
+	pick string
+}
+
+// picked is the value of the option the person picked.
+func (q *toolAsk) picked() string {
+	if q.ask.Choice == nil {
+		return ""
+	}
+	for _, o := range q.ask.Choice.Options {
+		if o.Label == q.pick {
+			return o.Value
+		}
+	}
+	return q.ask.Choice.Picked
 }
 
 // tool is the call of an id, nil for none.
@@ -115,32 +130,43 @@ func (tc *toolCall) answer(yes bool) {
 	if tc.asking == nil {
 		return
 	}
-	tc.asking.answer <- yes
+	tc.asking.answer <- assistant.Answer{Yes: yes, Picked: tc.asking.picked()}
 	tc.asking, tc.declined = nil, !yes
 }
 
 // confirm puts a call's question in the conversation and waits for the
-// person's answer; a turn that ended answers no.
-func (a *App) confirm(ch *chat, t *chatTurn) func(context.Context, string, assistant.Ask) bool {
-	return func(ctx context.Context, id string, ask assistant.Ask) bool {
-		answer := make(chan bool, 1)
+// person's answer; a turn that ended answers no. A yes for the conversation
+// covers a change, but not one that leaves a pick open: where a new note
+// goes is the person's to say each time.
+func (a *App) confirm(ch *chat, t *chatTurn) func(context.Context, string, assistant.Ask) assistant.Answer {
+	return func(ctx context.Context, id string, ask assistant.Ask) assistant.Answer {
+		answer := make(chan assistant.Answer, 1)
 		a.Update(func() {
 			tc := t.tool(id)
+			open := ask.Choice != nil && !ask.Choice.Named
 			switch {
 			case tc == nil || t.state != turnRunning:
-				answer <- false
-			case ask.Kind == assistant.Change && ch.allowChanges:
-				answer <- true
+				answer <- assistant.Answer{}
+			case ask.Kind == assistant.Change && ch.allowChanges && !open:
+				q := toolAsk{ask: ask}
+				answer <- assistant.Answer{Yes: true, Picked: q.picked()}
 			default:
 				tc.asking = &toolAsk{ask: ask, answer: answer}
+				if c := ask.Choice; c != nil {
+					for _, o := range c.Options {
+						if o.Value == c.Picked {
+							tc.asking.pick = o.Label
+						}
+					}
+				}
 				ch.list.ScrollToEnd()
 			}
 		})
 		select {
-		case yes := <-answer:
-			return yes
+		case got := <-answer:
+			return got
 		case <-ctx.Done():
-			return false
+			return assistant.Answer{}
 		}
 	}
 }
@@ -508,6 +534,16 @@ func (a *App) toolAsk(c *ui.Context, ch *chat, t *toolCall, w float32) {
 	ui.Column(c).Gap(8).AlignItems(ui.Stretch).Padding(10, 12).Radius(12).Background(a.macTone().Field).Children(func() {
 		if d := t.asking.ask.Detail; d != "" {
 			Txt(c, d, FsSm, p.Text2).LineHeight(1.5).MaxLines(8).Ellipsis("…").Selectable()
+		}
+		if pick := t.asking.ask.Choice; pick != nil {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				Txt(c, pick.Label, FsSm, p.Text2).Shrink(0)
+				labels := make([]string, len(pick.Options))
+				for i, o := range pick.Options {
+					labels[i] = o.Label
+				}
+				ui.Select(c.Key("pick"), &t.asking.pick, labels).Grow(1).Basis(0).MinWidth(0).Height(Ctl).Label(pick.Label)
+			})
 		}
 		ui.Row(c).Gap(2).AlignItems(ui.Center).Margin(0, 0, 0, -8).Children(func() {
 			yes := "允许"

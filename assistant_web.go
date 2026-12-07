@@ -53,7 +53,7 @@ func (t assistantTools) List() []assistant.Tool {
 	return list
 }
 
-func (t assistantTools) Call(ctx context.Context, name string, input json.RawMessage, confirm func(assistant.Ask) bool) (string, bool) {
+func (t assistantTools) Call(ctx context.Context, name string, input json.RawMessage, confirm func(assistant.Ask) assistant.Answer) (string, bool) {
 	if name != pageTool || t.pages == nil {
 		return t.notebookTools.Call(ctx, name, input, confirm)
 	}
@@ -68,7 +68,7 @@ func (t assistantTools) Call(ctx context.Context, name string, input json.RawMes
 	}
 	// Theirs however they wrote it: example.com is https://example.com/.
 	bare := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(address, "https://"), "http://"), "/")
-	if !strings.Contains(t.given, bare) && !confirm(assistant.Ask{Kind: assistant.Open, Detail: address}) {
+	if !strings.Contains(t.given, bare) && !confirm(assistant.Ask{Kind: assistant.Open, Detail: address}).Yes {
 		return "用户没有允许打开这个网页。不要重试，告诉用户没有打开。", true
 	}
 	page, err := t.pages(ctx, address)

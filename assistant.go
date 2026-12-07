@@ -89,7 +89,7 @@ func (s *Assistant) notebook() notebookTools {
 		// the window as theirs do.
 		s.srv = mcptools.New(s.store, mcpOptions())
 	}
-	return notebookTools{s.srv}
+	return notebookTools{srv: s.srv, st: s.store}
 }
 
 var _ gui.AssistantAPI = (*Assistant)(nil)
@@ -325,7 +325,11 @@ func (s *Assistant) Models(ctx context.Context, in gui.AssistantSetup) ([]string
 // notebookTools are the notebook's tools (internal/mcptools) as the loop
 // calls them: the ones MCP clients get. One that writes asks the person
 // first, each time.
-type notebookTools struct{ srv *mcptools.Server }
+type notebookTools struct {
+	srv *mcptools.Server
+	// st is where a new note's folders come from.
+	st *store.Store
+}
 
 func (n notebookTools) List() []assistant.Tool {
 	infos := n.srv.Tools()
@@ -336,7 +340,7 @@ func (n notebookTools) List() []assistant.Tool {
 	return out
 }
 
-func (n notebookTools) Call(_ context.Context, name string, input json.RawMessage, confirm func(assistant.Ask) bool) (string, bool) {
+func (n notebookTools) Call(_ context.Context, name string, input json.RawMessage, confirm func(assistant.Ask) assistant.Answer) (string, bool) {
 	for _, t := range n.srv.Tools() {
 		if t.Name != name || !t.Writes {
 			continue
@@ -345,11 +349,64 @@ func (n notebookTools) Call(_ context.Context, name string, input json.RawMessag
 		if t.Removes {
 			ask.Kind = assistant.Remove
 		}
-		if !confirm(ask) {
+		if name == "create_note" {
+			ask.Choice = n.folderChoice(input)
+		}
+		answer := confirm(ask)
+		if !answer.Yes {
 			return "用户没有允许这次修改，笔记本没有变化。不要重试，告诉用户没有改动。", true
+		}
+		if ask.Choice != nil {
+			input = inFolder(input, answer.Picked)
 		}
 	}
 	return n.srv.Call(name, input)
+}
+
+// noFolder is what the app calls a note in no folder.
+const noFolder = "未归档"
+
+// folderChoice is where a new note may go: no folder, or one of the
+// notebook's. The person picks with their yes, starting from the folder the
+// call names; nil in a notebook without folders.
+func (n notebookTools) folderChoice(input json.RawMessage) *assistant.Choice {
+	if n.st == nil {
+		return nil
+	}
+	tree, err := n.st.ListFolders()
+	if err != nil || len(tree.Flat) == 0 {
+		return nil
+	}
+	var in struct {
+		FolderID string `json:"folder_id"`
+	}
+	_ = json.Unmarshal(input, &in)
+	choice := &assistant.Choice{Label: "文件夹", Options: []assistant.Option{{Value: "", Label: noFolder}}}
+	for _, f := range tree.Flat {
+		choice.Options = append(choice.Options, assistant.Option{Value: f.ID, Label: strings.Join(f.Path, " / ")})
+		if f.ID == in.FolderID {
+			choice.Picked, choice.Named = f.ID, true
+		}
+	}
+	return choice
+}
+
+// inFolder is a create_note call's input with the folder the person picked,
+// "" for none.
+func inFolder(input json.RawMessage, folder string) json.RawMessage {
+	args := map[string]json.RawMessage{}
+	if json.Unmarshal(input, &args) != nil {
+		return input
+	}
+	delete(args, "folder_id")
+	if folder != "" {
+		args["folder_id"], _ = json.Marshal(folder)
+	}
+	out, err := json.Marshal(args)
+	if err != nil {
+		return input
+	}
+	return out
 }
 
 // toolDetail is what a call would write, for the person to read before
@@ -412,7 +469,7 @@ func (n notebookTools) open(doc gui.AssistantDoc) string {
 }
 
 // Ask runs one turn about doc with the settings as they are now.
-func (s *Assistant) Ask(ctx context.Context, doc gui.AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) bool) (assistant.Thread, assistant.Outcome, error) {
+func (s *Assistant) Ask(ctx context.Context, doc gui.AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) assistant.Answer) (assistant.Thread, assistant.Outcome, error) {
 	s.load.Do(s.read)
 	s.mu.Lock()
 	in := s.saved()

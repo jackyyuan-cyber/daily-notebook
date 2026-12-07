@@ -35,34 +35,34 @@ type fakeTurn struct {
 	emit func(assistant.Event)
 	// confirm asks the person about a tool call, as the loop does, and
 	// returns their answer.
-	confirm func(ctx context.Context, id string, ask assistant.Ask) bool
+	confirm func(ctx context.Context, id string, ask assistant.Ask) assistant.Answer
 	end     chan fakeEnd
 }
 
 // asks starts a tool call that asks the person first; the answer comes on
 // the channel.
-func (t *fakeTurn) asks(id, name, title, input string, ask assistant.Ask) <-chan bool {
+func (t *fakeTurn) asks(id, name, title, input string, ask assistant.Ask) <-chan assistant.Answer {
 	t.emit(assistant.ToolStarted{ID: id, Name: name, Title: title, Input: []byte(input)})
-	answer := make(chan bool, 1)
+	answer := make(chan assistant.Answer, 1)
 	go func() {
-		yes := t.confirm(t.ctx, id, ask)
-		t.emit(assistant.ToolFinished{ID: id, IsError: !yes})
-		answer <- yes
+		got := t.confirm(t.ctx, id, ask)
+		t.emit(assistant.ToolFinished{ID: id, IsError: !got.Yes})
+		answer <- got
 	}()
 	return answer
 }
 
-func answered(t *testing.T, tt *ui.Tester, answer <-chan bool) bool {
+func answered(t *testing.T, tt *ui.Tester, answer <-chan assistant.Answer) assistant.Answer {
 	t.Helper()
 	deadline := time.After(5 * time.Second)
 	for {
 		select {
-		case yes := <-answer:
+		case got := <-answer:
 			tt.Frame()
-			return yes
+			return got
 		case <-deadline:
 			t.Fatal("the call got no answer")
-			return false
+			return assistant.Answer{}
 		default:
 			tt.Frame()
 			time.Sleep(5 * time.Millisecond)
@@ -131,7 +131,7 @@ func (f *fakeAssistant) Models(_ context.Context, in AssistantSetup) ([]string, 
 	return nil, &assistant.Error{Reason: assistant.Network}
 }
 
-func (f *fakeAssistant) Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(context.Context, string, assistant.Ask) bool) (assistant.Thread, assistant.Outcome, error) {
+func (f *fakeAssistant) Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(context.Context, string, assistant.Ask) assistant.Answer) (assistant.Thread, assistant.Outcome, error) {
 	t := &fakeTurn{doc: doc, ask: ask, thread: thread, ctx: ctx, emit: emit, confirm: confirm, end: make(chan fakeEnd, 1)}
 	f.turns <- t
 	select {
@@ -685,7 +685,7 @@ func TestAssistantAsksFirst(t *testing.T) {
 	settle(tt)
 	snapshot(t, tt, "assistant-ask-light")
 	clickRole(t, tt, ui.RoleButton, "拒绝")
-	if answered(t, tt, first) {
+	if answered(t, tt, first).Yes {
 		t.Fatal("a no ran the call")
 	}
 	if !tt.HasText("新建笔记《京都要点》，未允许") || hasButton(tt, "允许") {
@@ -695,15 +695,44 @@ func TestAssistantAsksFirst(t *testing.T) {
 	second := turn.asks("w2", "create_note", "新建笔记", `{"title":"京都要点"}`, change)
 	waitFor(t, tt, "the second question", func() bool { return hasButton(tt, "本次对话都允许") })
 	clickRole(t, tt, ui.RoleButton, "本次对话都允许")
-	if !answered(t, tt, second) {
+	if !answered(t, tt, second).Yes {
 		t.Fatal("a yes did not run the call")
 	}
 	// The next change runs unasked.
-	if !answered(t, tt, turn.asks("w3", "update_note", "修改笔记", `{"id":"`+other+`"}`, change)) {
+	if !answered(t, tt, turn.asks("w3", "update_note", "修改笔记", `{"id":"`+other+`"}`, change)).Yes {
 		t.Fatal("a change after the yes for the conversation asked again")
 	}
 	if hasButton(tt, "允许") || !tt.HasText("修改《读书笔记》") {
 		t.Errorf("after the yes for the conversation: %q", tt.Texts())
+	}
+
+	// A new note with its folder open asks even so: where it goes is the
+	// person's pick, and it comes back with the yes.
+	folders := &assistant.Choice{Label: "文件夹", Options: []assistant.Option{
+		{Value: "", Label: "未归档"}, {Value: "f1", Label: "旅行"}, {Value: "f2", Label: "旅行 / 日本"},
+	}}
+	where := change
+	where.Choice = folders
+	placed := turn.asks("w6", "create_note", "新建笔记", `{"title":"京都要点"}`, where)
+	waitFor(t, tt, "the folder's question", func() bool { return hasButton(tt, "允许") })
+	if info, ok := tt.AccessByRole(ui.RolePopUpButton, "文件夹"); !ok || info.Value != "未归档" {
+		t.Errorf("the folder offered: %+v, %v", info, ok)
+	}
+	settle(tt)
+	snapshot(t, tt, "assistant-ask-folder-light")
+	clickRole(t, tt, ui.RolePopUpButton, "文件夹")
+	tt.Frame()
+	click(t, tt, "旅行 / 日本")
+	tt.Frame()
+	clickRole(t, tt, ui.RoleButton, "允许")
+	if got := answered(t, tt, placed); got != (assistant.Answer{Yes: true, Picked: "f2"}) {
+		t.Errorf("the answer with a folder picked: %+v", got)
+	}
+	// The call named the folder: the yes for the conversation covers it.
+	named := change
+	named.Choice = &assistant.Choice{Label: "文件夹", Options: folders.Options, Picked: "f1", Named: true}
+	if got := answered(t, tt, turn.asks("w7", "create_note", "新建笔记", `{"title":"东京要点","folder_id":"f1"}`, named)); got != (assistant.Answer{Yes: true, Picked: "f1"}) {
+		t.Errorf("a new note in a named folder, after the yes for the conversation: %+v", got)
 	}
 
 	// A removal asks every time, with no yes for the conversation.
@@ -713,7 +742,7 @@ func TestAssistantAsksFirst(t *testing.T) {
 		t.Error("a removal offers a yes for the conversation")
 	}
 	clickRole(t, tt, ui.RoleButton, "允许删除")
-	if !answered(t, tt, remove) {
+	if !answered(t, tt, remove).Yes {
 		t.Fatal("a yes did not run the removal")
 	}
 
@@ -724,7 +753,7 @@ func TestAssistantAsksFirst(t *testing.T) {
 		t.Errorf("the page's line: %q", tt.Texts())
 	}
 	clickRole(t, tt, ui.RoleButton, "停止")
-	if answered(t, tt, page) {
+	if answered(t, tt, page).Yes {
 		t.Fatal("stopping ran the call")
 	}
 	if hasButton(tt, "打开") || !tt.HasText("已停止") {

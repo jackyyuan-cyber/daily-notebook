@@ -202,7 +202,7 @@ type AssistantAPI interface {
 	// it blocks until the reply ends or ctx is cancelled, calling emit from
 	// its own goroutine. A tool call that needs the person's yes waits in
 	// confirm for it, under the call's id.
-	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) bool) (assistant.Thread, assistant.Outcome, error)
+	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) assistant.Answer) (assistant.Thread, assistant.Outcome, error)
 }
 
 func svcOf[T any](a *App, name string) T {

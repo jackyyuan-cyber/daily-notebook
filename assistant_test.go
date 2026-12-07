@@ -18,6 +18,7 @@ import (
 
 	"daily-notebook/gui"
 	"daily-notebook/internal/assistant"
+	"daily-notebook/internal/mcptools"
 	"daily-notebook/internal/store"
 
 	"github.com/egoist/mygo"
@@ -291,12 +292,12 @@ func TestAssistantAsk(t *testing.T) {
 	var tools []string
 	var asked []assistant.Ask
 	allow := false
-	confirm := func(_ context.Context, id string, ask assistant.Ask) bool {
+	confirm := func(_ context.Context, id string, ask assistant.Ask) assistant.Answer {
 		if id != "toolu_2" {
 			t.Errorf("call %s asked", id)
 		}
 		asked = append(asked, ask)
-		return allow
+		return assistant.Answer{Yes: allow}
 	}
 	_, outcome, err := s.Ask(context.Background(), gui.AssistantDoc{Kind: "note", ID: open}, assistant.Thread{}, "还有哪篇提到京都", func(ev assistant.Event) {
 		switch ev := ev.(type) {
@@ -403,9 +404,9 @@ func TestPageTool(t *testing.T) {
 	}
 	var asked []assistant.Ask
 	allow := false
-	confirm := func(ask assistant.Ask) bool {
+	confirm := func(ask assistant.Ask) assistant.Answer {
 		asked = append(asked, ask)
-		return allow
+		return assistant.Answer{Yes: allow}
 	}
 	call := func(address string) (string, bool) {
 		input, _ := json.Marshal(map[string]string{"url": address})
@@ -441,5 +442,76 @@ func TestPageTool(t *testing.T) {
 		if _, isError := call(bad); !isError || len(opened) != before {
 			t.Errorf("%q opened", bad)
 		}
+	}
+}
+
+// TestNewNoteFolder: a new note asks where it goes. The person's pick is
+// where it goes, over the folder the call named; a notebook without
+// folders has nothing to pick.
+func TestNewNoteFolder(t *testing.T) {
+	assistantEnv(t)
+	st, err := store.OpenIn(currentEnv.DataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	tools := notebookTools{srv: mcptools.New(st, mcptools.Options{}), st: st}
+	var asked []assistant.Ask
+	pick := ""
+	confirm := func(ask assistant.Ask) assistant.Answer {
+		asked = append(asked, ask)
+		return assistant.Answer{Yes: true, Picked: pick}
+	}
+	create := func(title, folder string) *store.Note {
+		t.Helper()
+		args := map[string]string{"title": title}
+		if folder != "" {
+			args["folder_id"] = folder
+		}
+		input, _ := json.Marshal(args)
+		text, isError := tools.Call(context.Background(), "create_note", input, confirm)
+		if isError {
+			t.Fatalf("create_note: %s", text)
+		}
+		var made struct{ ID string }
+		if err := json.Unmarshal([]byte(text), &made); err != nil || made.ID == "" {
+			t.Fatalf("create_note answered %q", text)
+		}
+		n, err := st.GetNote(made.ID)
+		if err != nil || n == nil {
+			t.Fatalf("the new note: %v", err)
+		}
+		return n
+	}
+
+	if n := create("没有文件夹", ""); n.FolderID != nil || asked[0].Choice != nil {
+		t.Errorf("a notebook without folders: note in %v, asked %+v", n.FolderID, asked[0].Choice)
+	}
+
+	work, _ := st.CreateFolder("工作", nil)
+	plan, _ := st.CreateFolder("计划", &work)
+	want := &assistant.Choice{Label: "文件夹", Options: []assistant.Option{
+		{Value: "", Label: "未归档"}, {Value: work, Label: "工作"}, {Value: plan, Label: "工作 / 计划"},
+	}}
+	pick = plan
+	if n := create("选了文件夹", ""); n.FolderID == nil || *n.FolderID != plan {
+		t.Errorf("the note went to %v, want the folder picked", n.FolderID)
+	}
+	if !reflect.DeepEqual(asked[1].Choice, want) {
+		t.Errorf("the choice %+v, want %+v", asked[1].Choice, want)
+	}
+
+	// The call names a folder: the choice starts there, and the pick wins.
+	pick = ""
+	if n := create("改成不放", work); n.FolderID != nil {
+		t.Errorf("the note went to %v, want no folder", *n.FolderID)
+	}
+	want.Picked, want.Named = work, true
+	if !reflect.DeepEqual(asked[2].Choice, want) {
+		t.Errorf("the choice of a call that names a folder %+v, want %+v", asked[2].Choice, want)
+	}
+	// A folder that is not there is no folder named.
+	if n := create("乱填的文件夹", "nope"); n.FolderID != nil || asked[3].Choice.Named {
+		t.Errorf("a folder that is not there: note in %v, choice %+v", n.FolderID, asked[3].Choice)
 	}
 }

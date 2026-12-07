@@ -188,9 +188,9 @@ func (n *notebook) List() []Tool {
 	}
 }
 
-func (n *notebook) Call(_ context.Context, name string, input json.RawMessage, confirm func(Ask) bool) (string, bool) {
+func (n *notebook) Call(_ context.Context, name string, input json.RawMessage, confirm func(Ask) Answer) (string, bool) {
 	if n.asks != nil {
-		if ask, asks := n.asks(name); asks && !confirm(ask) {
+		if ask, asks := n.asks(name); asks && !confirm(ask).Yes {
 			return "没有允许", true
 		}
 	}
@@ -614,16 +614,22 @@ func TestToolAsksFirst(t *testing.T) {
 	}
 	for _, c := range []struct {
 		name    string
-		confirm func(*[]asked) func(context.Context, string, Ask) bool
+		confirm func(*[]asked) func(context.Context, string, Ask) Answer
 		runs    bool
 	}{
-		{"yes", func(got *[]asked) func(context.Context, string, Ask) bool {
-			return func(_ context.Context, id string, ask Ask) bool { *got = append(*got, asked{id, ask}); return true }
+		{"yes", func(got *[]asked) func(context.Context, string, Ask) Answer {
+			return func(_ context.Context, id string, ask Ask) Answer {
+				*got = append(*got, asked{id, ask})
+				return Answer{Yes: true}
+			}
 		}, true},
-		{"no", func(got *[]asked) func(context.Context, string, Ask) bool {
-			return func(_ context.Context, id string, ask Ask) bool { *got = append(*got, asked{id, ask}); return false }
+		{"no", func(got *[]asked) func(context.Context, string, Ask) Answer {
+			return func(_ context.Context, id string, ask Ask) Answer {
+				*got = append(*got, asked{id, ask})
+				return Answer{}
+			}
 		}, false},
-		{"nobody to ask", func(*[]asked) func(context.Context, string, Ask) bool { return nil }, false},
+		{"nobody to ask", func(*[]asked) func(context.Context, string, Ask) Answer { return nil }, false},
 	} {
 		nb := &notebook{asks: func(string) (Ask, bool) { return Ask{Kind: Remove, Detail: "《茶》"}, true }}
 		ran := false
