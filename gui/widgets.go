@@ -367,11 +367,21 @@ func enter(c *ui.Context, e ui.Element, from ui.Pose, delay time.Duration) {
 	e.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: easeStandard, Delay: delay})
 }
 
-// dialogEnter is how every dialog and the palette appear: the dimmed
-// window fades in, the panel with it from 4px higher.
+// dialogExit fades a dialog out as it closes: a copy of its backdrop,
+// the panel in it, goes transparent, as AppKit's sheets and alerts go.
+var dialogExit = ui.ElementTransition{
+	Colors:       true,
+	ExitDuration: 120 * time.Millisecond,
+	ExitEase:     ui.EaseIn,
+	Exit:         &ui.Motion{},
+}
+
+// dialogEnter is how every dialog and the palette come and go: the dimmed
+// window fades in, the panel with it from 4px higher; closed, both fade out.
 func dialogEnter(c *ui.Context, backdrop, panel ui.Element) {
 	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
 	enter(c, panel, ui.Pose{Y: -4}, 0)
+	backdrop.Transition(dialogExit)
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

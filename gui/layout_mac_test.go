@@ -146,3 +146,42 @@ func TestDialogEnter(t *testing.T) {
 		}
 	}
 }
+
+// TestDialogExit: in every layout a dialog closing fades out rather than
+// vanishing: a frame after it closed, the window is still dimmed.
+func TestDialogExit(t *testing.T) {
+	lum := func(tt *ui.Tester, x, y int) int {
+		r, g, b, _ := tt.Image().At(x, y).RGBA()
+		return int(r>>8+g>>8+b>>8) / 3
+	}
+	for _, l := range Layouts {
+		a := newTestApp(t, l, "light")
+		_, folder := seedNotes(t, a)
+		a.ShowNotes("", "")
+		tt := newTester(a)
+		tt.Frame()
+		tt.Advance(time.Second)
+		tt.Frame()
+		open := lum(tt, 1100, 700)
+		nav := Local(a, "folder-nav", func() *folderNav { return &folderNav{} })
+		nav.deleting = a.folderTree().ByID[folder]
+		tt.Frame()
+		tt.Advance(time.Second)
+		tt.Frame()
+		dim := lum(tt, 1100, 700)
+		if err := tt.Click("取消"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Advance(50 * time.Millisecond)
+		tt.Frame()
+		snapshot(t, tt, "exit-mid-"+string(l))
+		mid := lum(tt, 1100, 700)
+		tt.Advance(time.Second)
+		tt.Frame()
+		end := lum(tt, 1100, 700)
+		if !(dim < mid && mid < end && end == open) {
+			t.Errorf("%s: brightness open %d, dimmed %d, closing %d, closed %d", l, open, dim, mid, end)
+		}
+	}
+}
