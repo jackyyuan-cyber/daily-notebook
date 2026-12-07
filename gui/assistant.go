@@ -498,8 +498,7 @@ func (a *App) composer(c *ui.Context, st *assistantUI, ch *chat, d EditorDoc) {
 	box.Children(func() {
 		in := ui.TextAreaBase(c.Key("draft"), &ch.draft).Grow(1).MinWidth(0).Lines(1, 6).Margin(4, 0).
 			FontSize(Fs).LineHeight(1.5).TextColor(p.Text).CaretColor(p.Accent).
-			Placeholder("问点什么").PlaceholderColor(p.Text4).Label("提问").
-			Tooltip("↵ 发送　⇧↵ 换行")
+			Placeholder("问点什么").PlaceholderColor(p.Text4).Label("提问")
 		in.OnTextKey(func(k ui.TextKey) bool {
 			switch {
 			case k.Key == ui.KeyEnter && k.Mods == 0:
