@@ -49,7 +49,7 @@ export default defineConfig({
   name: "Daily Notebook",
   identifier: "app.dailynotebook.mac",
   // Bump for every release, with a matching "## <version>" in CHANGELOG.md.
-  version: "0.1.12",
+  version: "0.2.0",
   // The window is native UI (package gui); the one web page is the document
   // editor (editor/), which each editor pane shows in a web view.
   // `mygo dev` runs devCommand and loads devUrl; `mygo build` runs
