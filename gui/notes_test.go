@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"daily-notebook/internal/store"
 
@@ -217,7 +218,10 @@ func TestNotesRowMenu(t *testing.T) {
 	if a.ShareNoteID != ids[0] {
 		t.Errorf("share opened for %q", a.ShareNoteID)
 	}
+	// The share dialog opened over the list; let it close and fade out.
 	a.ShareNoteID = ""
+	tt.Frame()
+	tt.Advance(time.Second)
 
 	if err := tt.RightClick("周会纪要"); err != nil {
 		t.Fatal(err)
