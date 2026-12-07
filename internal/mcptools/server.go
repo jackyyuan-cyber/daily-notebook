@@ -280,30 +280,34 @@ type ToolInfo struct {
 	Name, Title, Description string
 	// InputSchema is the JSON Schema of its arguments.
 	InputSchema json.RawMessage
+	// Writes: the tool changes the notebook (its readOnlyHint is false).
+	Writes bool
+	// Removes: what it changes, it takes away (its destructiveHint).
+	Removes bool
 }
 
-// ReadOnlyTools lists the tools that change nothing, in the order MCP
+// Tools lists the tools for a caller inside the app, in the order MCP
 // clients get them.
-func (s *Server) ReadOnlyTools() []ToolInfo {
-	var out []ToolInfo
-	for _, t := range s.tools {
-		if t.reads() {
-			out = append(out, ToolInfo{t.name, t.title, t.description, json.RawMessage(stringify(t.inputSchema))})
+func (s *Server) Tools() []ToolInfo {
+	out := make([]ToolInfo, len(s.tools))
+	for i, t := range s.tools {
+		out[i] = ToolInfo{
+			Name: t.name, Title: t.title, Description: t.description,
+			InputSchema: json.RawMessage(stringify(t.inputSchema)),
+			Writes:      !t.reads(),
+			Removes:     t.annotations.get("destructiveHint") == true,
 		}
 	}
 	return out
 }
 
-// CallReadOnly runs a tool that changes nothing, for a caller inside the
-// app, and returns what an MCP client would read. A tool that writes, or
-// one there is not, is an error result and does not run.
-func (s *Server) CallReadOnly(name string, args json.RawMessage) (text string, isError bool) {
+// Call runs a tool for a caller inside the app, and returns what an MCP
+// client would read. Whether a tool that writes may run is the caller's to
+// settle before it calls (Tools says which do).
+func (s *Server) Call(name string, args json.RawMessage) (text string, isError bool) {
 	t := s.tool(name)
 	if t == nil {
 		return "Unknown tool: " + name, true
-	}
-	if !t.reads() {
-		return "这个工具会修改笔记本，不能在这里调用：" + name, true
 	}
 	args = bytes.TrimSpace(args)
 	if len(args) == 0 || jsonKind(args) == 'n' {

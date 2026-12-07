@@ -200,8 +200,9 @@ type AssistantAPI interface {
 	Models(ctx context.Context, in AssistantSetup) ([]string, error)
 	// Ask runs one turn about doc and returns the thread for the next one;
 	// it blocks until the reply ends or ctx is cancelled, calling emit from
-	// its own goroutine.
-	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event)) (assistant.Thread, assistant.Outcome, error)
+	// its own goroutine. A tool call that needs the person's yes waits in
+	// confirm for it, under the call's id.
+	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) bool) (assistant.Thread, assistant.Outcome, error)
 }
 
 func svcOf[T any](a *App, name string) T {

@@ -264,7 +264,7 @@ func TestAssistantAsk(t *testing.T) {
 		send := func(event, data string) { fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data) }
 		send("message_start", `{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"m","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}`)
 		stop := "end_turn"
-		if n == 0 {
+		if n%2 == 0 {
 			stop = "tool_use"
 			for i, call := range []string{
 				`{"type":"tool_use","id":"toolu_1","name":"search","input":{"query":"川端康成"}}`,
@@ -283,12 +283,21 @@ func TestAssistantAsk(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	s := &Assistant{store: st}
+	s := &Assistant{store: st, Pages: func(context.Context, string) (WebPage, error) { return WebPage{}, nil }}
 	if _, err := s.Configure(gui.AssistantSetup{APIKey: "sk-test", BaseURL: srv.URL}); err != nil {
 		t.Fatal(err)
 	}
 	var reply strings.Builder
 	var tools []string
+	var asked []assistant.Ask
+	allow := false
+	confirm := func(_ context.Context, id string, ask assistant.Ask) bool {
+		if id != "toolu_2" {
+			t.Errorf("call %s asked", id)
+		}
+		asked = append(asked, ask)
+		return allow
+	}
 	_, outcome, err := s.Ask(context.Background(), gui.AssistantDoc{Kind: "note", ID: open}, assistant.Thread{}, "还有哪篇提到京都", func(ev assistant.Event) {
 		switch ev := ev.(type) {
 		case assistant.TextDelta:
@@ -296,7 +305,7 @@ func TestAssistantAsk(t *testing.T) {
 		case assistant.ToolStarted:
 			tools = append(tools, ev.Title)
 		}
-	})
+	}, confirm)
 	if err != nil || outcome != assistant.Finished || reply.String() != "《读书笔记》提到了京都。" {
 		t.Fatalf("reply %q, outcome %v, err %v", reply.String(), outcome, err)
 	}
@@ -306,6 +315,9 @@ func TestAssistantAsk(t *testing.T) {
 
 	if len(bodies) != 2 {
 		t.Fatalf("%d requests, want 2", len(bodies))
+	}
+	if len(asked) != 1 || asked[0].Kind != assistant.Remove {
+		t.Errorf("the removal asked %+v", asked)
 	}
 	var first struct {
 		Tools    []struct{ Name string }
@@ -323,8 +335,10 @@ func TestAssistantAsk(t *testing.T) {
 	for _, tool := range first.Tools {
 		names[tool.Name] = true
 	}
-	if !names["search"] || !names["get_note"] || names["delete_note"] || names["create_note"] || names["update_note"] {
-		t.Errorf("the model was offered %v", names)
+	for _, want := range []string{"search", "get_note", "create_note", "update_note", "delete_note", pageTool} {
+		if !names[want] {
+			t.Errorf("the model was not offered %s: %v", want, names)
+		}
 	}
 	var second struct {
 		Messages []struct {
@@ -342,10 +356,85 @@ func TestAssistantAsk(t *testing.T) {
 	if len(results) != 2 || results[0].IsError || !strings.Contains(results[0].Content[0].Text, "读书笔记") {
 		t.Errorf("the search result: %+v", results)
 	}
-	if !results[1].IsError {
-		t.Errorf("delete_note was not refused: %+v", results[1])
+	// A no: the call did not run, and the model is told so.
+	if !results[1].IsError || !strings.Contains(results[1].Content[0].Text, "没有允许") {
+		t.Errorf("delete_note after a no: %+v", results[1])
 	}
 	if n, err := st.GetNote(other); err != nil || n == nil || n.DeletedAt != nil {
 		t.Errorf("the note the model tried to delete: %+v, %v", n, err)
+	}
+
+	// A yes: it runs.
+	allow = true
+	if _, outcome, err := s.Ask(context.Background(), gui.AssistantDoc{Kind: "note", ID: open}, assistant.Thread{}, "删掉那篇", func(assistant.Event) {}, confirm); err != nil || outcome != assistant.Finished {
+		t.Fatalf("outcome %v, err %v", outcome, err)
+	}
+	if n, err := st.GetNote(other); err != nil || n == nil || n.DeletedAt == nil {
+		t.Errorf("the note after a yes: %+v, %v", n, err)
+	}
+}
+
+// TestToolDetail: what a change would write, as lines a person reads.
+func TestToolDetail(t *testing.T) {
+	schema := json.RawMessage(`{"properties":{"id":{"description":"笔记 id"},"title":{"description":"标题（可选）"},"content":{"description":"正文，Markdown"},"pinned":{}}}`)
+	got := toolDetail(schema, json.RawMessage(`{"id":"n1","title":"京都要点","content":"三天\n清水寺","pinned":true,"folder_id":null}`))
+	if want := "标题：京都要点\n正文：三天\n清水寺\npinned：true"; got != want {
+		t.Errorf("detail %q, want %q", got, want)
+	}
+}
+
+// TestPageTool: an address the person gave opens; one the model made up
+// asks them first, and a no does not open it. Only web addresses open, and
+// a long page is cut.
+func TestPageTool(t *testing.T) {
+	var opened []string
+	tools := assistantTools{
+		given: "看下这条 https://example.com/a?x=1 讲了什么",
+		pages: func(_ context.Context, address string) (WebPage, error) {
+			opened = append(opened, address)
+			if address == "https://example.com/long" {
+				return WebPage{URL: address, Title: "长", Text: strings.Repeat("字", maxPageText+5)}, nil
+			}
+			if address == "https://example.com/empty" {
+				return WebPage{URL: address}, nil
+			}
+			return WebPage{URL: address + "#end", Title: "例子", Text: " 正文 "}, nil
+		},
+	}
+	var asked []assistant.Ask
+	allow := false
+	confirm := func(ask assistant.Ask) bool {
+		asked = append(asked, ask)
+		return allow
+	}
+	call := func(address string) (string, bool) {
+		input, _ := json.Marshal(map[string]string{"url": address})
+		return tools.Call(context.Background(), pageTool, input, confirm)
+	}
+
+	if text, isError := call("https://example.com/a?x=1"); isError || text != "网页：https://example.com/a?x=1#end\n标题：例子\n\n正文" || len(asked) != 0 {
+		t.Errorf("the person's address: %q, error %v, asked %+v", text, isError, asked)
+	}
+	if text, isError := call("https://example.com/a?x=1&note=secret"); !isError || !strings.Contains(text, "没有允许") {
+		t.Errorf("an address of the model's after a no: %q, error %v", text, isError)
+	}
+	if want := []assistant.Ask{{Kind: assistant.Open, Detail: "https://example.com/a?x=1&note=secret"}}; !reflect.DeepEqual(asked, want) {
+		t.Errorf("asked %+v, want %+v", asked, want)
+	}
+	if len(opened) != 1 {
+		t.Errorf("opened %q", opened)
+	}
+	allow = true
+	if text, isError := call("https://example.com/long"); isError || !strings.Contains(text, "只读了前") || len([]rune(text)) > maxPageText+100 {
+		t.Errorf("a long page after a yes: error %v, %d characters", isError, len([]rune(text)))
+	}
+	if _, isError := call("https://example.com/empty"); !isError {
+		t.Error("a page without text is not an error")
+	}
+	for _, bad := range []string{"file:///etc/passwd", "javascript:alert(1)", "example.com", ""} {
+		before := len(opened)
+		if _, isError := call(bad); !isError || len(opened) != before {
+			t.Errorf("%q opened", bad)
+		}
 	}
 }

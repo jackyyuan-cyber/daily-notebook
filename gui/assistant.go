@@ -50,6 +50,9 @@ type chat struct {
 	thread assistant.Thread
 	draft  string
 	list   ui.ListState
+	// allowChanges: the person said yes to every change of this
+	// conversation. Removing and opening pages still ask each time.
+	allowChanges bool
 }
 
 type turnState int
@@ -85,6 +88,61 @@ type toolCall struct {
 	id, name, title string
 	input           json.RawMessage
 	done, failed    bool
+	// asking is the question the call waits on, nil when it waits on none.
+	asking *toolAsk
+	// declined: the person said no to it.
+	declined bool
+}
+
+// toolAsk is a call's question to the person; answer takes their yes or no.
+type toolAsk struct {
+	ask    assistant.Ask
+	answer chan<- bool
+}
+
+// tool is the call of an id, nil for none.
+func (t *chatTurn) tool(id string) *toolCall {
+	for _, part := range t.parts {
+		if part.tool != nil && part.tool.id == id {
+			return part.tool
+		}
+	}
+	return nil
+}
+
+// answer gives a waiting call the person's answer.
+func (tc *toolCall) answer(yes bool) {
+	if tc.asking == nil {
+		return
+	}
+	tc.asking.answer <- yes
+	tc.asking, tc.declined = nil, !yes
+}
+
+// confirm puts a call's question in the conversation and waits for the
+// person's answer; a turn that ended answers no.
+func (a *App) confirm(ch *chat, t *chatTurn) func(context.Context, string, assistant.Ask) bool {
+	return func(ctx context.Context, id string, ask assistant.Ask) bool {
+		answer := make(chan bool, 1)
+		a.Update(func() {
+			tc := t.tool(id)
+			switch {
+			case tc == nil || t.state != turnRunning:
+				answer <- false
+			case ask.Kind == assistant.Change && ch.allowChanges:
+				answer <- true
+			default:
+				tc.asking = &toolAsk{ask: ask, answer: answer}
+				ch.list.ScrollToEnd()
+			}
+		})
+		select {
+		case yes := <-answer:
+			return yes
+		case <-ctx.Done():
+			return false
+		}
+	}
 }
 
 // apply takes one event of the turn's reply. A turn that ended takes none:
@@ -205,7 +263,7 @@ func (a *App) ask(ch *chat, d EditorDoc, text string) {
 		a.FlushEditors(time.Second)
 		next, outcome, err := api.Ask(ctx, doc, thread, text, func(ev assistant.Event) {
 			a.Update(func() { t.apply(ev) })
-		})
+		}, a.confirm(ch, t))
 		a.Update(func() {
 			cancel()
 			t.finish(outcome, err)
@@ -223,6 +281,11 @@ func (ch *chat) stop() {
 	}
 	t := ch.turns[len(ch.turns)-1]
 	t.state = turnStopped
+	for _, part := range t.parts {
+		if part.tool != nil {
+			part.tool.asking = nil
+		}
+	}
 	t.cancel()
 }
 
@@ -354,6 +417,9 @@ func (a *App) turn(c *ui.Context, md *markdown.Options, ch *chat, d EditorDoc, t
 			switch {
 			case part.tool != nil:
 				a.toolLine(c.Key(i), part.tool)
+				if part.tool.asking != nil {
+					a.toolAsk(c.Key(fmt.Sprint("ask", i)), ch, part.tool, w)
+				}
 			case running && i == len(t.parts)-1:
 				markdown.Stream(c.Key(i), part.text, md)
 			default:
@@ -361,6 +427,7 @@ func (a *App) turn(c *ui.Context, md *markdown.Options, ch *chat, d EditorDoc, t
 			}
 		}
 		// Waiting for the model: before its first word, and after a tool answered.
+		// A call waiting for the person's yes is not the model's wait.
 		if n := len(t.parts); running && (n == 0 || (t.parts[n-1].tool != nil && t.parts[n-1].tool.done)) {
 			ui.Spinner(c).Size(12, 12).TextColor(p.Text3).Label("正在回答").AlignSelf(ui.Start).Margin(2, 0)
 		}
@@ -418,16 +485,52 @@ func (a *App) copyReply(c *ui.Context, t *chatTurn) {
 func (a *App) toolLine(c *ui.Context, t *toolCall) {
 	p := a.P()
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-		if t.done {
+		if t.done || t.asking != nil {
 			ui.Icon(c, Icon(toolIcon(t.name))).Size(13, 13).TextColor(p.Text3)
 		} else {
 			ui.Spinner(c).Size(12, 12).TextColor(p.Text3)
 		}
 		label := a.toolLabel(t)
-		if t.failed {
+		switch {
+		case t.declined:
+			label += "，未允许"
+		case t.failed:
 			label += "，没有结果"
 		}
 		Txt(c, label, FsSm, p.Text3).MaxLines(1).Ellipsis("…").Shrink(1).MinWidth(0)
+	})
+}
+
+// toolAsk is a call's question under its line: what it would write or
+// open, and the person's answer.
+func (a *App) toolAsk(c *ui.Context, ch *chat, t *toolCall, w float32) {
+	p := a.P()
+	ui.Column(c).Gap(8).AlignItems(ui.Stretch).Padding(10, 12).Radius(12).Background(a.macTone().Field).Children(func() {
+		if d := t.asking.ask.Detail; d != "" {
+			Txt(c, d, FsSm, p.Text2).LineHeight(1.5).MaxLines(8).Ellipsis("…").Selectable()
+		}
+		ui.Row(c).Gap(2).AlignItems(ui.Center).Margin(0, 0, 0, -8).Children(func() {
+			yes := "允许"
+			switch t.asking.ask.Kind {
+			case assistant.Remove:
+				yes = "允许删除"
+			case assistant.Open:
+				yes = "打开"
+			}
+			if a.quietBtn(c, "拒绝").Clicked() {
+				t.answer(false)
+				return
+			}
+			if t.asking.ask.Kind == assistant.Change && a.quietBtn(c, "本次对话都允许").Clicked() {
+				ch.allowChanges = true
+				t.answer(true)
+				return
+			}
+			ui.Spacer(c)
+			if a.PrimaryBtn(c, yes, "").Clicked() {
+				t.answer(true)
+			}
+		})
 	})
 }
 
@@ -435,6 +538,8 @@ func toolIcon(name string) string {
 	switch {
 	case name == "search":
 		return "search"
+	case name == "read_webpage":
+		return "globe"
 	case strings.Contains(name, "journal"):
 		return "calendar-days"
 	case strings.Contains(name, "note"):
@@ -454,12 +559,14 @@ func toolIcon(name string) string {
 // toolLabel is a tool call in the person's words: the tool's own title
 // and what it was asked for, as 搜索「东京」 or 读取《读书笔记》.
 func (a *App) toolLabel(t *toolCall) string {
-	var in struct{ Query, ID, Date, Tag string }
+	var in struct{ Query, ID, Date, Tag, Title, Name, URL string }
 	_ = json.Unmarshal(t.input, &in)
 	switch {
 	case in.Query != "":
 		return t.title + "「" + in.Query + "」"
-	case t.name == "get_note" && in.ID != "" && a.Store != nil:
+	case in.URL != "":
+		return t.title + " " + strings.TrimPrefix(strings.TrimPrefix(in.URL, "https://"), "http://")
+	case strings.HasSuffix(t.name, "_note") && in.ID != "" && a.Store != nil:
 		name := Load(a, "assistant-note:"+in.ID, func() (string, error) {
 			n, err := a.Store.GetNote(in.ID)
 			switch {
@@ -480,6 +587,12 @@ func (a *App) toolLabel(t *toolCall) string {
 		return t.title + " " + in.Date
 	case in.Tag != "":
 		return t.title + " #" + strings.TrimPrefix(in.Tag, "#")
+	case t.name == "create_note" && in.Title != "":
+		return t.title + "《" + in.Title + "》"
+	case in.Title != "":
+		return t.title + "「" + in.Title + "」"
+	case in.Name != "":
+		return t.title + "「" + in.Name + "」"
 	}
 	return t.title
 }

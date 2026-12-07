@@ -177,6 +177,8 @@ type notebook struct {
 	mu     sync.Mutex
 	calls  []string
 	answer func(name string, input json.RawMessage) (string, bool)
+	// asks says which calls ask the person first, and what.
+	asks func(name string) (Ask, bool)
 }
 
 func (n *notebook) List() []Tool {
@@ -186,7 +188,12 @@ func (n *notebook) List() []Tool {
 	}
 }
 
-func (n *notebook) Call(_ context.Context, name string, input json.RawMessage) (string, bool) {
+func (n *notebook) Call(_ context.Context, name string, input json.RawMessage, confirm func(Ask) bool) (string, bool) {
+	if n.asks != nil {
+		if ask, asks := n.asks(name); asks && !confirm(ask) {
+			return "没有允许", true
+		}
+	}
 	n.mu.Lock()
 	n.calls = append(n.calls, name+" "+string(input))
 	n.mu.Unlock()
@@ -584,5 +591,57 @@ func TestRunawayStops(t *testing.T) {
 	}
 	if len(nb.calls) != 20 {
 		t.Errorf("%d tool rounds before stopping, want 20", len(nb.calls))
+	}
+}
+
+// TestToolAsksFirst: a call that asks reaches the person through the turn's
+// Confirm, under the call's id, and runs only on a yes; with nobody to ask,
+// the answer is no.
+func TestToolAsksFirst(t *testing.T) {
+	svc := newService(t, func(n int, w http.ResponseWriter, _ *http.Request) {
+		s := startSSE(w)
+		if n%2 == 0 {
+			s.toolUse("toolu_w", "search", `{"query":"茶"}`)
+			s.stop("tool_use")
+			return
+		}
+		s.text("好")
+		s.stop("end_turn")
+	})
+	type asked struct {
+		id  string
+		ask Ask
+	}
+	for _, c := range []struct {
+		name    string
+		confirm func(*[]asked) func(context.Context, string, Ask) bool
+		runs    bool
+	}{
+		{"yes", func(got *[]asked) func(context.Context, string, Ask) bool {
+			return func(_ context.Context, id string, ask Ask) bool { *got = append(*got, asked{id, ask}); return true }
+		}, true},
+		{"no", func(got *[]asked) func(context.Context, string, Ask) bool {
+			return func(_ context.Context, id string, ask Ask) bool { *got = append(*got, asked{id, ask}); return false }
+		}, false},
+		{"nobody to ask", func(*[]asked) func(context.Context, string, Ask) bool { return nil }, false},
+	} {
+		nb := &notebook{asks: func(string) (Ask, bool) { return Ask{Kind: Remove, Detail: "《茶》"}, true }}
+		ran := false
+		nb.answer = func(string, json.RawMessage) (string, bool) { ran = true; return "删了", false }
+		var got []asked
+		var events []Event
+		_, outcome, err := svc.client(nb).Run(context.Background(), Turn{Ask: "删掉", Confirm: c.confirm(&got)}, collect(&events))
+		if err != nil || outcome != Finished {
+			t.Fatalf("%s: outcome %v, err %v", c.name, outcome, err)
+		}
+		if ran != c.runs {
+			t.Errorf("%s: the tool ran: %v", c.name, ran)
+		}
+		if c.name != "nobody to ask" && !reflect.DeepEqual(got, []asked{{"toolu_w", Ask{Kind: Remove, Detail: "《茶》"}}}) {
+			t.Errorf("%s: asked %+v", c.name, got)
+		}
+		if want := (ToolFinished{ID: "toolu_w", IsError: !c.runs}); !reflect.DeepEqual(events[1], want) {
+			t.Errorf("%s: the call ended as %+v, want %+v", c.name, events[1], want)
+		}
 	}
 }

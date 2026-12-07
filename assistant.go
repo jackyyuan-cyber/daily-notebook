@@ -2,8 +2,9 @@ package main
 
 // Assistant is the note assistant in the window's chat panel: it asks a
 // model about the open note (internal/assistant), with the notebook's
-// read-only tools (internal/mcptools) as the model's way to the other
-// notes. This file holds its settings and runs its turns.
+// tools (internal/mcptools) as the model's way to the other notes, and to
+// change the notebook when the person allows it. This file holds its
+// settings and runs its turns.
 //
 // The settings name a provider (assistant.Providers), and each provider
 // keeps its own: the API key in the Keychain, the model and the address in
@@ -12,6 +13,7 @@ package main
 // nowhere else.
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -76,6 +78,18 @@ type Assistant struct {
 	keys map[string]string
 	// srv runs the tools, made on the first question.
 	srv *mcptools.Server
+	// Pages reads a web page for the model; nil where the app cannot.
+	Pages PageReader
+}
+
+// notebook is the notebook's tools. The caller holds mu.
+func (s *Assistant) notebook() notebookTools {
+	if s.srv == nil {
+		// The options an MCP client's calls run with: a change shows in
+		// the window as theirs do.
+		s.srv = mcptools.New(s.store, mcpOptions())
+	}
+	return notebookTools{s.srv}
 }
 
 var _ gui.AssistantAPI = (*Assistant)(nil)
@@ -270,31 +284,28 @@ func (s *Assistant) RemoveKey(provider string) (gui.AssistantStatus, error) {
 	return s.status(), nil
 }
 
-// client is the loop for the form in, saved or not, with the notebook's
-// tools; question says it is to ask the model and not only its service.
-func (s *Assistant) client(in gui.AssistantSetup, question bool) (*assistant.Client, notebookTools, error) {
+// client is the loop for the form in, saved or not, with the assistant's
+// tools; question says it is to ask the model and not only its service,
+// and given is what the person wrote for it (see assistantTools).
+func (s *Assistant) client(in gui.AssistantSetup, question bool, given string) (*assistant.Client, error) {
 	s.load.Do(s.read)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	cfg, _, err := s.config(in)
 	if err != nil {
-		return nil, notebookTools{}, err
+		return nil, err
 	}
 	p, _ := assistant.ProviderByID(in.Provider)
 	if err := missing(p, cfg, question); err != nil {
-		return nil, notebookTools{}, err
+		return nil, err
 	}
-	if s.srv == nil {
-		s.srv = mcptools.New(s.store, mcptools.Options{})
-	}
-	tools := notebookTools{s.srv}
-	return assistant.New(cfg, tools), tools, nil
+	return assistant.New(cfg, assistantTools{notebookTools: s.notebook(), pages: s.Pages, given: given}), nil
 }
 
 // Check asks the form's model for one word, with the request a question
 // sends.
 func (s *Assistant) Check(ctx context.Context, in gui.AssistantSetup) (assistant.Checked, error) {
-	c, _, err := s.client(in, true)
+	c, err := s.client(in, true, "")
 	if err != nil {
 		return assistant.Checked{}, err
 	}
@@ -304,18 +315,20 @@ func (s *Assistant) Check(ctx context.Context, in gui.AssistantSetup) (assistant
 // Models lists what the form's service offers. A model need not be chosen
 // yet: the list is what one is chosen from.
 func (s *Assistant) Models(ctx context.Context, in gui.AssistantSetup) ([]string, error) {
-	c, _, err := s.client(in, false)
+	c, err := s.client(in, false, "")
 	if err != nil {
 		return nil, err
 	}
 	return c.Models(ctx)
 }
 
-// notebookTools are the notebook's read-only tools as the loop calls them.
+// notebookTools are the notebook's tools (internal/mcptools) as the loop
+// calls them: the ones MCP clients get. One that writes asks the person
+// first, each time.
 type notebookTools struct{ srv *mcptools.Server }
 
 func (n notebookTools) List() []assistant.Tool {
-	infos := n.srv.ReadOnlyTools()
+	infos := n.srv.Tools()
 	out := make([]assistant.Tool, len(infos))
 	for i, t := range infos {
 		out[i] = assistant.Tool{Name: t.Name, Title: t.Title, Description: t.Description, InputSchema: t.InputSchema}
@@ -323,8 +336,64 @@ func (n notebookTools) List() []assistant.Tool {
 	return out
 }
 
-func (n notebookTools) Call(_ context.Context, name string, input json.RawMessage) (string, bool) {
-	return n.srv.CallReadOnly(name, input)
+func (n notebookTools) Call(_ context.Context, name string, input json.RawMessage, confirm func(assistant.Ask) bool) (string, bool) {
+	for _, t := range n.srv.Tools() {
+		if t.Name != name || !t.Writes {
+			continue
+		}
+		ask := assistant.Ask{Kind: assistant.Change, Detail: toolDetail(t.InputSchema, input)}
+		if t.Removes {
+			ask.Kind = assistant.Remove
+		}
+		if !confirm(ask) {
+			return "用户没有允许这次修改，笔记本没有变化。不要重试，告诉用户没有改动。", true
+		}
+	}
+	return n.srv.Call(name, input)
+}
+
+// toolDetail is what a call would write, for the person to read before
+// they allow it: a line for each argument, named as the tool's schema
+// describes it (标题：…). An id says nothing to a person and is left out:
+// the panel names what the call is about.
+func toolDetail(schema, input json.RawMessage) string {
+	var described struct {
+		Properties map[string]struct {
+			Description string `json:"description"`
+		} `json:"properties"`
+	}
+	_ = json.Unmarshal(schema, &described)
+	// The arguments in the order the model gave them.
+	dec := json.NewDecoder(bytes.NewReader(input))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return ""
+	}
+	var lines []string
+	for dec.More() {
+		tok, err := dec.Token()
+		key, _ := tok.(string)
+		var raw json.RawMessage
+		if err != nil || dec.Decode(&raw) != nil {
+			break
+		}
+		if key == "id" || strings.HasSuffix(key, "_id") || string(raw) == "null" {
+			continue
+		}
+		label := described.Properties[key].Description
+		if i := strings.IndexAny(label, "（，；：,(;:"); i > 0 {
+			label = label[:i]
+		}
+		if label == "" {
+			label = key
+		}
+		value := string(raw)
+		var text string
+		if json.Unmarshal(raw, &text) == nil {
+			value = text
+		}
+		lines = append(lines, label+"："+value)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // open is the document as the model reads it, what get_note or get_journal
@@ -335,7 +404,7 @@ func (n notebookTools) open(doc gui.AssistantDoc) string {
 		name, args = "get_journal", map[string]string{"date": doc.Date}
 	}
 	input, _ := json.Marshal(args)
-	text, isError := n.srv.CallReadOnly(name, input)
+	text, isError := n.srv.Call(name, input)
 	if isError {
 		return ""
 	}
@@ -343,19 +412,24 @@ func (n notebookTools) open(doc gui.AssistantDoc) string {
 }
 
 // Ask runs one turn about doc with the settings as they are now.
-func (s *Assistant) Ask(ctx context.Context, doc gui.AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event)) (assistant.Thread, assistant.Outcome, error) {
+func (s *Assistant) Ask(ctx context.Context, doc gui.AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) bool) (assistant.Thread, assistant.Outcome, error) {
 	s.load.Do(s.read)
 	s.mu.Lock()
 	in := s.saved()
 	s.mu.Unlock()
-	c, tools, err := s.client(in, true)
+	s.mu.Lock()
+	tools := s.notebook()
+	s.mu.Unlock()
+	note := tools.open(doc)
+	c, err := s.client(in, true, ask+"\n"+note)
 	if err != nil {
 		return thread, 0, &assistant.Error{Reason: assistant.Unset}
 	}
 	return c.Run(ctx, assistant.Turn{
-		Thread: thread,
-		Note:   tools.open(doc),
-		Today:  store.Today(),
-		Ask:    ask,
+		Thread:  thread,
+		Note:    note,
+		Today:   store.Today(),
+		Ask:     ask,
+		Confirm: confirm,
 	}, emit)
 }

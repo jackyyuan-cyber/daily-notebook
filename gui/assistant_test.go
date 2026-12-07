@@ -33,7 +33,41 @@ type fakeTurn struct {
 	ctx    context.Context
 	// emit reports an event to the panel, from the test's own goroutine.
 	emit func(assistant.Event)
-	end  chan fakeEnd
+	// confirm asks the person about a tool call, as the loop does, and
+	// returns their answer.
+	confirm func(ctx context.Context, id string, ask assistant.Ask) bool
+	end     chan fakeEnd
+}
+
+// asks starts a tool call that asks the person first; the answer comes on
+// the channel.
+func (t *fakeTurn) asks(id, name, title, input string, ask assistant.Ask) <-chan bool {
+	t.emit(assistant.ToolStarted{ID: id, Name: name, Title: title, Input: []byte(input)})
+	answer := make(chan bool, 1)
+	go func() {
+		yes := t.confirm(t.ctx, id, ask)
+		t.emit(assistant.ToolFinished{ID: id, IsError: !yes})
+		answer <- yes
+	}()
+	return answer
+}
+
+func answered(t *testing.T, tt *ui.Tester, answer <-chan bool) bool {
+	t.Helper()
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case yes := <-answer:
+			tt.Frame()
+			return yes
+		case <-deadline:
+			t.Fatal("the call got no answer")
+			return false
+		default:
+			tt.Frame()
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
 }
 
 type fakeEnd struct {
@@ -97,8 +131,8 @@ func (f *fakeAssistant) Models(_ context.Context, in AssistantSetup) ([]string, 
 	return nil, &assistant.Error{Reason: assistant.Network}
 }
 
-func (f *fakeAssistant) Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event)) (assistant.Thread, assistant.Outcome, error) {
-	t := &fakeTurn{doc: doc, ask: ask, thread: thread, ctx: ctx, emit: emit, end: make(chan fakeEnd, 1)}
+func (f *fakeAssistant) Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(context.Context, string, assistant.Ask) bool) (assistant.Thread, assistant.Outcome, error) {
+	t := &fakeTurn{doc: doc, ask: ask, thread: thread, ctx: ctx, emit: emit, confirm: confirm, end: make(chan fakeEnd, 1)}
 	f.turns <- t
 	select {
 	case e := <-t.end:
@@ -616,5 +650,84 @@ func TestAssistantNarrowWindow(t *testing.T) {
 	settle(tt)
 	if alone := bounds("标题"); alone != beside {
 		t.Errorf("at 900 the panel squeezed the document: %v, alone %v", beside, alone)
+	}
+}
+
+// TestAssistantAsksFirst: a call that would change the notebook waits for
+// the person under its line, showing what it would write. A no is a no to
+// that call; a yes for the conversation covers its later changes, not a
+// removal; stopping answers no.
+func TestAssistantAsksFirst(t *testing.T) {
+	nativeOn(t)
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	_, other := assistantNotes(t, a)
+	tt := newTester(a)
+	tt.Frame()
+	clickRole(t, tt, ui.RoleButton, "AI 助手  ⌘L")
+	tt.Frame()
+	clickRole(t, tt, ui.RoleTextField, "提问")
+	tt.Type("把要点记成一篇新笔记")
+	tt.Key(0, ui.KeyEnter)
+	turn := f.asked(t)
+
+	change := assistant.Ask{Kind: assistant.Change, Detail: "标题：京都要点\n正文：三天，清水寺、岚山、伏见"}
+	first := turn.asks("w1", "create_note", "新建笔记", `{"title":"京都要点"}`, change)
+	waitFor(t, tt, "the question", func() bool { return hasButton(tt, "允许") })
+	for _, want := range []string{"新建笔记《京都要点》", "正文：三天，清水寺、岚山、伏见"} {
+		if !tt.HasText(want) {
+			t.Errorf("the question has no %q: %q", want, tt.Texts())
+		}
+	}
+	if !hasButton(tt, "拒绝") || !hasButton(tt, "本次对话都允许") {
+		t.Errorf("the answers of a change: %q", tt.Texts())
+	}
+	settle(tt)
+	snapshot(t, tt, "assistant-ask-light")
+	clickRole(t, tt, ui.RoleButton, "拒绝")
+	if answered(t, tt, first) {
+		t.Fatal("a no ran the call")
+	}
+	if !tt.HasText("新建笔记《京都要点》，未允许") || hasButton(tt, "允许") {
+		t.Errorf("after a no: %q", tt.Texts())
+	}
+
+	second := turn.asks("w2", "create_note", "新建笔记", `{"title":"京都要点"}`, change)
+	waitFor(t, tt, "the second question", func() bool { return hasButton(tt, "本次对话都允许") })
+	clickRole(t, tt, ui.RoleButton, "本次对话都允许")
+	if !answered(t, tt, second) {
+		t.Fatal("a yes did not run the call")
+	}
+	// The next change runs unasked.
+	if !answered(t, tt, turn.asks("w3", "update_note", "修改笔记", `{"id":"`+other+`"}`, change)) {
+		t.Fatal("a change after the yes for the conversation asked again")
+	}
+	if hasButton(tt, "允许") || !tt.HasText("修改《读书笔记》") {
+		t.Errorf("after the yes for the conversation: %q", tt.Texts())
+	}
+
+	// A removal asks every time, with no yes for the conversation.
+	remove := turn.asks("w4", "delete_note", "删除笔记", `{"id":"`+other+`"}`, assistant.Ask{Kind: assistant.Remove})
+	waitFor(t, tt, "the removal's question", func() bool { return hasButton(tt, "允许删除") })
+	if hasButton(tt, "本次对话都允许") {
+		t.Error("a removal offers a yes for the conversation")
+	}
+	clickRole(t, tt, ui.RoleButton, "允许删除")
+	if !answered(t, tt, remove) {
+		t.Fatal("a yes did not run the removal")
+	}
+
+	// Opening a page the person did not name asks; stopping answers no.
+	page := turn.asks("w5", "read_webpage", "读取网页", `{"url":"https://example.com/a"}`, assistant.Ask{Kind: assistant.Open, Detail: "https://example.com/a"})
+	waitFor(t, tt, "the page's question", func() bool { return hasButton(tt, "打开") })
+	if !tt.HasText("读取网页 example.com/a") {
+		t.Errorf("the page's line: %q", tt.Texts())
+	}
+	clickRole(t, tt, ui.RoleButton, "停止")
+	if answered(t, tt, page) {
+		t.Fatal("stopping ran the call")
+	}
+	if hasButton(tt, "打开") || !tt.HasText("已停止") {
+		t.Errorf("after stop: %q", tt.Texts())
 	}
 }
