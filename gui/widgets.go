@@ -181,7 +181,7 @@ func (a *App) ColHeader(c *ui.Context, title string, actions func()) ui.Element 
 	}
 	return ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow().Children(func() {
 		if title != "" {
-			Txt(c, title, size, p.Text).FontWeight(600).NoWrap().Ellipsis("…").Grow(1).MinWidth(0)
+			Txt(c, title, size, p.Text).FontWeight(600).SingleLine().Grow(1).MinWidth(0)
 		} else {
 			ui.Spacer(c)
 		}
@@ -233,7 +233,7 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		}
-		Txt(c, label, Fs, color).NoWrap().Ellipsis("…").Grow(1).MinWidth(0)
+		Txt(c, label, Fs, color).SingleLine().Grow(1).MinWidth(0)
 		if count != "" {
 			Mono(Txt(c, count, FsXs, p.Text3))
 		}

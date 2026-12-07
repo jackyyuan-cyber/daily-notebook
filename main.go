@@ -71,6 +71,9 @@ func main() {
 		os.Exit(runMCPRelay())
 	}
 	setupEnvironment(mygo.App)
+	// The app is written in Chinese: MyGo's own controls (calendars, date
+	// fields, menus by role) speak it too, with weeks from Monday.
+	mygo.App.SetLanguages("zh-Hans")
 
 	st, err := store.OpenIn(currentEnv.DataDir)
 	if err != nil {

@@ -19,3 +19,4 @@ mygo_windows_*.syso
 # iOS build output
 /ios/build/
 xcuserdata/
+.claude/worktrees/
