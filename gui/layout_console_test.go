@@ -206,3 +206,18 @@ func TestConsoleMotion(t *testing.T) {
 		t.Errorf("the closed tab is still there")
 	}
 }
+
+// TestConsoleReduceMotion: asking the desktop for less motion folds the list
+// at once.
+func TestConsoleReduceMotion(t *testing.T) {
+	a, tt := consoleApp(t, "light", 1280, 820)
+	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+	settle(tt)
+	r, _ := tt.Find("读书笔记")
+	a.PanelCollapsed = true
+	tt.Frame()
+	got, _ := tt.Find("读书笔记")
+	if got.X >= r.X-200 {
+		t.Errorf("with less motion the list folded over time: tab at %v, then %v", r.X, got.X)
+	}
+}
