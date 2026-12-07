@@ -218,8 +218,8 @@ func TestReplyStreams(t *testing.T) {
 	if !reflect.DeepEqual(events, want) {
 		t.Errorf("events %#v, want %#v", events, want)
 	}
-	if len(thread.messages) != 2 {
-		t.Errorf("the thread has %d messages, want the question and the reply", len(thread.messages))
+	if reflect.DeepEqual(thread, Thread{}) {
+		t.Error("the thread is still a new conversation after a finished turn")
 	}
 
 	reqs := svc.requests()
@@ -563,8 +563,8 @@ func TestCutAndRefused(t *testing.T) {
 		if !reflect.DeepEqual(events, []Event{TextDelta{"写到一半"}}) {
 			t.Errorf("%s: events %#v", reason, events)
 		}
-		if len(thread.messages) != 0 {
-			t.Errorf("%s: the thread kept %d messages", reason, len(thread.messages))
+		if !reflect.DeepEqual(thread, Thread{}) {
+			t.Errorf("%s: the thread kept the turn", reason)
 		}
 	}
 }

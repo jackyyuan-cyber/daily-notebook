@@ -15,6 +15,8 @@ const (
 	// Other is an error of the service's with no reason below; Detail has
 	// what it said.
 	Other Reason = iota
+	// Unset: the settings name no service a question can go to.
+	Unset
 	NoKey
 	KeyRejected
 	Forbidden
@@ -32,6 +34,7 @@ const (
 
 var reasonText = map[Reason]string{
 	Other:        "模型服务出错",
+	Unset:        "还没有设置好模型服务，请到「设置 → AI 助手」完成",
 	NoKey:        "还没有设置 API 密钥",
 	KeyRejected:  "模型服务拒绝了 API 密钥，请在「设置 → AI 助手」重新填写",
 	Forbidden:    "这个 API 密钥没有使用该模型的权限",
@@ -53,7 +56,7 @@ type Error struct {
 // the model or the address.
 func (e *Error) InSettings() bool {
 	switch e.Reason {
-	case NoKey, KeyRejected, Forbidden, NotFound:
+	case Unset, NoKey, KeyRejected, Forbidden, NotFound:
 		return true
 	}
 	return false
@@ -66,8 +69,8 @@ func (e *Error) Error() string {
 	return reasonText[e.Reason]
 }
 
-// A response's status says why it failed; an error inside a stream has
-// only its type, the status having been 200.
+// A response's status says why it failed, on either protocol; an error
+// inside a Claude stream has only its type, the status having been 200.
 var (
 	reasonByStatus = map[int]Reason{401: KeyRejected, 402: RateLimited, 403: Forbidden, 404: NotFound, 429: RateLimited}
 	reasonByType   = map[string]Reason{
@@ -86,6 +89,10 @@ var (
 func explain(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
+	}
+	// The Chat protocol's errors come as an *Error already.
+	if said := (*Error)(nil); errors.As(err, &said) {
+		return said
 	}
 	var api *anthropic.Error
 	if !errors.As(err, &api) {
