@@ -42,7 +42,7 @@ func (s stx) modal(key string, w, h float32, label string, body func()) bool {
 			panel.MaxHeight(wh * 0.8)
 		}
 		p.ShadowLg.Apply(panel)
-		s.a.overlayMotion(s.c, backdrop, panel)
+		dialogEnter(s.c, backdrop, panel)
 		body()
 	})
 	return open
@@ -360,6 +360,19 @@ type segOpt struct {
 // seg is .seg: segments choosing one value, each with an optional tooltip.
 // It reports the value clicked, "" for none.
 func (s stx) seg(key, value string, opts []segOpt, disabled bool) string {
+	if s.a.Layout() == LayoutMac {
+		items := make([]macSegItem, len(opts))
+		for i, o := range opts {
+			items[i] = macSegItem{label: o.label, icon: o.icon, tip: o.tip, key: o.value, on: o.value == value, disabled: disabled}
+		}
+		var picked string
+		ui.Row(s.c.Key(key)).Children(func() {
+			if i := s.a.macSegs(s.c, items, false); i >= 0 {
+				picked = opts[i].value
+			}
+		})
+		return picked // layout_mac.go
+	}
 	p := s.p
 	picked := ""
 	ui.Row(s.c.Key(key)).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).
@@ -471,7 +484,7 @@ func (q *confirm) show(c *ui.Context) {
 	if !q.open {
 		return
 	}
-	if ui.AlertDialog(c, &q.open, q.title, q.text, "取消", q.ok) == 1 && q.run != nil {
+	if AlertDialog(c, &q.open, q.title, q.text, "取消", q.ok) == 1 && q.run != nil {
 		q.run()
 	}
 }

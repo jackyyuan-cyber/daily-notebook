@@ -164,23 +164,6 @@ func (a *App) consolePage(c *ui.Context) {
 	})
 }
 
-// overlayMotion brings a dialog or the palette in: the dimmed window fades
-// in, the panel rising 4 DIPs into place; both fade out as it closes.
-func (a *App) overlayMotion(c *ui.Context, back, panel ui.Element) {
-	if !a.consoleMotion() {
-		return
-	}
-	back.Transition(ui.ElementTransition{Duration: motionOverlay, Ease: easeStd, ExitDuration: motionExit, Colors: true,
-		Enter: &ui.Motion{}, Exit: &ui.Motion{}})
-	entered := ui.Local(panel, "entered", func() bool { return false })
-	pose := ui.Pose{}
-	if !*entered {
-		pose, *entered = ui.Pose{Y: 4}, true
-		c.Invalidate()
-	}
-	panel.AnimatePose(pose, ui.Animation{Duration: motionOverlay, Ease: easeStd})
-}
-
 // tabMark is the identity of the active tab's accent edge.
 type tabMark struct{}
 
@@ -221,7 +204,7 @@ func (a *App) consoleTabMark(c *ui.Context) {
 }
 
 // consoleDialog is Dialog in the console: the same panel, in the palette's
-// colors and shadow, coming in with overlayMotion.
+// colors and shadow, coming and going as every dialog does (dialogEnter).
 func (a *App) consoleDialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
 	ww, wh := c.Size()
@@ -234,7 +217,7 @@ func (a *App) consoleDialog(c *ui.Context, open *bool, title string, width float
 		panel.Width(min(width+40, ww-48)).MaxHeight(wh-48).Padding(20).Gap(16).Radius(RadiusLg).Background(p.BgMain).
 			Border(1, p.BorderStrong).AlignItems(ui.Stretch)
 		p.ShadowLg.Apply(panel)
-		a.overlayMotion(c, back, panel)
+		dialogEnter(c, back, panel)
 		if title != "" {
 			Txt(c, title, FsMd, p.Text).FontWeight(600)
 		}

@@ -44,6 +44,7 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 	if tip != "" {
 		b.Tooltip(tip)
 	}
+	a.macFade(b)
 	color := p.Text3
 	if b.Hovered() {
 		b.Background(p.Hover)
@@ -560,6 +561,9 @@ func (a *App) navLookHere() navLook {
 // navRow is .nav-item: an icon, a label, then what trail builds. drop
 // tints it as a drop target.
 func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, drop bool, pad float32, lead, trail func(hovered bool)) ui.Element {
+	if a.Layout() == LayoutMac {
+		return a.macNavRow(c, look, icon, label, active, drop, pad, lead, trail) // layout_mac.go
+	}
 	p := a.P()
 	glass := a.Layout() == LayoutGlass
 	r := ui.ButtonBase(c).FillWidth().Height(look.h).Shrink(0).Padding(0, 8, 0, pad).Gap(8).Radius(Radius).Justify(ui.Start).Label(label)
@@ -677,6 +681,10 @@ func (a *App) searchBox(c *ui.Context, label string, width float32) ui.Element {
 // rail, its title bar, the notes panel's folders and the status bar. width 0
 // fills its parent (液态玻璃's card).
 func (a *App) macSidebar(c *ui.Context, width float32) {
+	if a.Layout() == LayoutMac {
+		a.macSourceList(c, width) // layout_mac.go
+		return
+	}
 	p := a.P()
 	layout := a.Layout()
 	glass := layout == LayoutGlass

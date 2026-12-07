@@ -130,9 +130,11 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	b := ui.ButtonBase(c.Key(id)).Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).
 		Role(ui.RoleTab).Selected(on)
 	color, iconColor := p.Text2, p.Text3
+	mac := a.Layout() == LayoutMac
+	a.macFade(b)
 	switch {
-	case on && a.consoleMotion():
-		color, iconColor = p.Text, p.Accent
+	case on && (mac || a.consoleMotion()):
+		color, iconColor = p.Text, p.Accent // the selection glides
 	case on:
 		b.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -142,8 +144,11 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	}
 	a.fadeHover(b)
 	b.Children(func() {
-		if on && a.consoleMotion() {
+		switch {
+		case on && a.consoleMotion():
 			a.navTile(c, b, "settings")
+		case on && mac:
+			a.macSel(c, "settings", p.Selected)
 		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()
@@ -282,7 +287,7 @@ func (a *App) accentSwatches(s stx, st *settingsUI) {
 			st.pickColor = !st.pickColor
 			st.color = ui.Hex(cs.Light)
 		}
-		ui.Popover(c, w, &st.pickColor, func() {
+		pick := ui.Popover(c, w, &st.pickColor, func() {
 			ui.Column(c).Width(240).Padding(4).Children(func() {
 				if ui.ColorPicker(c, &st.color).Label("自定义颜色").Changed() {
 					hex := colorHex(st.color)
@@ -290,6 +295,9 @@ func (a *App) accentSwatches(s stx, st *settingsUI) {
 				}
 			})
 		})
+		if pick.Valid() {
+			popIn(pick)
+		}
 	})
 }
 

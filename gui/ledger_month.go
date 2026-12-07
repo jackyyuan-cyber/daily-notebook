@@ -178,7 +178,7 @@ func (m *monthView) scopeFilter(c *ui.Context) {
 				a.LedgerScope = t.ID
 			}
 		}
-	}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd})
+	}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd, Panel: popIn})
 }
 
 // dayTotals are a day's (or any records') income and expense.

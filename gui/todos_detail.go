@@ -306,6 +306,7 @@ func (s *todosView) dateField(c *ui.Context, value, placeholder string) (string,
 		d.dateOpen = !d.dateOpen
 	}
 	ui.PopoverBase(c, field, &d.dateOpen, func(panel ui.Element) {
+		popIn(panel)
 		panel.Width(256).Padding(8).Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong).Margin(4, 0, 0, 0)
 		p.Shadow.Apply(panel)
 		day := todoParseDay(today())

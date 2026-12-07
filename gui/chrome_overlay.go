@@ -42,8 +42,8 @@ func (a *App) Peeking(edge string) bool {
 // now under the traffic lights (邮件 has it in its own toolbar).
 func (a *App) revealButton(c *ui.Context) {
 	l := a.Layout()
-	if !l.Mac() || l == LayoutMail || !a.PanelCollapsed || a.Focus {
-		return
+	if !l.Mac() || l == LayoutMail || l == LayoutMac || !a.PanelCollapsed || a.Focus {
+		return // 备忘录 has its own (macReveal)
 	}
 	b := a.toolBtn(c, "panel-left", "显示边栏和列表  ⌘\\", shapeSm, false)
 	b.Absolute().Top((l.Titlebar() - CtlSm) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6)

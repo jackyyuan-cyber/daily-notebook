@@ -313,7 +313,10 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	if a.Layout() == LayoutGlass {
 		r.Radius(RadiusLg)
 	}
+	mac := a.Layout() == LayoutMac
 	switch {
+	case mac:
+		s.macRowLook(r, active, picked) // layout_mac.go
 	case picked:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
 	case active && a.consoleMotion():
@@ -341,6 +344,10 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 		r.ScrollIntoView()
 	}
 	r.Children(func() {
+		if mac {
+			s.macRowBody(c, notes, i, tree, active, batching)
+			return
+		}
 		switch {
 		case active && a.consoleMotion():
 			a.selTile(c, r, "notes", RadiusSm, true)

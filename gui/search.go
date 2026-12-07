@@ -238,7 +238,7 @@ func (a *App) searchPalette(c *ui.Context) {
 			panel := ui.Column(c).Width(min(600, w-48)).MaxHeight(h*0.6).Radius(RadiusLg).Background(p.Surface).
 				Border(1, p.BorderStrong).Clip().AlignItems(ui.Stretch).Role(ui.RoleDialog).Label("搜索")
 			p.ShadowLg.Apply(panel)
-			a.overlayMotion(c, back, panel)
+			dialogEnter(c, back, panel)
 			panel.Children(func() {
 				a.paletteInput(c, st, cmdMode, forSplit)
 				ui.Scroll(c).Shrink(1).MinHeight(0).Padding(4).Children(func() {
@@ -324,9 +324,9 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 		}
 		on := i == st.index
 		row := ui.ButtonBase(c.Key(it.key)).FillWidth().MinHeight(32).Padding(6, 10).Gap(8).Radius(Radius).AlignItems(ui.Center).Justify(ui.Start).Label(it.title)
-		console := a.consoleMotion()
+		console, mac := a.consoleMotion(), a.Layout() == LayoutMac
 		if on {
-			if !console {
+			if !console && !mac {
 				row.Background(p.Active)
 			}
 			if st.scroll {
@@ -345,8 +345,11 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			iconColor = p.Text
 		}
 		row.Children(func() {
-			if on && console {
+			switch {
+			case on && console:
 				a.selTileColor(c, row, "palette", Radius, p.Active, false)
+			case on && mac:
+				a.macSel(c, "palette", p.Active) // the highlight glides with the arrows (layout_mac.go)
 			}
 			if it.cat != "" {
 				cat := categories.Get(it.cat)

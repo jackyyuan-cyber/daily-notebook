@@ -115,13 +115,7 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 	showX := hovered || on
 	switch layout {
 	case LayoutMac:
-		tab.Height(CtlSm).MinWidth(80).MaxWidth(220).Padding(0, 4, 0, 8).Radius(Radius)
-		switch {
-		case on:
-			tab.Background(a.macTone().Sel)
-		case hovered:
-			tab.Background(p.Hover)
-		}
+		a.macTabLook(tab, on) // layout_mac.go
 	case LayoutGlass:
 		tab.Height(26).MinWidth(80).MaxWidth(180).Padding(0, 4, 0, 12).Radius(13)
 		switch {
@@ -166,8 +160,14 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			key := t.Key()
 			action = func() { a.CloseTabsFor(func(x Tab) bool { return x.Key() != key }) }
 		}
-	})
+	}, popMenu)
 	tab.Children(func() {
+		if layout == LayoutMac {
+			if a.macTabBody(c, t, label, on, hovered) {
+				action = func() { a.CloseTab(i) }
+			}
+			return
+		}
 		if on && layout == LayoutConsole {
 			a.consoleTabMark(c)
 		}
