@@ -8,30 +8,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// ledgerStandIn shows the ledger's trips and subscriptions views when the
-// ledger section itself is not in this build (it is another module's).
-type ledgerStandIn struct{ a *App }
-
-func (l ledgerStandIn) view() SectionView { return l.a.LedgerViewOf(l.a.LedgerView) }
-func (l ledgerStandIn) ListTitle() string { return l.view().ListTitle() }
-func (l ledgerStandIn) ListActions(c *ui.Context) {
-	l.view().ListActions(c)
-}
-func (l ledgerStandIn) List(c *ui.Context) {
-	ui.Row(c).Padding(8, 8, 0, 8).Children(func() {
-		Seg(l.a, c, &l.a.LedgerView, []SegOption[LedgerView]{{Value: LedgerMonth, Label: "月度"}, {Value: LedgerTrips, Label: "事项预算"}, {Value: LedgerSubs, Label: "订阅"}})
-	})
-	l.view().List(c)
-}
-func (l ledgerStandIn) Page(c *ui.Context) { l.view().Page(c) }
-
-// ledgerApp is a test app showing the ledger in one of the views.
-func ledgerApp(t *testing.T, layout Layout, theme string, view LedgerView) *App {
+// ledgerViewApp is a test app showing the ledger in one of the views.
+func ledgerViewApp(t *testing.T, layout Layout, theme string, view LedgerView) *App {
 	t.Helper()
 	a := newTestApp(t, layout, theme)
-	if a.sections[SecLedger] == nil {
-		a.sections[SecLedger] = ledgerStandIn{a}
-	}
 	a.Go(SecLedger)
 	a.LedgerView = view
 	return a
@@ -73,7 +53,7 @@ func seedTrip(t *testing.T, st *store.Store) string {
 func TestTripsSnapshots(t *testing.T) {
 	for _, l := range Layouts {
 		for _, theme := range []string{"light", "dark"} {
-			a := ledgerApp(t, l, theme, LedgerTrips)
+			a := ledgerViewApp(t, l, theme, LedgerTrips)
 			id := seedTrip(t, a.Store)
 			solo, _ := a.Store.SaveTrip(store.TripInput{Name: "周末露营", Budget: 80000, Archived: true}, "")
 			_ = solo
@@ -95,7 +75,7 @@ func TestTripsSnapshots(t *testing.T) {
 }
 
 func TestTripsEmpty(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
 	tt := newTester(a)
 	tt.Frame()
 	if !tt.HasText("没有事项") {
@@ -104,7 +84,7 @@ func TestTripsEmpty(t *testing.T) {
 }
 
 func TestTripCreateAndDelete(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
 	tt := newTester(a)
 	tt.Frame()
 	if err := tt.Click("新事项"); err != nil {
@@ -152,7 +132,7 @@ func TestTripCreateAndDelete(t *testing.T) {
 }
 
 func TestTripPlanAndExpense(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	tt := newTester(a)
 	tt.Frame()
@@ -218,7 +198,7 @@ func TestTripPlanAndExpense(t *testing.T) {
 }
 
 func TestTripSettleUp(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	tt := newTester(a)
 	tt.Frame()
@@ -242,7 +222,7 @@ func TestTripSettleUp(t *testing.T) {
 }
 
 func TestTripListKeys(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
 	first := seedTrip(t, a.Store)
 	second, _ := a.Store.SaveTrip(store.TripInput{Name: "另一个"}, "")
 	tt := newTester(a)
@@ -279,9 +259,10 @@ func TestTripRange(t *testing.T) {
 }
 
 func TestTripExpenseSplitByAmount(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
-	tt := newTester(a)
+	// Tall enough that the bill form's buttons show under the ledger's view switch.
+	tt := ui.NewTesterWith(a.View, 1280, 1100, ui.TesterOptions{})
 	tt.Frame()
 	if err := tt.Click("记一笔"); err != nil {
 		t.Fatal(err)
@@ -342,7 +323,7 @@ func TestTripExpenseEditor(t *testing.T) {
 }
 
 func TestTripNarrowAndPlanSnapshots(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "dark", LedgerTrips)
+	a := ledgerViewApp(t, LayoutConsole, "dark", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	plans, _ := a.Store.ListPlans(id)
 	tt := newTester(a)

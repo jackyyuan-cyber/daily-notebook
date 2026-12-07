@@ -37,7 +37,7 @@ func seedSubs(t *testing.T, st *store.Store) string {
 func TestSubsSnapshots(t *testing.T) {
 	for _, l := range Layouts {
 		for _, theme := range []string{"light", "dark"} {
-			a := ledgerApp(t, l, theme, LedgerSubs)
+			a := ledgerViewApp(t, l, theme, LedgerSubs)
 			gpt := seedSubs(t, a.Store)
 			tt := newTester(a)
 			tt.Frame()
@@ -57,7 +57,7 @@ func TestSubsSnapshots(t *testing.T) {
 }
 
 func TestSubsEmpty(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
 	tt := newTester(a)
 	tt.Frame()
 	if !tt.HasText("没有订阅") || tt.HasText("概览") {
@@ -66,7 +66,7 @@ func TestSubsEmpty(t *testing.T) {
 }
 
 func TestSubAddFromBrand(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
 	tt := newTester(a)
 	tt.Frame()
 	if err := tt.Click("新订阅"); err != nil {
@@ -105,7 +105,7 @@ func TestSubAddFromBrand(t *testing.T) {
 }
 
 func TestSubStopDeleteUndo(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
 	gpt := seedSubs(t, a.Store)
 	tt := newTester(a)
 	a.OpenSub(gpt, false)
@@ -144,7 +144,7 @@ func TestSubStopDeleteUndo(t *testing.T) {
 }
 
 func TestSubsListKeysAndEscape(t *testing.T) {
-	a := ledgerApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
 	seedSubs(t, a.Store)
 	tt := newTester(a)
 	tt.Frame()
