@@ -507,3 +507,29 @@ func TestModels(t *testing.T) {
 		t.Errorf("models %v, err %v, want %v", got, err, want)
 	}
 }
+
+// TestResume: a conversation read back as words goes on: the model gets
+// its turns as text, and the open note with the question.
+func TestResume(t *testing.T) {
+	chat := newChatService(t, func(_ int, w http.ResponseWriter, _ *http.Request) {
+		s := startChat(w)
+		s.text("是去年秋天。")
+		s.finish("stop")
+	})
+	said := []Exchange{{"以前去过吗", "去过一次。"}, {"一个没答完的问题", ""}}
+	th, outcome, err := New(chat.config(), &notebook{}).Run(context.Background(),
+		Turn{Thread: Resume(said), Note: "# 京都", Today: "2026-12-07", Ask: "哪一年"}, func(Event) {})
+	if err != nil || outcome != Finished {
+		t.Fatalf("outcome %v, err %v", outcome, err)
+	}
+	msgs := chat.requests()[0].body.Messages
+	if len(msgs) != 4 || msgs[1].Content != "以前去过吗" || msgs[2].Role != "assistant" || msgs[2].Content != "去过一次。" {
+		t.Fatalf("the model got %+v", msgs)
+	}
+	if !strings.Contains(msgs[3].Content, "<open_note>\n# 京都\n</open_note>") || !strings.HasSuffix(msgs[3].Content, "哪一年") {
+		t.Errorf("the question went as %q, want the note before it", msgs[3].Content)
+	}
+	if th.said[len(th.said)-1] != (Exchange{"哪一年", "是去年秋天。"}) {
+		t.Errorf("the thread ends with %+v", th.said[len(th.said)-1])
+	}
+}

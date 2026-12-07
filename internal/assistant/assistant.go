@@ -183,13 +183,19 @@ type Thread struct {
 	claude []anthropic.MessageParam
 	chat   []chatMessage
 	// said is every finished turn in plain words.
-	said []exchange
+	said []Exchange
 	// note is the open note as the conversation last got it.
 	note string
 }
 
-// exchange is a question and the answer's text.
-type exchange struct{ ask, reply string }
+// Exchange is a finished turn in plain words: a question and the text of
+// the answer.
+type Exchange struct{ Ask, Reply string }
+
+// Resume is the thread of a conversation of which only the words were
+// kept, as one read back from disk: the model gets its turns as text, and
+// the open note again.
+func Resume(said []Exchange) Thread { return Thread{said: slices.Clone(said)} }
 
 // Turn is one question in a conversation.
 type Turn struct {
@@ -309,8 +315,8 @@ func (c *Client) wire(th Thread) wire {
 		if !same {
 			w.messages = nil
 			for _, x := range th.said {
-				if x.reply != "" {
-					w.messages = append(w.messages, chatMessage{Role: "user", Content: x.ask}, chatMessage{Role: "assistant", Content: x.reply})
+				if x.Reply != "" {
+					w.messages = append(w.messages, chatMessage{Role: "user", Content: x.Ask}, chatMessage{Role: "assistant", Content: x.Reply})
 				}
 			}
 		}
@@ -320,10 +326,10 @@ func (c *Client) wire(th Thread) wire {
 	if !same {
 		w.messages = nil
 		for _, x := range th.said {
-			if x.reply != "" {
+			if x.Reply != "" {
 				w.messages = append(w.messages,
-					anthropic.NewUserMessage(anthropic.NewTextBlock(x.ask)),
-					anthropic.NewAssistantMessage(anthropic.NewTextBlock(x.reply)))
+					anthropic.NewUserMessage(anthropic.NewTextBlock(x.Ask)),
+					anthropic.NewAssistantMessage(anthropic.NewTextBlock(x.Reply)))
 			}
 		}
 	}
@@ -379,7 +385,7 @@ func (c *Client) Run(ctx context.Context, t Turn, emit func(Event)) (Thread, Out
 		case stopEnd:
 			next := Thread{
 				made: c.made(),
-				said: append(slices.Clip(t.Thread.said), exchange{t.Ask, said.String()}),
+				said: append(slices.Clip(t.Thread.said), Exchange{t.Ask, said.String()}),
 				note: t.Note,
 			}
 			w.keep(&next)
