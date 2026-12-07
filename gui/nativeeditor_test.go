@@ -2,7 +2,9 @@ package gui
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -508,7 +510,7 @@ func TestCardOf(t *testing.T) {
 		{icon: "file-code-corner", title: "HTML", sub: "& hi"},
 		{icon: "file-spreadsheet", title: "预算.xlsx", sub: "Excel · 2 KB"},
 		{icon: "file-text", title: "resume.pdf", sub: "PDF · 2 页 · 200 KB"},
-		{icon: "paperclip", title: "notes.zip", sub: "9 KB"},
+		{icon: "paperclip", title: "notes.zip", sub: "ZIP · 9 KB"},
 	}
 	for i, w := range want {
 		if got := cardOf(json.RawMessage(cardBlocks[i])); got != w {
@@ -907,5 +909,100 @@ func TestHTMLFrame(t *testing.T) {
 	if !strings.Contains(f, `<iframe sandbox="allow-scripts" srcdoc="`) || strings.Contains(f, "allow-same-origin") ||
 		!strings.Contains(f, "&lt;script&gt;alert(&#34;&amp;&#34;)") {
 		t.Errorf("frame %s", f)
+	}
+}
+
+// fakeFiles records what the cards' buttons ask of the stored files.
+type fakeFiles struct{ calls []string }
+
+func (f *fakeFiles) QuickLook(_ context.Context, file, name string) error {
+	f.calls = append(f.calls, "look "+file+" "+name)
+	return nil
+}
+func (f *fakeFiles) OpenCopy(_ context.Context, file, name string) error {
+	f.calls = append(f.calls, "open "+file+" "+name)
+	return errors.New("文件不在这台设备上")
+}
+func (f *fakeFiles) SaveAs(_ context.Context, file, name string) (string, error) {
+	f.calls = append(f.calls, "save "+file+" "+name)
+	return "/tmp/x", nil
+}
+
+// TestNativeEditorCardButtons: a file's card has Quick Look, open and save
+// as at its right, which ask the stored files and tell what went wrong; a
+// file not saved yet has them off; a link card opens its link.
+func TestNativeEditorCardButtons(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, "light")
+	files := &fakeFiles{}
+	a.Svc.Get = func(name string) any {
+		if name == "files" {
+			return files
+		}
+		return nil
+	}
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "附件"})
+	doc := `{"type":"doc","content":[` +
+		`{"type":"attachment","attrs":{"media":"m1","file":"m1.pdf","name":"报告.docx","size":2048,"mime":"","uploadKey":null}},` +
+		`{"type":"attachment","attrs":{"media":null,"file":null,"name":"上传中.zip","size":10,"mime":"","uploadKey":"k"}},` +
+		`{"type":"linkCard","attrs":{"href":"https://example.com/a","view":"card","title":"例子","description":"","site":"example.com","image":""}},` +
+		`{"type":"paragraph"}]}`
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "", OpenTasks: []string{}})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	nd := a.nativeDocs()["note:"+id]
+	if nd == nil || len(nd.spots) != 3 {
+		t.Fatalf("cards: %v", nd)
+	}
+	tt.Image()
+	spotOf := func(name string) *cardSpot {
+		for att, s := range nd.spots {
+			if att.Name == name {
+				return s
+			}
+		}
+		t.Fatalf("no card %q", name)
+		return nil
+	}
+	click := func(s *cardSpot, i int) {
+		r := s.buttonRect(i)
+		tt.Move(r.X+r.W/2, r.Y+r.H/2)
+		tt.Frame()
+		tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+		tt.Frame()
+	}
+	file := spotOf("报告.docx")
+	if len(file.buttons) != 3 || file.buttons[0].tip != "快速查看" || file.buttons[0].off {
+		t.Fatalf("buttons %+v", file.buttons)
+	}
+	r := file.buttonRect(0)
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Image()
+	snapshot(t, tt, "native-card-buttons")
+	if file.hover != 0 {
+		t.Errorf("hover %d", file.hover)
+	}
+	click(file, 0)
+	click(file, 1)
+	tt.Frame()
+	if !tt.HasText("文件不在这台设备上") {
+		t.Errorf("no toast: %q", tt.Texts())
+	}
+	click(file, 2)
+	if got := strings.Join(files.calls, "|"); got != "look m1.pdf 报告.docx|open m1.pdf 报告.docx|save m1.pdf 报告.docx" {
+		t.Errorf("calls %s", got)
+	}
+	pending := spotOf("上传中.zip")
+	click(pending, 0)
+	if !pending.buttons[0].off || len(files.calls) != 3 {
+		t.Errorf("a file not saved yet: %v", files.calls)
+	}
+	link := spotOf("例子")
+	click(link, 0)
+	if urls := tt.OpenedURLs(); len(urls) != 1 || urls[0] != "https://example.com/a" {
+		t.Errorf("opened %q", urls)
 	}
 }

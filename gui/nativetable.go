@@ -427,14 +427,33 @@ func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed ui.Element) {
 	px, py, over := ed.PointerPosition()
 	b := ed.Bounds()
 	x, y := b.X+px, b.Y+py
-	if over && ed.Clicked() {
-		for att, s := range nd.spots {
-			r := s.rect
-			if s.shown && x >= r.X && y >= r.Y && x < r.X+r.W && y < r.Y+r.H && attachmentAt(nd.rt.Text(), att) >= 0 {
-				a.editHTML(nd, att)
-				return
-			}
+	// The cards' buttons light under the pointer; a click runs one, or
+	// opens the code of an HTML block clicked elsewhere.
+	clicked := over && ed.Clicked()
+	for att, s := range nd.spots {
+		r := s.rect
+		in := over && s.shown && x >= r.X && y >= r.Y && x < r.X+r.W && y < r.Y+r.H
+		hover := -1
+		if in {
+			hover = s.buttonAt(x, y)
 		}
+		if hover != s.hover {
+			s.hover = hover
+			a.Invalidate()
+		}
+		if !clicked || !in || attachmentAt(nd.rt.Text(), att) < 0 {
+			continue
+		}
+		clicked = false
+		switch {
+		case hover >= 0 && !s.buttons[hover].off:
+			s.buttons[hover].run(c)
+		case hover < 0 && s.html:
+			a.editHTML(nd, att)
+		}
+	}
+	if over && ed.Clicked() && !clicked {
+		return // a card's
 	}
 	nd.hover = nil
 	if over {
