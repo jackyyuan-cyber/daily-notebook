@@ -60,6 +60,16 @@ func (a *App) glassCardMaterial() glassLook {
 	}
 }
 
+// glassCapsuleMaterial is a capsule on the page: in light, a flat gray a
+// shade under the white page, so the toolbar row reads as its own band.
+func (a *App) glassCapsuleMaterial() glassLook {
+	p := a.P()
+	if p.Dark {
+		return a.glassMaterial()
+	}
+	return glassLook{fill: p.Surface2, edge: ui.RGBA(0, 0, 0, 0.04)}
+}
+
 func (a *App) glassMaterialOf(card bool) glassLook {
 	if a.P().Dark {
 		return glassLook{
@@ -106,7 +116,7 @@ func (g glassLook) apply(e ui.Element) ui.Element {
 func (a *App) glassCapsule(c *ui.Context, children func()) ui.Element {
 	e := ui.Row(c).Height(32).Shrink(0).Padding(0, 3).Gap(2).Radius(16).AlignItems(ui.Center).
 		Transition(ui.ElementTransition{Width: true, Animation: &animSlide})
-	a.glassMaterial().apply(e)
+	a.glassCapsuleMaterial().apply(e)
 	return e.Children(children)
 }
 
@@ -150,8 +160,8 @@ func (a *App) glassDock(c *ui.Context) {
 	})
 }
 
-// glassListCol is the module's list, its title larger, and the one line of
-// the layout down its right edge, from under the toolbar row.
+// glassListCol is the module's list, its title larger; its shade alone
+// sets it off from the white page, with no line between.
 func (a *App) glassListCol(c *ui.Context) {
 	p := a.P()
 	sv := a.SectionView(a.Section)
@@ -161,7 +171,6 @@ func (a *App) glassListCol(c *ui.Context) {
 		}
 		a.ColHeaderCount(c, sv.ListTitle(), listCount(sv), func() { sv.ListActions(c) })
 		ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
-		ui.Box(c).Absolute().Top(TitlebarH).Bottom(0).Right(0).Width(1).Background(p.Border).PassThrough()
 	})
 }
 
@@ -325,7 +334,7 @@ func (a *App) glassFocusExit(c *ui.Context) {
 	p := a.P()
 	b := ui.ButtonBase(c.Key("glass-focus-exit")).Absolute().Top((TitlebarH-32)/2).Right(8).
 		Height(32).Padding(0, 8, 0, 14).Gap(8).Radius(16).AlignItems(ui.Center).Label("退出专注").Tooltip("退出专注  esc")
-	a.glassMaterial().apply(b)
+	a.glassCapsuleMaterial().apply(b)
 	pose := ui.Pose{Fade: 0.45}
 	if b.Hovered() {
 		pose = ui.Pose{}

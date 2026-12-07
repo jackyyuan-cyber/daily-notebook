@@ -689,7 +689,7 @@ func (m *monthView) monthBars(c *ui.Context, months []store.MonthTotal) {
 	}
 	note := ""
 	if n > 0 {
-		note = "月均 " + ledgerYuan0(sum/int64(n))[len("¥"):]
+		note = "月均 " + ledgerYuan0(sum / int64(n))[len("¥"):]
 	}
 	m.secHead(c, "近 6 个月", note)
 	ui.Row(c).Height(176).Padding(8, 0, 0, 0).AlignItems(ui.Stretch).Children(func() {
