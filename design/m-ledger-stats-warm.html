@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="blue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记账统计页 · 暖光</title>
+<style>
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --rounded: ui-rounded, "SF Pro Rounded", -apple-system, "PingFang SC", sans-serif;
+}
+/* the theme color, as the app's presets give it */
+:root[data-accent="blue"]  { --acc: #1f6fd6; --acc-d: #5a9cf8; }
+:root[data-accent="amber"] { --acc: #b7791f; --acc-d: #e5a03a; }
+:root[data-accent="wine"]  { --acc: #a55968; --acc-d: #e9a7b3; }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --desk: #e9e9ed; --desk-text: #1d1d1f; --desk-3: #8e8e93;
+  --label: #1f1d1c; --l2: rgba(40,36,34,.6); --l3: rgba(40,36,34,.32);
+  /* the wash: deep at the top, pale where the sheet begins */
+  --g1: color-mix(in oklab, var(--acc) 64%, #0c0d12);
+  --g2: color-mix(in oklab, var(--acc) 86%, #ffffff);
+  --g3: color-mix(in oklab, var(--acc) 40%, #ffffff);
+  --g4: color-mix(in oklab, var(--acc) 7%, #ffffff);
+  --ink: color-mix(in oklab, var(--acc) 80%, #000);
+  --soft: color-mix(in oklab, var(--acc) 14%, #ffffff);
+  --pn1: rgba(255,255,255,.5); --pn2: rgba(255,255,255,.86); --pn-line: rgba(255,255,255,.9);
+  --tk: rgba(255,255,255,.92); --fill: color-mix(in oklab, var(--acc) 10%, rgba(0,0,0,.05));
+  --list: #f6f7f8; --rail: #eef0f2; --border: #e5e7ea; --text3: #868b93;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --desk: #0c0c0d; --desk-text: #ececee; --desk-3: #6f6f76;
+  --label: #f1ece6; --l2: rgba(241,236,230,.6); --l3: rgba(241,236,230,.3);
+  --g1: color-mix(in oklab, var(--acc-d) 34%, #0b0b0d);
+  --g2: color-mix(in oklab, var(--acc-d) 52%, #0b0b0d);
+  --g3: color-mix(in oklab, var(--acc-d) 20%, #0b0b0d);
+  --g4: color-mix(in oklab, var(--acc-d) 6%, #0f0f11);
+  --ink: var(--acc-d);
+  --soft: color-mix(in oklab, var(--acc-d) 16%, transparent);
+  --pn1: rgba(255,255,255,.09); --pn2: rgba(255,255,255,.04); --pn-line: rgba(255,255,255,.14);
+  --tk: rgba(255,255,255,.07); --fill: rgba(255,255,255,.08);
+  --list: #17181b; --rail: #0f1012; --border: #25272b; --text3: #74767c;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--desk-text); font: 13px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+.n { font-family: var(--rounded); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.2px; }
+.n i { font-style: normal; font-size: .68em; font-weight: 600; letter-spacing: 0; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- the board ---------- */
+.bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px;
+  background: color-mix(in srgb, var(--desk) 86%, transparent); backdrop-filter: blur(12px); }
+.bar h1 { font-size: 14px; font-weight: 600; margin: 0 8px 0 0; white-space: nowrap; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 14px; background: rgba(127,127,127,.14); }
+.seg button { all: unset; cursor: pointer; white-space: nowrap; height: 24px; padding: 0 12px; border-radius: 12px; font-size: 12px; color: var(--desk-3); display: flex; align-items: center; }
+.seg button[aria-pressed="true"] { background: rgba(255,255,255,.95); color: #1d1d1f; font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; }
+.stage { padding: 4px 20px 40px; }
+.fit { width: 100%; max-width: 1280px; margin: 0 auto; }
+.fit > .win { transform-origin: 0 0; }
+
+/* ---------- the window ---------- */
+.win { width: 1280px; height: 820px; display: grid; grid-template: 36px 1fr / 44px 292px 1fr; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.25), 0 24px 60px rgba(0,0,0,.2); background: var(--g4); }
+.win.page-only { width: 944px; height: 780px; grid-template: 1fr / 1fr; }
+.win.page-only .title, .win.page-only .rail, .win.page-only .list { display: none; }
+.title { grid-column: 1 / -1; position: relative; display: flex; align-items: center; justify-content: center; background: var(--rail); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text3); }
+.lights { position: absolute; left: 12px; display: flex; gap: 8px; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.rail { background: var(--rail); border-right: 1px solid var(--border); }
+.list { background: var(--list); border-right: 1px solid var(--border); padding: 0 4px; color: var(--label); }
+.lhead { height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; }
+.lhead b { flex: 1; font-weight: 600; }
+.add { height: 24px; padding: 0 8px; border-radius: 5px; background: var(--acc); color: #fff; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; }
+:root[data-theme="dark"] .add { background: var(--acc-d); color: #111; }
+.lrow { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 5px; min-height: 40px; }
+.lrow.on { background: color-mix(in srgb, var(--acc) 12%, transparent); }
+.lday { display: flex; justify-content: space-between; padding: 16px 8px 4px; color: var(--text3); font-size: 12px; }
+.lt { width: 24px; height: 24px; border-radius: 5px; display: grid; place-items: center; }
+.lt svg { width: 14px; height: 14px; }
+
+/* ---------- the page: a wash with the month on it, a sheet under it ---------- */
+.page { position: relative; overflow: hidden; background: var(--g4); color: var(--label); }
+.wash { position: absolute; inset: 0 0 auto 0; height: 460px;
+  background: linear-gradient(180deg, var(--g1) 0%, var(--g2) 46%, var(--g3) 74%, var(--g4) 100%); }
+.top { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 28px; color: #fff; z-index: 3; }
+.top b { font-size: 13px; font-weight: 600; opacity: .9; }
+.gb { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.1); }
+.gb svg { width: 14px; height: 14px; }
+
+.stat { position: absolute; top: 56px; left: 28px; right: 28px; color: #fff; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; }
+.stat small { display: block; font-size: 13px; line-height: 18px; opacity: .76; }
+.stat .big { font-size: 46px; line-height: 52px; font-weight: 800; display: block; margin: 2px 0 2px; }
+.stat .big i { font-size: .5em; font-weight: 600; }
+.stat .line { font-size: 13px; opacity: .76; font-variant-numeric: tabular-nums; }
+.pill { margin-top: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 15px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #fff;
+  background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.1); backdrop-filter: blur(10px); }
+.pill b { font: 700 13px var(--rounded); font-variant-numeric: tabular-nums; }
+.pill svg { width: 13px; height: 13px; }
+
+.fig { position: absolute; left: 0; top: 178px; z-index: 2; }
+.fig text { font: 500 11px var(--rounded); fill: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; }
+.fig .nm { font: 400 12px var(--font); fill: #fff; }
+.fig .amt { font: 700 12px var(--rounded); fill: #fff; }
+
+.sheet { position: absolute; left: 12px; right: 12px; top: 418px; bottom: 0; border-radius: 26px 26px 0 0; padding: 20px 16px 0; z-index: 4;
+  background: linear-gradient(180deg, var(--pn1), var(--pn2) 120px); backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--pn-line), 0 -12px 34px rgba(0,0,0,.08); display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-content: start; }
+.lb { display: flex; justify-content: space-between; align-items: baseline; margin: 0 8px 10px; color: var(--l2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lb b { font: 600 15px/20px var(--font); color: var(--label); }
+.rows { display: grid; gap: 6px; }
+.r { display: flex; align-items: center; gap: 12px; background: var(--tk); border-radius: 18px; padding: 7px 16px 7px 10px; min-height: 52px; box-shadow: inset 0 1px 0 var(--pn-line); position: relative; overflow: hidden; }
+.r .tx { flex: 1; min-width: 0; position: relative; }
+.r .tx b { display: block; font-weight: 500; font-size: 14px; line-height: 19px; }
+.r .tx span { display: block; font-size: 12px; line-height: 16px; color: var(--l2); font-variant-numeric: tabular-nums; }
+.r .am { font-size: 15px; position: relative; }
+.ti { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; position: relative; }
+.ti svg { width: 17px; height: 17px; }
+
+.card { background: var(--tk); border-radius: 18px; padding: 14px 16px 12px; box-shadow: inset 0 1px 0 var(--pn-line); }
+.months { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; height: 172px; }
+.months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.months i { width: 18px; border-radius: 6px; background: var(--fill); min-height: 4px; }
+.months .on i { background: var(--ink); }
+.months em { font: 600 11px var(--rounded); font-style: normal; color: var(--l2); font-variant-numeric: tabular-nums; }
+.months .on em { color: var(--label); }
+.months span { font-size: 11px; color: var(--l2); }
+.months .on span { color: var(--label); font-weight: 600; }
+.foot { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; font-size: 12px; color: var(--l2); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--label) 8%, transparent); }
+.foot b { font: 700 13px var(--rounded); color: var(--label); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>记账统计页 · 暖光</h1>
+  <div class="seg" id="frame"><button data-v="page" aria-pressed="true">只看页面 1:1</button><button data-v="win" aria-pressed="false">整个窗口</button></div>
+  <div class="seg" id="theme"><button data-v="light" aria-pressed="true">浅色</button><button data-v="dark" aria-pressed="false">深色</button></div>
+  <div class="seg" id="accent"><button data-v="blue" aria-pressed="true">蓝</button><button data-v="amber" aria-pressed="false">琥珀</button><button data-v="wine" aria-pressed="false">暖光酒红</button></div>
+</div>
+<div class="stage"><div id="stage"></div></div>
+
+<script>
+const CATS = [
+  { k: '居住', c: '#8b7fd6', ic: 'home', amt: 3800.00, n: 1 },
+  { k: '交通', c: '#5b8bd6', ic: 'bus', amt: 2074.67, n: 2 },
+  { k: '餐饮', c: '#d97757', ic: 'utensils', amt: 608.00, n: 9 },
+  { k: '购物', c: '#d26ba0', ic: 'bag', amt: 220.50, n: 1 },
+  { k: '娱乐', c: '#4aa58f', ic: 'film', amt: 68.00, n: 1 },
+];
+const EXPENSE = 6771.17, INCOME = 18500, ELAPSED = 6, DAYS = 31;
+const THIS = [[3800, 0, 46], [0, 0, 104], [0, 2074.67, 98], [0, 0, 305.5], [0, 0, 236], [0, 0, 107]];
+const MONTHS = [['7月', 0], ['8月', 300], ['9月', 321], ['10月', 465], ['11月', 9233], ['12月', 6771.17]];
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 18v3M16 18v3"/>',
+  utensils: '<path d="M4 3v7a2 2 0 0 0 2 2h1v9M8 3v6M6 3v6M17 21V3c-2 0-3 2-3 6v5h3"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  chart: '<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-7"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>', split: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/>',
+  left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>', filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24">${ICONS[n]}</svg>`;
+const fig = (v, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = v => { const [a, b] = fig(v).split('.'); return `${a}<i>.${b}</i>`; };
+
+function smooth(pts) {
+  const n = pts.length, dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); m.push((pts[i + 1][1] - pts[i][1]) / dx[i]); }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) d += ` C${(pts[i][0] + dx[i] / 3).toFixed(1)},${(pts[i][1] + t[i] * dx[i] / 3).toFixed(1)} ${(pts[i + 1][0] - dx[i] / 3).toFixed(1)},${(pts[i + 1][1] - t[i + 1] * dx[i] / 3).toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+  return d;
+}
+function calm(inc) {
+  const sm = inc.map((v, i) => (inc[i - 1] ?? v) * .15 + v * .7 + (inc[i + 1] ?? v) * .15);
+  const k = inc.reduce((a, c) => a + c, 0) / (sm.reduce((a, c) => a + c, 0) || 1);
+  const out = [0]; sm.forEach(v => out.push(out[out.length - 1] + v * k)); return out;
+}
+
+// K2, in white on the wash: the running total from 0, split into what it
+// went to, each layer fading down to the floor; a bar a day along it.
+// The axis runs over the days gone by, so the curve always fills the width.
+function chart(w) {
+  const L = 28, R = 132, top = 10, floor = 196, h = 226;
+  const x = d => L + (w - L - R) * d / ELAPSED;
+  const y = v => floor - (floor - top) * v / (EXPENSE * 1.04);
+  const b = [0, 1, 2].map(k => calm(THIS.map(d => d.slice(0, k + 1).reduce((a, c) => a + c, 0))));
+  const pts = a => a.map((v, d) => [x(d), y(v)]);
+  const ex = x(ELAPSED), ey = y(b[2][ELAPSED]);
+  let s = `<svg class="fig" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>
+    <linearGradient id="wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".46"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient></defs>`;
+  for (let k = 2; k >= 0; k--) {
+    const up = pts(b[k]), low = k ? pts(b[k - 1]).reverse() : [[ex, floor], [x(0), floor]];
+    s += `<path d="${smooth(up)} L${low.map(p => p.map(n => n.toFixed(1)).join(',')).join(' L')} Z" fill="url(#wf)" fill-opacity="${[1, .78, .56][k]}"/>`;
+    if (k < 2) s += `<path d="${smooth(up)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>`;
+  }
+  s += `<path d="${smooth(pts(b[2]))}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+  for (let d = 0; d < ELAPSED; d++) {
+    const cx = (x(d) + x(d + 1)) / 2, v = THIS[d].reduce((a, c) => a + c, 0);
+    const bh = Math.max(4, Math.min(26, Math.sqrt(v / 400) * 9));
+    s += `<rect x="${(cx - 3).toFixed(1)}" y="${(floor - bh).toFixed(1)}" width="6" height="${bh.toFixed(1)}" rx="3" fill="#fff" fill-opacity=".85"/>`;
+  }
+  [['居住', 3800], ['交通', 2075], ['其他', 897]].forEach(([n, v], k) => {
+    const lo = k ? b[k - 1][ELAPSED] : 0, hi = b[k][ELAPSED];
+    s += `<text x="${ex + 14}" y="${y((lo + hi) / 2) + 4}"><tspan class="nm">${n}</tspan> <tspan class="amt" dx="4">${fig(v, 0)}</tspan></text>`; });
+  s += `<circle cx="${ex}" cy="${ey}" r="9" fill="#fff" fill-opacity=".25"/><circle cx="${ex}" cy="${ey}" r="4.5" fill="#fff"/>`;
+  for (let d = 0; d < ELAPSED; d++)
+    s += `<text x="${(x(d) + x(d + 1)) / 2}" y="${floor + 20}" text-anchor="middle">${d === ELAPSED - 1 ? '今天' : d + 1 + '日'}</text>`;
+  return s + '</svg>';
+}
+
+function page() {
+  const max = Math.max(...MONTHS.map(m => m[1]));
+  return `<div class="page">
+    <div class="wash"></div>
+    <div class="top"><b>概览</b><span class="gb">${ic('split')}</span></div>
+    <div class="stat">
+      <div><small>12 月支出</small><span class="big n"><i>¥</i>${money(EXPENSE)}</span>
+        <div class="line">收入 ${fig(INCOME)} · 结余 ${fig(INCOME - EXPENSE)} · 日均 ${fig(1128.53)}</div></div>
+      <span class="pill">${ic('down')}比 11 月同期少 <b>¥429</b></span>
+    </div>
+    ${chart(944)}
+    <div class="sheet">
+      <div>
+        <div class="lb"><b>花在哪儿</b><span>5 类 · 14 笔</span></div>
+        <div class="rows">${CATS.map(c => `<div class="r"><span class="ti" style="background:${c.c}24;color:${c.c}">${ic(c.ic)}</span>
+          <span class="tx"><b>${c.k}</b><span>${c.n} 笔 · ${(c.amt / EXPENSE * 100).toFixed(c.amt / EXPENSE < .1 ? 1 : 0)}%</span></span>
+          <span class="am n">${money(c.amt)}</span></div>`).join('')}</div>
+      </div>
+      <div>
+        <div class="lb"><b>近 6 个月</b><span>支出</span></div>
+        <div class="card">
+          <div class="months">${MONTHS.map((m, i) => `<div class="${i === 5 ? 'on' : ''}"><em>${m[1] ? (m[1] >= 1000 ? (m[1] / 1000).toFixed(1) + 'k' : Math.round(m[1])) : '–'}</em><i style="height:${Math.max(4, m[1] / max * 120)}px"></i><span>${m[0]}</span></div>`).join('')}</div>
+          <div class="foot"><span>月均</span><b>2,848</b></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function listCol() {
+  const t = (c, n) => `<span class="lt" style="background:${c}24;color:${c}">${ic(n)}</span>`;
+  const rows = [['今天 周日', '-107.00', [['餐饮 · 一兰拉面', '#d97757', 'utensils', '-72.00'], ['午餐', '#d97757', 'utensils', '-35.00']]],
+    ['昨天 周六', '-236.00', [['电影演出 · 电影', '#4aa58f', 'film', '-68.00'], ['午餐', '#d97757', 'utensils', '-168.00']]],
+    ['12月4日 周五', '-305.50', [['购物', '#d26ba0', 'bag', '-220.50'], ['午餐', '#d97757', 'utensils', '-85.00']]],
+    ['12月3日 周四', '-2,172.67', [['交通 · 机票', '#5b8bd6', 'bus', '-2,066.67'], ['餐饮 · 拉面', '#d97757', 'utensils', '-60.00'], ['午餐', '#d97757', 'utensils', '-38.00']]]];
+  return `<div class="list"><div class="lhead"><b>2026年12月</b><span style="color:var(--text3);display:flex;gap:6px">${ic('left')}${ic('right')}${ic('filter')}</span><span class="add">${ic('plus')}记一笔</span></div>
+    <div class="lrow on">${t('#868b93', 'chart')}<span style="flex:1">概览</span></div>
+    ${rows.map(([d, s, rs]) => `<div class="lday"><b style="font-weight:500">${d}</b><span>${s}</span></div>` + rs.map(r => `<div class="lrow">${t(r[1], r[2])}<span style="flex:1">${r[0]}</span><span style="font-variant-numeric:tabular-nums">${r[3]}</span></div>`).join('')).join('')}</div>`;
+}
+const state = { frame: 'page' };
+function render() {
+  const po = state.frame === 'page';
+  document.getElementById('stage').innerHTML = `<div class="fit"><div class="win ${po ? 'page-only' : ''}">
+    <div class="title"><span class="lights"><i></i><i></i><i></i></span>记账 / 2026年12月</div><div class="rail"></div>${listCol()}${page()}</div></div>`;
+  fit();
+}
+function fit() { document.querySelectorAll('.fit').forEach(f => { const w = f.firstElementChild, s = Math.min(1, f.clientWidth / w.offsetWidth);
+  w.style.transform = `scale(${s})`; f.style.height = w.offsetHeight * s + 'px'; }); }
+function seg(id, fn) { const el = document.getElementById(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); }); }
+seg('frame', v => { state.frame = v; render(); });
+seg('theme', v => document.documentElement.dataset.theme = v);
+seg('accent', v => document.documentElement.dataset.accent = v);
+addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>
