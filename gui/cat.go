@@ -11,6 +11,7 @@ import (
 
 // catIconSizes are a size's tile, glyph and corner radius (.cat-ico, .sm, .xs).
 var catIconSizes = map[string]struct{ tile, glyph, radius float32 }{
+	"lg": {28, 15, RadiusLg},
 	"md": {24, 14, Radius},
 	"sm": {20, 12, Radius},
 	"xs": {16, 11, RadiusSm},
@@ -18,7 +19,7 @@ var catIconSizes = map[string]struct{ tile, glyph, radius float32 }{
 
 // CatIcon is a category's icon in its group's color: on a tile tinted with
 // it, or bare (just the colored glyph) where it sits inside a chip or a line
-// of text. size is "xs", "sm" or "md".
+// of text. size is "xs", "sm", "md" or "lg".
 func (a *App) CatIcon(c *ui.Context, key, size string, bare bool) ui.Element {
 	s, ok := catIconSizes[size]
 	if !ok {

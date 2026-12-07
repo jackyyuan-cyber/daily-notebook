@@ -59,7 +59,7 @@ func (a *App) FolderNav(c *ui.Context, tags bool) {
 	p := a.P()
 	st := Local(a, "folder-nav", func() *folderNav { return &folderNav{} })
 	tree := a.folderTree()
-	look := navLook{h: Ctl}
+	look := navLook{h: CtlLg}
 	a.unfoldTo(st, tree)
 
 	root := ui.Column(c.Key("folder-nav")).AlignItems(ui.Stretch)

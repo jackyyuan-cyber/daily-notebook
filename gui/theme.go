@@ -43,7 +43,7 @@ const (
 	Ctl   = 28
 	CtlLg = 32
 
-	GlassGap    = 6
+	GlassGap    = 8
 	GlassRadius = 12
 )
 
@@ -95,18 +95,19 @@ func NewPalette(dark bool, accent Accent) *Palette {
 	var p Palette
 	p.Dark = dark
 	if !dark {
-		p.BgRail = ui.Hex("#eef0f2")
-		p.BgSidebar = ui.Hex("#f6f7f8")
-		p.BgList = ui.Hex("#f6f7f8")
+		// Three levels: the sidebar card, the list on the window, the page.
+		p.BgSidebar = ui.Hex("#e9e9ec")
+		p.BgList = ui.Hex("#f6f6f7")
+		p.BgRail = p.BgList
 		p.BgMain = ui.Hex("#ffffff")
 		p.Surface = ui.Hex("#ffffff")
-		p.Surface2 = ui.Hex("#f2f3f5")
-		p.Border = ui.Hex("#e5e7ea")
-		p.BorderStrong = ui.Hex("#d1d4d9")
-		p.Text = ui.Hex("#17181a")
-		p.Text2 = ui.Hex("#4a4e55")
-		p.Text3 = ui.Hex("#868b93")
-		p.Text4 = ui.Hex("#b2b6bc")
+		p.Surface2 = ui.Hex("#f3f3f5")
+		p.Border = ui.Hex("#e6e6e9")
+		p.BorderStrong = ui.Hex("#d3d3d8")
+		p.Text = ui.Hex("#1d1d1f")
+		p.Text2 = ui.Hex("#5f5f65")
+		p.Text3 = ui.Hex("#8a8a90")
+		p.Text4 = ui.Hex("#b4b4b9")
 		p.Accent = ui.Hex(shades.Light)
 		p.AccentHover = mix(p.Accent, ui.Hex("#000000"), 0.86)
 		p.AccentSoft = p.Accent.Alpha(0.10)
@@ -116,52 +117,52 @@ func NewPalette(dark bool, accent Accent) *Palette {
 		if isPreset(accent) {
 			p.AccentText = ui.Hex("#ffffff")
 		}
-		p.Hover = ui.RGBA(20, 22, 26, 0.04)
-		p.Active = ui.RGBA(20, 22, 26, 0.075)
-		p.Selected = p.Accent.Alpha(0.11)
+		p.Hover = ui.RGBA(0, 0, 0, 0.04)
+		p.Active = ui.RGBA(0, 0, 0, 0.075)
+		p.Selected = ui.RGBA(0, 0, 0, 0.065)
 		p.Green = ui.Hex("#2f8a52")
 		p.Red = ui.Hex("#c9443a")
 		p.Amber = ui.Hex("#b7791f")
 		p.Blue = ui.Hex("#3c6db0")
-		p.Shadow = Shadow{0, 2, 8, 0, ui.RGBA(20, 22, 26, 0.12)}
-		p.ShadowLg = Shadow{0, 8, 28, 0, ui.RGBA(20, 22, 26, 0.16)}
-		p.CodeBg = ui.Hex("#f4f5f7")
+		p.Shadow = Shadow{0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.12)}
+		p.ShadowLg = Shadow{0, 8, 28, 0, ui.RGBA(0, 0, 0, 0.16)}
+		p.CodeBg = ui.Hex("#f4f4f6")
 		p.Mark = p.Accent.Alpha(0.22)
-		p.KbdBg = ui.Hex("#eef0f2")
+		p.KbdBg = ui.Hex("#ececef")
 	} else {
-		p.BgRail = ui.Hex("#0f1012")
-		p.BgSidebar = ui.Hex("#17181b")
-		p.BgList = ui.Hex("#17181b")
-		p.BgMain = ui.Hex("#121315")
-		p.Surface = ui.Hex("#1c1d21")
-		p.Surface2 = ui.Hex("#222328")
-		p.Border = ui.Hex("#25272b")
-		p.BorderStrong = ui.Hex("#34363c")
-		p.Text = ui.Hex("#e7e6e2")
-		p.Text2 = ui.Hex("#abacaf")
-		p.Text3 = ui.Hex("#74767c")
-		p.Text4 = ui.Hex("#50525a")
+		// In the dark the card is the lightest level and the page the deepest.
+		p.BgSidebar = ui.Hex("#2c2c2f")
+		p.BgList = ui.Hex("#212123")
+		p.BgRail = p.BgList
+		p.BgMain = ui.Hex("#1a1a1c")
+		p.Surface = ui.Hex("#232326")
+		p.Surface2 = ui.Hex("#28282b")
+		p.Border = ui.Hex("#2c2c30")
+		p.BorderStrong = ui.Hex("#3a3a3f")
+		p.Text = ui.Hex("#ececef")
+		p.Text2 = ui.Hex("#a3a3a9")
+		p.Text3 = ui.Hex("#76767c")
+		p.Text4 = ui.Hex("#525257")
 		p.Accent = ui.Hex(shades.Dark)
 		p.AccentHover = mix(p.Accent, ui.Hex("#ffffff"), 0.82)
 		p.AccentSoft = p.Accent.Alpha(0.13)
 		p.AccentLine = p.Accent.Alpha(0.45)
 		p.AccentText = ui.Hex(TextOn(shades.Dark))
-		p.Hover = ui.RGBA(255, 255, 255, 0.045)
+		p.Hover = ui.RGBA(255, 255, 255, 0.04)
 		p.Active = ui.RGBA(255, 255, 255, 0.08)
-		p.Selected = p.Accent.Alpha(0.06)
+		p.Selected = ui.RGBA(255, 255, 255, 0.08)
 		p.Green = ui.Hex("#74c290")
 		p.Red = ui.Hex("#e8695d")
 		p.Amber = ui.Hex("#e5a03a")
 		p.Blue = ui.Hex("#86a8d6")
 		p.Shadow = Shadow{0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.45)}
 		p.ShadowLg = Shadow{0, 10, 32, 0, ui.RGBA(0, 0, 0, 0.55)}
-		p.CodeBg = ui.Hex("#0e0f11")
+		p.CodeBg = ui.Hex("#141416")
 		p.Mark = p.Accent.Alpha(0.28)
-		p.KbdBg = ui.Hex("#222328")
+		p.KbdBg = ui.Hex("#2a2a2d")
 	}
-	p.GlassSel = p.Accent.Alpha(0.12)
-	// Selections take a light accent tint, as the system's do.
-	p.Selected = p.GlassSel
+	// The selection is neutral; the current item's icon carries the accent.
+	p.GlassSel = p.Selected
 	return &p
 }
 

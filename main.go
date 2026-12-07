@@ -201,11 +201,7 @@ func openWindow() {
 		// The 14pt traffic lights, centred in the 52pt toolbar, 20pt in:
 		// the sidebar card floats 6pt in from the window's edges, which this clears.
 		TrafficLightPosition: &mygo.Point{X: 20, Y: 19},
-		BackgroundColor:      "light-dark(#ffffff, #121315)", // BgMain in gui/theme.go
-		// The sidebar card shows the material through the view, which
-		// paints everything else itself.
-		Transparent: true,
-		Vibrancy:    mygo.VibrancySidebar,
+		BackgroundColor:      "light-dark(#f6f6f7, #212123)", // BgList in gui/theme.go
 		StateKey:    "main",
 		Content:     ui.View(app.View),
 	})

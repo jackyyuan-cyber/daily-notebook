@@ -472,7 +472,7 @@ func (a *App) searchBox(c *ui.Context, label string, width float32) ui.Element {
 // lights: modules, folders, tags, then sync and settings at its foot.
 func (a *App) sidebar(c *ui.Context) {
 	p := a.P()
-	look := navLook{h: Ctl}
+	look := navLook{h: CtlLg}
 	n := a.counts()
 	ui.Column(c).AlignItems(ui.Stretch).MinHeight(0).Grow(1).Children(func() {
 		top, inset := float32(TitlebarH-2*GlassGap), max(8, insetLeft(c, 0)+8-GlassGap)

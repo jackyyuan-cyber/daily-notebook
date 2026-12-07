@@ -194,11 +194,11 @@ func (m *monthView) List(c *ui.Context) {
 			// The totals live in the stats pane; this row brings it back, a
 			// row as the records are, its tile in the neutral gray.
 			ov := a.ListRow(c.Key("overview"), a.TxID == "", func() {
-				ui.Row(c).Grow(1).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Box(c).Size(24, 24).Shrink(0).Radius(Radius).Background(p.Text3.Alpha(0.14)).Center().Children(func() {
-						ui.Icon(c, Icon("chart-column")).Size(14, 14).TextColor(p.Text2)
+				ui.Row(c).Grow(1).Gap(12).AlignItems(ui.Center).Children(func() {
+					ui.Box(c).Size(28, 28).Shrink(0).Radius(RadiusLg).Background(p.Text3.Alpha(0.14)).Center().Children(func() {
+						ui.Icon(c, Icon("chart-column")).Size(15, 15).TextColor(p.Text2)
 					})
-					Txt(c, "概览", Fs, p.Text).FixedLineHeight(18).NoWrap()
+					Txt(c, "概览", FsMd, p.Text).FixedLineHeight(20).NoWrap()
 				})
 			}).Label("概览")
 			if ov.Clicked() {
@@ -276,12 +276,12 @@ func (m *monthView) txRow(c *ui.Context, t store.Transaction) {
 	p := a.P()
 	cat := categories.Get(t.Category)
 	row := a.ListRow(c, t.ID == a.TxID, func() {
-		ui.Row(c).Grow(1).Gap(10).AlignItems(ui.Center).Children(func() {
-			a.CatIcon(c, t.Category, "md", false)
+		ui.Row(c).Grow(1).Gap(12).AlignItems(ui.Center).Children(func() {
+			a.CatIcon(c, t.Category, "lg", false)
 			ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Clip().Children(func() {
-				Txt(c, cat.Label, Fs, p.Text).FixedLineHeight(18).NoWrap().Shrink(0)
+				Txt(c, cat.Label, FsMd, p.Text).FixedLineHeight(20).NoWrap().Shrink(0)
 				if t.Note != "" {
-					Txt(c, t.Note, Fs, p.Text3).SingleLine().Shrink(1).MinWidth(0)
+					Txt(c, t.Note, FsMd, p.Text3).SingleLine().Shrink(1).MinWidth(0)
 				}
 				if t.TripName != nil {
 					m.tag(c, "plane", *t.TripName, "事项："+*t.TripName+"（我的份额）")
@@ -299,7 +299,7 @@ func (m *monthView) txRow(c *ui.Context, t store.Transaction) {
 			if t.Type == "income" {
 				sign, color = "+", p.Green
 			}
-			Money(Txt(c, sign+store.FormatMoney(t.Amount, false), Fs, color).NoWrap().Shrink(0))
+			Money(Txt(c, sign+store.FormatMoney(t.Amount, false), FsMd, color).NoWrap().Shrink(0))
 		})
 	}).Label(cat.Label)
 	if m.scrollTo == t.ID {

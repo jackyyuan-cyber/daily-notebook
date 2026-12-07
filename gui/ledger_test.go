@@ -189,7 +189,7 @@ func TestLedgerMonthViews(t *testing.T) {
 	for _, theme := range []string{"light", "dark"} {
 		a, tt := ledgerApp(t, theme)
 		name := theme
-		for _, s := range []string{"概览", "月度", "事项预算", "订阅", "收入", "累计支出", "支出分类", "近 6 个月", "和朋友吃火锅", "东京"} {
+		for _, s := range []string{"概览", "月度", "事项预算", "订阅", "收入", "结余", "花在哪儿", "近 6 个月", "和朋友吃火锅", "东京"} {
 			if !tt.HasText(s) {
 				t.Errorf("%s: no %q", name, s)
 			}

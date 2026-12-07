@@ -11,8 +11,7 @@ import (
 // The card and the list hide and show together (layout_glass.go).
 
 func (a *App) frame(c *ui.Context) {
-	// The card shows the window's material; everything else paints itself.
-	ui.Column(c).Fill().AlignItems(ui.Stretch).Background(ui.Transparent).Children(func() {
+	ui.Column(c).Fill().AlignItems(ui.Stretch).Background(a.P().BgList).Children(func() {
 		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 			a.glassWorkspace(c, a.PanelCollapsed || a.Focus)
 		})

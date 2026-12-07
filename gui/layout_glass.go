@@ -41,11 +41,23 @@ func (a *App) glassMaterial() glassLook {
 	return a.glassMaterialOf(false)
 }
 
-// glassCardMaterial is the sidebar card's glass: in light mode a cool gray
-// over the window's material, so that it sits apart from the white page
-// the capsules float over.
+// glassCardMaterial is the sidebar card: a level of its own, a shade off
+// the list it floats over, with a hairline and a soft shadow at its edge.
 func (a *App) glassCardMaterial() glassLook {
-	return a.glassMaterialOf(true)
+	p := a.P()
+	if p.Dark {
+		return glassLook{
+			fill: p.BgSidebar,
+			rim:  ui.RGBA(255, 255, 255, 0.06),
+			edge: ui.RGBA(0, 0, 0, 0.5),
+			near: Shadow{0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.3)},
+		}
+	}
+	return glassLook{
+		fill: p.BgSidebar,
+		edge: ui.RGBA(0, 0, 0, 0.05),
+		near: Shadow{0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.05)},
+	}
 }
 
 func (a *App) glassMaterialOf(card bool) glassLook {
@@ -74,9 +86,18 @@ func (a *App) glassMaterialOf(card bool) glassLook {
 }
 
 func (g glassLook) apply(e ui.Element) ui.Element {
-	e.Background(g.fill).InsetShadow(0, 0, 0, 0.5, g.rim).InsetShadow(0, 1, 0, 0, g.top).Shadow(0, 0, 0, 0.5, g.edge)
+	e.Background(g.fill)
+	if g.rim.A > 0 {
+		e.InsetShadow(0, 0, 0, 0.5, g.rim)
+	}
+	if g.top.A > 0 {
+		e.InsetShadow(0, 1, 0, 0, g.top)
+	}
+	e.Shadow(0, 0, 0, 0.5, g.edge)
 	g.near.Apply(e)
-	g.far.Apply(e)
+	if g.far.Color.A > 0 {
+		g.far.Apply(e)
+	}
 	return e
 }
 
@@ -120,9 +141,9 @@ func (a *App) glassWorkspace(c *ui.Context, off bool) {
 }
 
 // glassDock is the floating card around the source list, a gap in from the
-// window's edges, the window's material showing through it alone.
+// window's edges, on the list's level.
 func (a *App) glassDock(c *ui.Context) {
-	ui.Row(c).Width(a.Prefs.SideW).Shrink(0).Padding(GlassGap).Background(a.P().BgMain).AlignItems(ui.Stretch).Children(func() {
+	ui.Row(c).Width(a.Prefs.SideW).Shrink(0).Padding(GlassGap, 0, GlassGap, GlassGap).Background(a.P().BgList).AlignItems(ui.Stretch).Children(func() {
 		card := ui.Column(c).Grow(1).MinWidth(0).Radius(GlassRadius).AlignItems(ui.Stretch)
 		a.glassCardMaterial().apply(card)
 		card.Children(func() { a.sidebar(c) })
@@ -134,7 +155,7 @@ func (a *App) glassDock(c *ui.Context) {
 func (a *App) glassListCol(c *ui.Context) {
 	p := a.P()
 	sv := a.SectionView(a.Section)
-	ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(p.BgMain).AlignItems(ui.Stretch).Children(func() {
+	ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(p.BgList).AlignItems(ui.Stretch).Children(func() {
 		if sv == nil {
 			return
 		}
