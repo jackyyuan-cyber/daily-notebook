@@ -197,6 +197,15 @@ func (a *App) glassHighlight(c *ui.Context, scope any, radius float32, color ui.
 		Transition(ui.ElementTransition{Match: glassSelMatch{scope}, Animation: &glassGlide})
 }
 
+// glassListScope is the list column's selection: its own in each section
+// and ledger view, so that it glides within a list, never across lists.
+func (a *App) glassListScope() string {
+	if a.Section == SecLedger {
+		return "list:ledger:" + string(a.LedgerView)
+	}
+	return "list:" + string(a.Section)
+}
+
 // glassRowStates gives a row its hover and press, fading in and out; the
 // selected row's tint is glassSelection.
 func (a *App) glassRowStates(r ui.Element, active bool) {
@@ -217,7 +226,7 @@ func (a *App) glassListRow(c *ui.Context, active bool, children func()) ui.Eleme
 	a.glassRowStates(r, active)
 	return r.Children(func() {
 		if active {
-			a.glassSelection(c, "list", RadiusLg)
+			a.glassSelection(c, a.glassListScope(), RadiusLg)
 		}
 		children()
 	})
@@ -265,6 +274,7 @@ func (a *App) glassAppear(c *ui.Context, e ui.Element, panel bool) {
 	from := ui.Pose{Fade: 1}
 	if panel {
 		from.Scale, from.Y = 0.97, -4
+		e.Radius(GlassRadius)
 	}
 	glassEnter(c, e, from, glassPop)
 }

@@ -141,7 +141,15 @@ func (s *journalSection) day(c *ui.Context, d, t string, written bool) {
 	if d == t {
 		color, weight, dot = p.Accent, 600, p.Accent
 	}
+	glass := a.Layout() == LayoutGlass
 	switch {
+	case glass:
+		// The open day's tint glides from the day open before.
+		b.Radius(RadiusLg)
+		a.glassRowStates(b, selected)
+		if selected {
+			weight, dot = 600, p.Accent
+		}
 	case selected:
 		// The open day: a tint with a hairline, no solid block.
 		b.Background(p.Selected).InsetShadow(0, 0, 0, 1, p.AccentLine)
@@ -150,6 +158,9 @@ func (s *journalSection) day(c *ui.Context, d, t string, written bool) {
 		b.Background(p.Hover)
 	}
 	b.Children(func() {
+		if selected && glass {
+			a.glassSelection(c, "calendar", RadiusLg)
+		}
 		n, _ := strconv.Atoi(d[8:])
 		Txt(c, strconv.Itoa(n), Fs, color).FontWeight(weight).FontFeatures("tnum")
 		if written {

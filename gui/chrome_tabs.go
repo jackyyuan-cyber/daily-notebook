@@ -69,7 +69,8 @@ func (a *App) tabBar(c *ui.Context) {
 	case LayoutMac:
 		ui.Row(c).Grow(1).MinWidth(0).FillHeight().ClipX().Padding(0, 8).Gap(2).AlignItems(ui.Center).Children(tabs)
 	case LayoutGlass:
-		ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Children(tabs)
+		// Easing to its width with the capsule, so a tab sliding over does not clip.
+		ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Transition(ui.ElementTransition{Width: true, Animation: &glassGlide}).Children(tabs)
 	case LayoutMail:
 		// Safari's tabs: as wide as they can share. No tabs, no strip.
 		ui.Row(c).Height(32).Shrink(0).Background(p.BgList).Hidden(len(a.Tabs) == 0).AlignItems(ui.Stretch).Children(func() {

@@ -180,3 +180,57 @@ func TestGlassSnapshots(t *testing.T) {
 		snapshot(t, narrow, "glass-"+theme+"-narrow-todos")
 	}
 }
+
+// TestGlassMotion steps through 液态玻璃's motion: the panels sliding away
+// and back, the selection gliding, a tab closing and the palette coming in.
+func TestGlassMotion(t *testing.T) {
+	a := newGlassApp(t, "light")
+	tt := glassTester(a, 1280, 820)
+	tt.Advance(time.Second)
+	full := a.Prefs.SideW + a.Prefs.ListW
+	// frames writes the frame at each of ms, milliseconds after the change.
+	frames := func(name string, ms ...int) {
+		t.Helper()
+		at := 0
+		for _, m := range ms {
+			tt.Advance(time.Duration(m-at) * time.Millisecond)
+			at = m
+			snapshot(t, tt, fmt.Sprintf("motion-%s-%03d", name, m))
+		}
+	}
+
+	a.PanelCollapsed = true
+	tt.Frame()
+	frames("collapse", 0, 60, 120, 200, 500)
+	if w := a.glassState().panelsW; w != 0 {
+		t.Errorf("collapsed panels still %v wide", w)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "显示边栏和列表  ⌘\\"); !ok {
+		t.Error("no reveal button once the panels are away")
+	}
+	a.PanelCollapsed = false
+	tt.Frame()
+	tt.Advance(100 * time.Millisecond)
+	if w := a.glassState().panelsW; w <= 0 || w >= full {
+		t.Errorf("panels %v wide on their way back (full %v)", w, full)
+	}
+	frames("expand", 100, 500)
+
+	a.Go(SecTodos)
+	tt.Frame()
+	tt.Advance(time.Second)
+	a.Go(SecLedger)
+	tt.Frame()
+	frames("glide", 0, 60, 120, 400)
+
+	a.Go(SecNotes)
+	tt.Frame()
+	tt.Advance(time.Second)
+	a.CloseTab(0)
+	tt.Frame()
+	frames("tab-close", 0, 80, 400)
+
+	a.SetSearchOpen(true, "", "")
+	tt.Frame()
+	frames("palette", 0, 40, 100, 400)
+}

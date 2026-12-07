@@ -207,7 +207,8 @@ func (a *App) toaster(c *ui.Context) {
 		tb.Root.Row().Height(36).Padding(0, 4, 0, 16).Gap(4).Radius(RadiusLg).Background(bg).AlignItems(ui.Center)
 		p.ShadowLg.Apply(tb.Root)
 		tb.Root.Transition(ui.ElementTransition{Enter: &ui.Motion{Y: 4}, Exit: &ui.Motion{Y: 4}})
-		if a.Layout() == LayoutGlass {
+		glass := a.Layout() == LayoutGlass
+		if glass {
 			tb.Root.Radius(18).Transition(glassToastMotion)
 		}
 		tb.Root.Children(func() {
@@ -220,6 +221,9 @@ func (a *App) toaster(c *ui.Context) {
 				b.Children(func() { Txt(c, t.Action, Fs, action).FontWeight(600).NoWrap() })
 			}
 			x := tb.CloseButton().Size(Ctl, Ctl).Radius(Radius).Label("关闭").Tooltip("关闭")
+			if glass {
+				x.Radius(Ctl / 2)
+			}
 			if x.Hovered() {
 				x.Background(fg.Alpha(0.14))
 			}

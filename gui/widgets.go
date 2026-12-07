@@ -298,7 +298,7 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	}
 	r.Children(func() {
 		if active && glass {
-			a.glassSelection(c, "list", RadiusLg)
+			a.glassSelection(c, a.glassListScope(), RadiusLg)
 		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)

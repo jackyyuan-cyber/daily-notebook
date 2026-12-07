@@ -346,7 +346,7 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	r.Children(func() {
 		switch {
 		case active && glass:
-			a.glassSelection(c, "list", RadiusLg)
+			a.glassSelection(c, a.glassListScope(), RadiusLg)
 		case active:
 			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent).PassThrough()
 		}
