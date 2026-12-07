@@ -75,14 +75,16 @@ func (a *App) cellSpans(c richdoc.Cell) []ui.Span {
 	return out
 }
 
-// layout shapes the table's cells for a width: columns of a share each, as
-// the page's fixed layout gives them, rows as tall as their tallest cell.
+// layout shapes the table's cells for a width: columns of a width the
+// table gives them (colwidth) as wide, the others of a share of the rest,
+// as the page's fixed layout lays them out, a table of only such columns
+// as wide as they are; rows as tall as their tallest cell; each cell's
+// lines aligned as it says (align).
 func (a *App) layoutTable(nt *nativeTable, width float32) {
-	n := nt.tb.Cols()
-	nt.width = width
-	nt.cols = make([]float32, n)
-	for i := range nt.cols {
-		nt.cols[i] = width / float32(n)
+	nt.cols = tableCols(nt.tb, width)
+	nt.width = 0
+	for _, w := range nt.cols {
+		nt.width += w
 	}
 	font := ui.Font{Size: cellFont, LineHeight: cellLine}
 	line := float32(cellFont * cellLine)
@@ -92,13 +94,73 @@ func (a *App) layoutTable(nt *nativeTable, width float32) {
 		nt.cells[r] = make([]*ui.TextLayout, len(row))
 		h := line
 		for ci, cell := range row {
-			l := ui.ShapeRichText(a.cellSpans(cell), font, max(1, nt.cols[ci]-2*cellPadX))
+			l := ui.ShapeRichTextWith(a.cellSpans(cell), font, ui.TextShape{Width: max(1, nt.cols[ci]-2*cellPadX), Align: cellAlign(cell)})
 			nt.cells[r][ci] = l
 			_, th := l.Size()
 			h = max(h, th)
 		}
 		nt.rows[r] = h + 2*cellPadY
 	}
+}
+
+// tableCols are the widths of the columns in a width.
+func tableCols(tb *richdoc.Table, width float32) []float32 {
+	n := tb.Cols()
+	cols := make([]float32, n)
+	fixed, free := float32(0), 0
+	for i := range cols {
+		for _, row := range tb.Rows {
+			if w := cellWidth(row[i]); w > 0 {
+				cols[i] = w
+				break
+			}
+		}
+		if cols[i] > 0 {
+			fixed += cols[i]
+		} else {
+			free++
+		}
+	}
+	if free > 0 {
+		// The others share what is left, 48 at least.
+		share := max(width-fixed, float32(free)*48) / float32(free)
+		for i := range cols {
+			if cols[i] == 0 {
+				cols[i] = share
+			}
+		}
+	}
+	total := float32(0)
+	for _, w := range cols {
+		total += w
+	}
+	if total > width {
+		for i := range cols {
+			cols[i] *= width / total
+		}
+	}
+	return cols
+}
+
+// cellWidth is the width a cell's column is given (colwidth), or 0.
+func cellWidth(c richdoc.Cell) float32 {
+	ws, _ := c.Attrs["colwidth"].([]any)
+	if len(ws) == 0 {
+		return 0
+	}
+	w, _ := ws[0].(float64)
+	return float32(w)
+}
+
+// cellAlign is how a cell's lines align (align).
+func cellAlign(c richdoc.Cell) ui.Align {
+	switch c.Attrs["align"] {
+	case "center":
+		return ui.Center
+	case "right":
+		return ui.End
+	}
+	return ui.Start
 }
 
 // height is the table's height, borders in.
@@ -169,7 +231,7 @@ func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
 			nd.tables = map[*richtext.Attachment]*nativeTable{}
 		}
 		nd.tables[att], present[att] = nt, true
-		att.Name, att.Width, att.Height = "表格", textW, nt.height()
+		att.Name, att.Width, att.Height = "表格", nt.width, nt.height()
 		att.Draw = func(pt *ui.Painter, r ui.Rect) { a.drawTable(pt, r, nt) }
 	}
 	for att := range nd.tables {
@@ -183,7 +245,7 @@ func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
 // BorderStrong around every cell.
 func (a *App) drawTable(pt *ui.Painter, r ui.Rect, nt *nativeTable) {
 	p := a.P()
-	if r.W != nt.width {
+	if r.W < nt.width-0.5 {
 		a.layoutTable(nt, r.W) // a column narrower than the table, which the editor fits it to
 	}
 	nt.rect, nt.shown = r, true
@@ -261,7 +323,12 @@ func (a *App) editCell(nd *nativeDoc, att *richtext.Attachment, row, col int) {
 	if nt == nil || row >= len(nt.tb.Rows) || col >= nt.tb.Cols() {
 		return
 	}
-	nd.cell = &cellEdit{att: att, row: row, col: col, doc: richtext.NewDocument(nt.tb.Rows[row][col].Text()), focus: true}
+	cell := nt.tb.Rows[row][col]
+	text := cell.Text()
+	if al := cellAlign(cell); al != ui.Start {
+		text = text.FormatParagraphs(0, text.Len(), func(p *richtext.ParagraphStyle) { p.Align = al })
+	}
+	nd.cell = &cellEdit{att: att, row: row, col: col, doc: richtext.NewDocument(text), focus: true}
 }
 
 // changeTable writes the table att stands for back after fn changes it,
