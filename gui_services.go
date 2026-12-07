@@ -99,8 +99,8 @@ func (updatesAPI) Check() (gui.UpdateInfo, error) {
 	s, err := Updates{}.Check()
 	return guiUpdate(s), err
 }
-func (updatesAPI) Install() error              { return Updates{}.Install() }
-func (updatesAPI) Restart()                    { Updates{}.Restart() }
+func (updatesAPI) Install() error             { return Updates{}.Install() }
+func (updatesAPI) Restart()                   { Updates{}.Restart() }
 func (updatesAPI) SetAutoCheck(on bool) error { return Updates{}.SetAutoCheck(on) }
 
 type mcpAPI struct{}
@@ -142,8 +142,8 @@ func (v shareAPI) Disconnect() error { return v.s().Disconnect() }
 func (v shareAPI) Publish(noteID string) (string, []string, error) {
 	return v.s().Publish(noteID)
 }
-func (v shareAPI) Unpublish(noteID string) error         { return v.s().Unpublish(noteID) }
-func (v shareAPI) Rotate(noteID string) (string, error)  { return v.s().Rotate(noteID) }
+func (v shareAPI) Unpublish(noteID string) error        { return v.s().Unpublish(noteID) }
+func (v shareAPI) Rotate(noteID string) (string, error) { return v.s().Rotate(noteID) }
 func (v shareAPI) SetAutoUpdate(noteID string, on bool) error {
 	return v.s().SetAutoUpdate(noteID, on)
 }

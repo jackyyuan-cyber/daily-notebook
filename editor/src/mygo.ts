@@ -109,16 +109,6 @@ export interface EditorDoc {
   autoLocalize: boolean;
 }
 
-/** Environment is which copy of the app this is. */
-export interface Environment {
-  /** Kind is release, dev or profile. */
-  kind: string;
-  /** Profile is the DN_PROFILE name of a test profile. */
-  profile?: string;
-  /** DataDir is where this copy keeps its data. */
-  dataDir: string;
-}
-
 export interface FolderNode {
   id: string;
   name: string;
@@ -148,23 +138,6 @@ export interface LinkPreview {
    * (X-Frame-Options or a CSP frame-ancestors that does not allow us).
    */
   embeddable: boolean;
-}
-
-/** MCPStatus tells the settings whether agents can connect, and how. */
-export interface MCPStatus {
-  /** Enabled is the setting; Listening whether the socket is open. */
-  enabled: boolean;
-  listening: boolean;
-  /** Error is why the socket could not be opened. */
-  error?: string;
-  /** Clients is how many relays are connected now. */
-  clients: number;
-  /** Command and Args start the relay; Env is set for a test profile. */
-  command: string;
-  args: string[];
-  env?: Record<string, string>;
-  /** Name is the server name to give the client. */
-  name: string;
 }
 
 /** MediaFile describes an imported file. */
@@ -237,35 +210,6 @@ export interface Share {
   auto: number;
   published_at: number | null;
   updated_at: number;
-}
-
-/**
- * ShareFile is one file a shared page uses: Media names a file in the media
- * folder; otherwise Data holds its bytes (base64).
- */
-export interface ShareFile {
-  name: string;
-  media?: string;
-  data?: string;
-}
-
-/** ShareSettings is the share server this Mac publishes to. */
-export interface ShareSettings {
-  /** URL is the server's address, such as https://share.example.com. */
-  url: string;
-  /** Connected is true when a token for it is in the Keychain. */
-  connected: boolean;
-}
-
-/** ShortcutState is the quick capture shortcut and whether it works. */
-export interface ShortcutState {
-  /** Keys is the accelerator, such as "Alt+Space"; empty when turned off. */
-  keys: string;
-  /**
-   * Active is false when the keys could not be claimed, most often because
-   * another app (Alfred, Raycast, an input method) holds them.
-   */
-  active: boolean;
 }
 
 /** Tab is a document open in the editor area: a note, or one day's journal. */
@@ -403,14 +347,6 @@ export const Store = {
   trashNote: bind<[string], void>("Store.TrashNote", (id: string) => [id]),
 } as const;
 
-/** Shell exposes platform features the page cannot reach on its own. */
-export const Shell = {
-  /** Environment tells the page which copy of the app this is. */
-  environment: bind<[], Environment>("Shell.Environment", () => []),
-  /** SetTheme sets the app appearance: "light", "dark" or "system". */
-  setTheme: bind<[string], void>("Shell.SetTheme", (mode: string) => [mode]),
-} as const;
-
 /** Cloud syncs the notebook to remote storage. */
 export const Cloud = {
   /**
@@ -514,76 +450,6 @@ export const Web = {
   image: bind<[string], WebImage>("Web.Image", (rawURL: string) => [rawURL]),
   /** Preview fetches a web page and reads its title, description and images. */
   preview: bind<[string], LinkPreview>("Web.Preview", (rawURL: string) => [rawURL]),
-} as const;
-
-/** Quick drives the quick capture panel. */
-export const Quick = {
-  /** Hide puts the panel away. */
-  hide: bind<[], void>("Quick.Hide", () => []),
-  /**
-   * SetShortcut switches the quick capture shortcut to keys ("" turns it off)
-   * and remembers it. Keys that cannot be claimed leave the old ones in place.
-   */
-  setShortcut: bind<[string], void>("Quick.SetShortcut", (keys: string) => [keys]),
-  /** Shortcut reports the quick capture shortcut. */
-  shortcut: bind<[], ShortcutState>("Quick.Shortcut", () => []),
-  /** Show brings up the panel, centered on the screen. */
-  show: bind<[], void>("Quick.Show", () => []),
-  /**
-   * Submit appends text to today's journal, as Enter in the panel does:
-   * through the editor page showing today's journal, or else to the store
-   * (gui.App.SubmitQuick). It reports whether the text was written.
-   */
-  submit: bind<[string], boolean>("Quick.Submit", (text: string) => [text]),
-} as const;
-
-/** Updates checks for and installs new versions of the app. */
-export const Updates = {
-  /** Check asks the update server for a newer version now. */
-  check: bind<[], UpdateState>("Updates.Check", () => []),
-  /**
-   * Install downloads the newer version, verifies its signature and stages it.
-   * It returns at once; progress and the result arrive as UpdateChanged.
-   */
-  install: bind<[], void>("Updates.Install", () => []),
-  /** Restart quits and starts the new version. Call it once Status is ready. */
-  restart: bind<[], void>("Updates.Restart", () => []),
-  /** SetAutoCheck turns the background checks on or off and remembers it. */
-  setAutoCheck: bind<[boolean], void>("Updates.SetAutoCheck", (on: boolean) => [on]),
-  /** State returns the current update state. */
-  state: bind<[], UpdateState>("Updates.State", () => []),
-} as const;
-
-/** MCP is the settings' view of the MCP server. */
-export const MCP = {
-  /**
-   * SetEnabled turns the MCP server on or off and remembers it. Turning it
-   * off disconnects every agent at once.
-   */
-  setEnabled: bind<[boolean], void>("MCP.SetEnabled", (on: boolean) => [on]),
-  /** Status reports the MCP server and the command that connects to it. */
-  status: bind<[], MCPStatus>("MCP.Status", () => []),
-} as const;
-
-/** Share publishes notes to the user's share server. */
-export const Share = {
-  /**
-   * Connect checks the token against the server and saves both: the address
-   * in the data folder, the token in the Keychain.
-   */
-  connect: bind<[string, string], ShareSettings>("Share.Connect", (rawURL: string, token: string) => [rawURL, token]),
-  /** Disconnect forgets the server and its token. Published pages stay up. */
-  disconnect: bind<[], void>("Share.Disconnect", () => []),
-  /**
-   * Publish uploads a page and the files it uses, and returns its address.
-   * Files the server already has at the same size are not sent again. The
-   * page goes last, so it never points at a file that is not there yet.
-   */
-  publish: bind<[string, string, ShareFile[]], string>("Share.Publish", (id: string, html: string, files: ShareFile[]) => [id, html, files]),
-  /** Settings returns the share server, without the token. */
-  settings: bind<[], ShareSettings>("Share.Settings", () => []),
-  /** Unpublish deletes a page and its files from the server. */
-  unpublish: bind<[string], void>("Share.Unpublish", (id: string) => [id]),
 } as const;
 
 // ---- Events ----
