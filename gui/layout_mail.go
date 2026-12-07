@@ -44,6 +44,10 @@ type mailState struct {
 	// count now, a tab opened or closed rather than showing another document.
 	tabs      int
 	tabsMoved bool
+	// split is the split pane's document while it shows, kept as it
+	// slides out after closing; splitShown is how far it is open.
+	split      *Tab
+	splitShown float32
 }
 
 func (a *App) mailState() *mailState {
@@ -539,4 +543,26 @@ func (a *App) mailThumb(c *ui.Context, scope string) {
 	ui.Box(c.Key("mail-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(RadiusSm).Background(p.BgMain).
 		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().
 		Transition(ui.ElementTransition{Duration: 200 * time.Millisecond, Ease: mailEase, Match: mailSelMatch{"thumb:" + scope}})
+}
+
+// ---------- The split pane ----------
+
+// mailSplit slides the split pane in from the right as it opens, the page
+// narrowing to its share, and out again as it closes, still showing its
+// document until it is gone. It returns the document the split pane
+// shows, nil when there is none, and how far the pane is open, 0 to 1.
+// A drag on the divider moves the panes at once: only opening and
+// closing animate.
+func (a *App) mailSplit(panes ui.Element) (*Tab, float32) {
+	ms := a.mailState()
+	target := float32(0)
+	if a.Split != nil {
+		t := *a.Split
+		ms.split, target = &t, 1
+	}
+	ms.splitShown = panes.AnimateTo("split", target, mailPanel)
+	if a.Split == nil && ms.splitShown == 0 {
+		ms.split = nil
+	}
+	return ms.split, ms.splitShown
 }

@@ -159,3 +159,42 @@ func TestMailReducedMotion(t *testing.T) {
 		t.Errorf("reduced motion: the panels are %v shown a frame after hiding", f)
 	}
 }
+
+// TestMailSplitSlides: the split pane slides in as it opens and out as it
+// closes, showing its note until it is gone; the other layouts open it at once.
+func TestMailSplitSlides(t *testing.T) {
+	a, tt, notes := mailApp(t, "light", 1280, 820)
+	a.ShowNotes("", "")
+	a.OpenNote(notes[1], false)
+	settle(tt)
+	ms := a.mailState()
+
+	right := NoteTab(notes[3])
+	a.OpenSplit(&right)
+	tt.Frame()
+	tt.Advance(90 * time.Millisecond)
+	snapshot(t, tt, "mail-motion-split-open")
+	if ms.splitShown <= 0 || ms.splitShown >= 1 {
+		t.Errorf("opening: the split pane is %v open halfway", ms.splitShown)
+	}
+	settle(tt)
+	if ms.splitShown != 1 {
+		t.Errorf("opened: %v", ms.splitShown)
+	}
+	snapshot(t, tt, "mail-split")
+
+	a.OpenSplit(nil)
+	tt.Frame()
+	tt.Advance(90 * time.Millisecond)
+	snapshot(t, tt, "mail-motion-split-close")
+	if ms.splitShown <= 0 || ms.splitShown >= 1 {
+		t.Errorf("closing: the split pane is %v open halfway", ms.splitShown)
+	}
+	if d := a.docFor("split"); d.ID != notes[3] {
+		t.Errorf("closing: the leaving pane shows %q, not its note", d.ID)
+	}
+	settle(tt)
+	if ms.split != nil || a.docFor("split").Kind != "" {
+		t.Errorf("closed: the split pane still shows %v", ms.split)
+	}
+}

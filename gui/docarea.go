@@ -74,6 +74,9 @@ func (a *App) docFor(pane string) EditorDoc {
 	var t *Tab
 	if pane == "split" {
 		t = a.Split
+		if t == nil && a.Layout() == LayoutMail {
+			t = a.mailState().split // still sliding out
+		}
 	} else if at := a.ActiveTab(); at != nil && (at.IsNote() == (a.Section == SecNotes)) {
 		// A tab of the other kind stays in the strip but this section shows its own.
 		t = at
@@ -114,10 +117,16 @@ func (a *App) DocArea(c *ui.Context) {
 	p := a.P()
 	d := a.docFor("main")
 	a.docBar(c)
-	ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+	panes := ui.Row(c.Key("panes")).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
+	// shown is how far the split pane is open; 邮件 slides it in and out.
+	split, shown := a.Split, float32(1)
+	if a.Layout() == LayoutMail {
+		split, shown = a.mailSplit(panes) // layout_mail.go
+	}
+	panes.Children(func() {
 		main := ui.Column(c.Key("pane-main")).MinWidth(0).AlignItems(ui.Stretch)
-		if a.Split != nil {
-			main.BasisPercent(a.Prefs.SplitRatio * 100).Grow(0).Shrink(1)
+		if split != nil {
+			main.BasisPercent((1 - shown*(1-a.Prefs.SplitRatio)) * 100).Grow(0).Shrink(1)
 		} else {
 			main.Grow(1)
 		}
@@ -134,8 +143,10 @@ func (a *App) DocArea(c *ui.Context) {
 				ui.WebView(c, a.editors.main).Grow(1)
 			}
 		})
-		if a.Split != nil {
-			a.splitDivider(c)
+		if split != nil {
+			if a.Split != nil {
+				a.splitDivider(c)
+			}
 			ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
 				if a.editors != nil && a.editors.split != nil {
 					ui.WebView(c, a.editors.split).Grow(1)
