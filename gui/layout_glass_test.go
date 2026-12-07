@@ -48,6 +48,9 @@ func seedGlass(t *testing.T, s *store.Store) (string, []string) {
 			t.Fatal(err)
 		}
 		notes = append(notes, id)
+		// The list sorts by the last edit, in milliseconds: one apart, the
+		// notes keep the same order every run.
+		time.Sleep(time.Millisecond)
 	}
 	if err := s.TrashNote(notes[4]); err != nil {
 		t.Fatal(err)
@@ -68,8 +71,8 @@ func seedGlass(t *testing.T, s *store.Store) (string, []string) {
 	}
 	add("expense", 380000, "rent", "", 1)
 	add("income", 1850000, "salary", "", 1)
-	for d, v := range map[int]int64{1: 4600, 2: 6200, 3: 3800, 4: 8500, 5: 16800, 6: 3500} {
-		add("expense", v, "lunch", "", d)
+	for d, v := range []int64{4600, 6200, 3800, 8500, 16800, 3500} {
+		add("expense", v, "lunch", "", d+1)
 	}
 	add("expense", 4200, "food", "和朋友吃火锅", 2)
 	add("expense", 22050, "shopping", "", 4)
