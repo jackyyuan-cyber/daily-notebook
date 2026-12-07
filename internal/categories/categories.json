@@ -1,0 +1,1134 @@
+{
+ "expense": [
+  {
+   "key": "food",
+   "label": "餐饮",
+   "py": "cy",
+   "icon": "utensils",
+   "color": "#d97757",
+   "type": "expense",
+   "group": "food",
+   "subs": [
+    {
+     "key": "breakfast",
+     "label": "早餐",
+     "py": "zc",
+     "icon": "egg-fried",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "lunch",
+     "label": "午餐",
+     "py": "wc",
+     "icon": "sandwich",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "dinner",
+     "label": "晚餐",
+     "py": "wc",
+     "icon": "soup",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "latenight",
+     "label": "夜宵",
+     "py": "yx",
+     "icon": "moon",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "takeout",
+     "label": "外卖",
+     "py": "wm",
+     "icon": "package-open",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "feast",
+     "label": "聚餐",
+     "py": "jc",
+     "icon": "utensils-crossed",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "snack",
+     "label": "零食",
+     "py": "ls",
+     "icon": "cookie",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "drink",
+     "label": "饮品咖啡",
+     "py": "yp kf nc",
+     "icon": "coffee",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "fruit",
+     "label": "水果",
+     "py": "sg",
+     "icon": "apple",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "grocery",
+     "label": "买菜",
+     "py": "mc cs",
+     "icon": "carrot",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    },
+    {
+     "key": "alcohol",
+     "label": "酒水",
+     "py": "js",
+     "icon": "wine",
+     "color": "#d97757",
+     "type": "expense",
+     "group": "food"
+    }
+   ]
+  },
+  {
+   "key": "transport",
+   "label": "交通",
+   "py": "jt",
+   "icon": "bus",
+   "color": "#5b8fd1",
+   "type": "expense",
+   "group": "transport",
+   "subs": [
+    {
+     "key": "metro",
+     "label": "公交地铁",
+     "py": "gj dt gjdt",
+     "icon": "tram-front",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "taxi",
+     "label": "打车",
+     "py": "dc",
+     "icon": "car-taxi-front",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "bike",
+     "label": "共享单车",
+     "py": "gxdc dc",
+     "icon": "bike",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "fuel",
+     "label": "加油充电",
+     "py": "jy cd jycd",
+     "icon": "fuel",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "parking",
+     "label": "停车",
+     "py": "tc",
+     "icon": "square-letter-p",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "toll",
+     "label": "过路费",
+     "py": "glf",
+     "icon": "milestone",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "train",
+     "label": "火车高铁",
+     "py": "hc gt hcgt",
+     "icon": "train-front",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "flight",
+     "label": "机票",
+     "py": "jp fj",
+     "icon": "plane-takeoff",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    },
+    {
+     "key": "carcare",
+     "label": "车辆保养",
+     "py": "by wx clby",
+     "icon": "wrench",
+     "color": "#5b8fd1",
+     "type": "expense",
+     "group": "transport"
+    }
+   ]
+  },
+  {
+   "key": "shopping",
+   "label": "购物",
+   "py": "gw",
+   "icon": "shopping-bag",
+   "color": "#c46a9a",
+   "type": "expense",
+   "group": "shopping",
+   "subs": [
+    {
+     "key": "clothes",
+     "label": "服饰鞋包",
+     "py": "fs xb fsxb",
+     "icon": "shirt",
+     "color": "#c46a9a",
+     "type": "expense",
+     "group": "shopping"
+    },
+    {
+     "key": "daily",
+     "label": "日用品",
+     "py": "ryp",
+     "icon": "shopping-basket",
+     "color": "#c46a9a",
+     "type": "expense",
+     "group": "shopping"
+    },
+    {
+     "key": "digital",
+     "label": "数码电器",
+     "py": "sm dq smdq",
+     "icon": "laptop",
+     "color": "#c46a9a",
+     "type": "expense",
+     "group": "shopping"
+    },
+    {
+     "key": "homegoods",
+     "label": "家居家纺",
+     "py": "jj jf jjjf",
+     "icon": "sofa",
+     "color": "#c46a9a",
+     "type": "expense",
+     "group": "shopping"
+    },
+    {
+     "key": "accessory",
+     "label": "饰品配件",
+     "py": "sp pj sppj",
+     "icon": "gem",
+     "color": "#c46a9a",
+     "type": "expense",
+     "group": "shopping"
+    },
+    {
+     "key": "outdoor",
+     "label": "运动户外",
+     "py": "yd hw ydhw",
+     "icon": "tent",
+     "color": "#c46a9a",
+     "type": "expense",
+     "group": "shopping"
+    }
+   ]
+  },
+  {
+   "key": "housing",
+   "label": "居住",
+   "py": "jz",
+   "icon": "house",
+   "color": "#8a7fd0",
+   "type": "expense",
+   "group": "housing",
+   "subs": [
+    {
+     "key": "rent",
+     "label": "房租",
+     "py": "fz",
+     "icon": "key-round",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    },
+    {
+     "key": "mortgage",
+     "label": "房贷",
+     "py": "fd",
+     "icon": "building",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    },
+    {
+     "key": "property",
+     "label": "物业费",
+     "py": "wyf wy",
+     "icon": "building-complex",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    },
+    {
+     "key": "utilities",
+     "label": "水电燃气",
+     "py": "sd rq sdrq",
+     "icon": "zap",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    },
+    {
+     "key": "repair",
+     "label": "维修",
+     "py": "wx",
+     "icon": "hammer",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    },
+    {
+     "key": "cleaning",
+     "label": "家政保洁",
+     "py": "jz bj jzbj",
+     "icon": "brush-cleaning",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    },
+    {
+     "key": "renovation",
+     "label": "装修",
+     "py": "zx",
+     "icon": "paint-roller",
+     "color": "#8a7fd0",
+     "type": "expense",
+     "group": "housing"
+    }
+   ]
+  },
+  {
+   "key": "phone",
+   "label": "通讯",
+   "py": "tx",
+   "icon": "smartphone",
+   "color": "#7d8a99",
+   "type": "expense",
+   "group": "phone",
+   "subs": [
+    {
+     "key": "mobile",
+     "label": "话费",
+     "py": "hf",
+     "icon": "phone",
+     "color": "#7d8a99",
+     "type": "expense",
+     "group": "phone"
+    },
+    {
+     "key": "broadband",
+     "label": "宽带",
+     "py": "kd",
+     "icon": "wifi",
+     "color": "#7d8a99",
+     "type": "expense",
+     "group": "phone"
+    },
+    {
+     "key": "software",
+     "label": "软件订阅",
+     "py": "rj dy rjdy",
+     "icon": "app-window",
+     "color": "#7d8a99",
+     "type": "expense",
+     "group": "phone"
+    },
+    {
+     "key": "cloud",
+     "label": "云存储",
+     "py": "ycc",
+     "icon": "cloud",
+     "color": "#7d8a99",
+     "type": "expense",
+     "group": "phone"
+    }
+   ]
+  },
+  {
+   "key": "fun",
+   "label": "娱乐",
+   "py": "yl",
+   "icon": "popcorn",
+   "color": "#4fa69a",
+   "type": "expense",
+   "group": "fun",
+   "subs": [
+    {
+     "key": "movie",
+     "label": "电影演出",
+     "py": "dy yc dyyc",
+     "icon": "clapperboard",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    },
+    {
+     "key": "game",
+     "label": "游戏",
+     "py": "yx",
+     "icon": "gamepad-2",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    },
+    {
+     "key": "vip",
+     "label": "影音会员",
+     "py": "hy yyhy",
+     "icon": "tv",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    },
+    {
+     "key": "sports",
+     "label": "运动健身",
+     "py": "yd js ydjs",
+     "icon": "dumbbell",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    },
+    {
+     "key": "bar",
+     "label": "KTV酒吧",
+     "py": "ktv jb",
+     "icon": "mic",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    },
+    {
+     "key": "party",
+     "label": "聚会",
+     "py": "jh",
+     "icon": "party-popper",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    },
+    {
+     "key": "hobby",
+     "label": "兴趣爱好",
+     "py": "xq ah xqah",
+     "icon": "palette",
+     "color": "#4fa69a",
+     "type": "expense",
+     "group": "fun"
+    }
+   ]
+  },
+  {
+   "key": "travel",
+   "label": "旅行",
+   "py": "lx",
+   "icon": "luggage",
+   "color": "#3fa7c4",
+   "type": "expense",
+   "group": "travel",
+   "subs": [
+    {
+     "key": "hotel",
+     "label": "酒店住宿",
+     "py": "jd zs jdzs",
+     "icon": "bed-double",
+     "color": "#3fa7c4",
+     "type": "expense",
+     "group": "travel"
+    },
+    {
+     "key": "ticket",
+     "label": "景点门票",
+     "py": "jd mp jdmp",
+     "icon": "ticket",
+     "color": "#3fa7c4",
+     "type": "expense",
+     "group": "travel"
+    },
+    {
+     "key": "tour",
+     "label": "跟团游",
+     "py": "gty",
+     "icon": "flag",
+     "color": "#3fa7c4",
+     "type": "expense",
+     "group": "travel"
+    },
+    {
+     "key": "visa",
+     "label": "签证证件",
+     "py": "qz zj qzzj",
+     "icon": "id-card",
+     "color": "#3fa7c4",
+     "type": "expense",
+     "group": "travel"
+    },
+    {
+     "key": "souvenir",
+     "label": "纪念品",
+     "py": "jnp",
+     "icon": "stamp",
+     "color": "#3fa7c4",
+     "type": "expense",
+     "group": "travel"
+    }
+   ]
+  },
+  {
+   "key": "health",
+   "label": "医疗",
+   "py": "yl yiliao",
+   "icon": "heart-pulse",
+   "color": "#d0605a",
+   "type": "expense",
+   "group": "health",
+   "subs": [
+    {
+     "key": "clinic",
+     "label": "挂号门诊",
+     "py": "gh mz ghmz",
+     "icon": "stethoscope",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    },
+    {
+     "key": "medicine",
+     "label": "药品",
+     "py": "yp",
+     "icon": "pill",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    },
+    {
+     "key": "hospital",
+     "label": "住院",
+     "py": "zy",
+     "icon": "hospital",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    },
+    {
+     "key": "checkup",
+     "label": "体检",
+     "py": "tj",
+     "icon": "activity",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    },
+    {
+     "key": "dental",
+     "label": "牙科",
+     "py": "yk",
+     "icon": "face-slightly-smiling",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    },
+    {
+     "key": "supplement",
+     "label": "保健品",
+     "py": "bjp",
+     "icon": "tablets",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    },
+    {
+     "key": "glasses",
+     "label": "眼镜",
+     "py": "yj",
+     "icon": "glasses",
+     "color": "#d0605a",
+     "type": "expense",
+     "group": "health"
+    }
+   ]
+  },
+  {
+   "key": "learning",
+   "label": "学习",
+   "py": "xx",
+   "icon": "graduation-cap",
+   "color": "#6b9a4f",
+   "type": "expense",
+   "group": "learning",
+   "subs": [
+    {
+     "key": "books",
+     "label": "书籍",
+     "py": "sj",
+     "icon": "book-open",
+     "color": "#6b9a4f",
+     "type": "expense",
+     "group": "learning"
+    },
+    {
+     "key": "course",
+     "label": "课程培训",
+     "py": "kc px kcpx",
+     "icon": "presentation",
+     "color": "#6b9a4f",
+     "type": "expense",
+     "group": "learning"
+    },
+    {
+     "key": "exam",
+     "label": "考试报名",
+     "py": "ks bm ksbm",
+     "icon": "pencil-line",
+     "color": "#6b9a4f",
+     "type": "expense",
+     "group": "learning"
+    },
+    {
+     "key": "tuition",
+     "label": "学费",
+     "py": "xf",
+     "icon": "school",
+     "color": "#6b9a4f",
+     "type": "expense",
+     "group": "learning"
+    },
+    {
+     "key": "stationery",
+     "label": "文具",
+     "py": "wj",
+     "icon": "pencil",
+     "color": "#6b9a4f",
+     "type": "expense",
+     "group": "learning"
+    }
+   ]
+  },
+  {
+   "key": "care",
+   "label": "个护",
+   "py": "gh",
+   "icon": "flower-2",
+   "color": "#b77fc9",
+   "type": "expense",
+   "group": "care",
+   "subs": [
+    {
+     "key": "haircut",
+     "label": "理发",
+     "py": "lf",
+     "icon": "scissors",
+     "color": "#b77fc9",
+     "type": "expense",
+     "group": "care"
+    },
+    {
+     "key": "beauty",
+     "label": "美妆护肤",
+     "py": "mz hf mzhf",
+     "icon": "droplet",
+     "color": "#b77fc9",
+     "type": "expense",
+     "group": "care"
+    },
+    {
+     "key": "salon",
+     "label": "美容美甲",
+     "py": "mr mj mrmj",
+     "icon": "hand",
+     "color": "#b77fc9",
+     "type": "expense",
+     "group": "care"
+    },
+    {
+     "key": "spa",
+     "label": "洗浴按摩",
+     "py": "xy am xyam",
+     "icon": "bath",
+     "color": "#b77fc9",
+     "type": "expense",
+     "group": "care"
+    }
+   ]
+  },
+  {
+   "key": "kids",
+   "label": "育儿",
+   "py": "ye",
+   "icon": "baby",
+   "color": "#9cb84a",
+   "type": "expense",
+   "group": "kids",
+   "subs": [
+    {
+     "key": "formula",
+     "label": "奶粉辅食",
+     "py": "nf fs nffs",
+     "icon": "milk",
+     "color": "#9cb84a",
+     "type": "expense",
+     "group": "kids"
+    },
+    {
+     "key": "diaper",
+     "label": "尿布用品",
+     "py": "nb nbyp",
+     "icon": "package",
+     "color": "#9cb84a",
+     "type": "expense",
+     "group": "kids"
+    },
+    {
+     "key": "toys",
+     "label": "玩具",
+     "py": "wj",
+     "icon": "toy-brick",
+     "color": "#9cb84a",
+     "type": "expense",
+     "group": "kids"
+    },
+    {
+     "key": "kidclothes",
+     "label": "童装",
+     "py": "tz",
+     "icon": "shirt",
+     "color": "#9cb84a",
+     "type": "expense",
+     "group": "kids"
+    },
+    {
+     "key": "kidclass",
+     "label": "早教兴趣",
+     "py": "zj zjxq",
+     "icon": "puzzle",
+     "color": "#9cb84a",
+     "type": "expense",
+     "group": "kids"
+    },
+    {
+     "key": "childcare",
+     "label": "托育学费",
+     "py": "ty tyxf",
+     "icon": "backpack",
+     "color": "#9cb84a",
+     "type": "expense",
+     "group": "kids"
+    }
+   ]
+  },
+  {
+   "key": "pet",
+   "label": "宠物",
+   "py": "cw",
+   "icon": "paw-print",
+   "color": "#c58f5a",
+   "type": "expense",
+   "group": "pet",
+   "subs": [
+    {
+     "key": "petfood",
+     "label": "宠物食品",
+     "py": "cwsp sp",
+     "icon": "bone",
+     "color": "#c58f5a",
+     "type": "expense",
+     "group": "pet"
+    },
+    {
+     "key": "petgoods",
+     "label": "宠物用品",
+     "py": "cwyp yp",
+     "icon": "cat",
+     "color": "#c58f5a",
+     "type": "expense",
+     "group": "pet"
+    },
+    {
+     "key": "petvet",
+     "label": "宠物医疗",
+     "py": "cwyl yl",
+     "icon": "syringe",
+     "color": "#c58f5a",
+     "type": "expense",
+     "group": "pet"
+    },
+    {
+     "key": "petgroom",
+     "label": "洗护美容",
+     "py": "xh mr xhmr",
+     "icon": "shower-head",
+     "color": "#c58f5a",
+     "type": "expense",
+     "group": "pet"
+    }
+   ]
+  },
+  {
+   "key": "gift",
+   "label": "人情",
+   "py": "rq",
+   "icon": "heart-handshake",
+   "color": "#d4a03f",
+   "type": "expense",
+   "group": "gift",
+   "subs": [
+    {
+     "key": "present",
+     "label": "送礼",
+     "py": "sl",
+     "icon": "gift",
+     "color": "#d4a03f",
+     "type": "expense",
+     "group": "gift"
+    },
+    {
+     "key": "redpacket",
+     "label": "红包礼金",
+     "py": "hb lj hblj",
+     "icon": "mail",
+     "color": "#d4a03f",
+     "type": "expense",
+     "group": "gift"
+    },
+    {
+     "key": "treat",
+     "label": "请客",
+     "py": "qk",
+     "icon": "hand-platter",
+     "color": "#d4a03f",
+     "type": "expense",
+     "group": "gift"
+    },
+    {
+     "key": "parents",
+     "label": "孝敬长辈",
+     "py": "xj zb xjzb",
+     "icon": "heart",
+     "color": "#d4a03f",
+     "type": "expense",
+     "group": "gift"
+    },
+    {
+     "key": "charity",
+     "label": "慈善捐赠",
+     "py": "cs jz csjz",
+     "icon": "hand-heart",
+     "color": "#d4a03f",
+     "type": "expense",
+     "group": "gift"
+    }
+   ]
+  },
+  {
+   "key": "finance",
+   "label": "金融",
+   "py": "jr",
+   "icon": "landmark",
+   "color": "#6f86a8",
+   "type": "expense",
+   "group": "finance",
+   "subs": [
+    {
+     "key": "insurance",
+     "label": "保险",
+     "py": "bx",
+     "icon": "shield-check",
+     "color": "#6f86a8",
+     "type": "expense",
+     "group": "finance"
+    },
+    {
+     "key": "interest",
+     "label": "贷款利息",
+     "py": "dk lx dklx",
+     "icon": "percent",
+     "color": "#6f86a8",
+     "type": "expense",
+     "group": "finance"
+    },
+    {
+     "key": "fee",
+     "label": "手续费",
+     "py": "sxf",
+     "icon": "receipt",
+     "color": "#6f86a8",
+     "type": "expense",
+     "group": "finance"
+    },
+    {
+     "key": "tax",
+     "label": "税费",
+     "py": "sf",
+     "icon": "scale",
+     "color": "#6f86a8",
+     "type": "expense",
+     "group": "finance"
+    },
+    {
+     "key": "fine",
+     "label": "罚款",
+     "py": "fk",
+     "icon": "gavel",
+     "color": "#6f86a8",
+     "type": "expense",
+     "group": "finance"
+    }
+   ]
+  },
+  {
+   "key": "other",
+   "label": "其他",
+   "py": "qt",
+   "icon": "ellipsis",
+   "color": "#9a958b",
+   "type": "expense",
+   "group": "other",
+   "subs": []
+  }
+ ],
+ "income": [
+  {
+   "key": "work",
+   "label": "工作",
+   "py": "gz",
+   "icon": "briefcase",
+   "color": "#4f9a6a",
+   "type": "income",
+   "group": "work",
+   "subs": [
+    {
+     "key": "salary",
+     "label": "工资",
+     "py": "gz",
+     "icon": "banknote",
+     "color": "#4f9a6a",
+     "type": "income",
+     "group": "work"
+    },
+    {
+     "key": "bonus",
+     "label": "奖金",
+     "py": "jj",
+     "icon": "award",
+     "color": "#4f9a6a",
+     "type": "income",
+     "group": "work"
+    },
+    {
+     "key": "overtime",
+     "label": "加班费",
+     "py": "jbf",
+     "icon": "clock",
+     "color": "#4f9a6a",
+     "type": "income",
+     "group": "work"
+    },
+    {
+     "key": "allowance",
+     "label": "补贴",
+     "py": "bt",
+     "icon": "coins",
+     "color": "#4f9a6a",
+     "type": "income",
+     "group": "work"
+    },
+    {
+     "key": "reimburse",
+     "label": "报销",
+     "py": "bx",
+     "icon": "receipt-text",
+     "color": "#4f9a6a",
+     "type": "income",
+     "group": "work"
+    }
+   ]
+  },
+  {
+   "key": "invest",
+   "label": "理财",
+   "py": "lc",
+   "icon": "trending-up",
+   "color": "#5b8fd1",
+   "type": "income",
+   "group": "invest",
+   "subs": [
+    {
+     "key": "interest-in",
+     "label": "利息",
+     "py": "lx",
+     "icon": "percent",
+     "color": "#5b8fd1",
+     "type": "income",
+     "group": "invest"
+    },
+    {
+     "key": "stock",
+     "label": "股票基金",
+     "py": "gp jj gpjj",
+     "icon": "chart-candlestick",
+     "color": "#5b8fd1",
+     "type": "income",
+     "group": "invest"
+    },
+    {
+     "key": "dividend",
+     "label": "分红",
+     "py": "fh",
+     "icon": "chart-pie",
+     "color": "#5b8fd1",
+     "type": "income",
+     "group": "invest"
+    },
+    {
+     "key": "rent-in",
+     "label": "租金",
+     "py": "zj",
+     "icon": "key-round",
+     "color": "#5b8fd1",
+     "type": "income",
+     "group": "invest"
+    }
+   ]
+  },
+  {
+   "key": "side",
+   "label": "副业",
+   "py": "fy",
+   "icon": "lightbulb",
+   "color": "#c58f5a",
+   "type": "income",
+   "group": "side",
+   "subs": [
+    {
+     "key": "parttime",
+     "label": "兼职",
+     "py": "jz",
+     "icon": "briefcase-business",
+     "color": "#c58f5a",
+     "type": "income",
+     "group": "side"
+    },
+    {
+     "key": "royalty",
+     "label": "稿费版税",
+     "py": "gf bs gfbs",
+     "icon": "pen-line",
+     "color": "#c58f5a",
+     "type": "income",
+     "group": "side"
+    },
+    {
+     "key": "resale",
+     "label": "二手转卖",
+     "py": "es zm eszm",
+     "icon": "recycle",
+     "color": "#c58f5a",
+     "type": "income",
+     "group": "side"
+    }
+   ]
+  },
+  {
+   "key": "gift-in",
+   "label": "人情",
+   "py": "rq",
+   "icon": "hand-coins",
+   "color": "#d4a03f",
+   "type": "income",
+   "group": "gift-in",
+   "subs": [
+    {
+     "key": "redpacket-in",
+     "label": "红包",
+     "py": "hb",
+     "icon": "mail",
+     "color": "#d4a03f",
+     "type": "income",
+     "group": "gift-in"
+    },
+    {
+     "key": "cashgift-in",
+     "label": "礼金",
+     "py": "lj",
+     "icon": "banknote",
+     "color": "#d4a03f",
+     "type": "income",
+     "group": "gift-in"
+    }
+   ]
+  },
+  {
+   "key": "other-in",
+   "label": "其他",
+   "py": "qt",
+   "icon": "ellipsis",
+   "color": "#9a958b",
+   "type": "income",
+   "group": "other-in",
+   "subs": [
+    {
+     "key": "refund",
+     "label": "退款",
+     "py": "tk",
+     "icon": "undo-2",
+     "color": "#9a958b",
+     "type": "income",
+     "group": "other-in"
+    },
+    {
+     "key": "prize",
+     "label": "中奖",
+     "py": "zj",
+     "icon": "trophy",
+     "color": "#9a958b",
+     "type": "income",
+     "group": "other-in"
+    }
+   ]
+  }
+ ]
+}

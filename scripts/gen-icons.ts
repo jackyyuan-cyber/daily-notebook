@@ -100,6 +100,8 @@ function walk(dir: string) {
   }
 }
 walk(join(root, "src"));
+// The ledger's category icons (internal/categories).
+for (const m of readFileSync(join(root, "internal/categories/categories.json"), "utf8").matchAll(/"icon": "([a-z0-9-]+)"/g)) wanted.add(m[1]!);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
