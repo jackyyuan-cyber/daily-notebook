@@ -158,21 +158,14 @@ func (a *App) DocArea(c *ui.Context) {
 // docBar is the bar over the document: the tabs, and in the macOS layouts
 // what the console's title bar and status bar hold for it.
 func (a *App) docBar(c *ui.Context) {
+	if a.Layout() == LayoutMac {
+		a.macDocBar(c) // layout_mac.go; it folds away in focus mode
+		return
+	}
 	if a.Focus {
 		return
 	}
-	p := a.P()
 	switch a.Layout() {
-	case LayoutMac:
-		// 备忘录: one toolbar with the tabs, then the document's state and view buttons.
-		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, 0, 0, a.revealInset(c)).AlignItems(ui.Center).
-			Background(p.BgMain).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).DragWindow().Children(func() {
-			ui.Row(c).Grow(1).MinWidth(0).AlignItems(ui.Stretch).FillHeight().Children(func() { a.tabBar(c) })
-			ui.Row(c).Gap(2).Padding(0, 8, 0, 16).AlignItems(ui.Center).Children(func() {
-				a.docState(c)
-				a.docViewButtons(c)
-			})
-		})
 	case LayoutGlass:
 		// 液态玻璃: the tabs and the buttons in capsules over the page.
 		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, 8, 0, 8+a.revealInset(c)).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {

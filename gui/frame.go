@@ -43,6 +43,10 @@ func (a *App) frame(c *ui.Context) {
 
 func (a *App) workspace(c *ui.Context) {
 	layout := a.Layout()
+	if layout == LayoutMac {
+		a.macWorkspace(c) // layout_mac.go
+		return
+	}
 	off := a.PanelCollapsed || a.Focus
 	switch layout {
 	case LayoutConsole:

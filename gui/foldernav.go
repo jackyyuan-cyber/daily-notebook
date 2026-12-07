@@ -233,7 +233,9 @@ func (a *App) folderRow(c *ui.Context, st *folderNav, tree *store.FolderTree, f 
 		}
 		caret.Children(func() {
 			ic := ui.Icon(c, Icon("chevron-right")).Size(12, 12).TextColor(p.Text3)
-			if open {
+			if a.Layout() == LayoutMac {
+				macCaret(ic, open)
+			} else if open {
 				ic.Rotate(90)
 			}
 		})

@@ -185,8 +185,11 @@ func (a *App) ColHeaderCount(c *ui.Context, title, count string, actions func())
 	if a.Layout().Mac() {
 		h = a.Layout().Titlebar()
 	}
-	if a.Layout() == LayoutGlass {
+	switch a.Layout() {
+	case LayoutGlass:
 		size = FsH3
+	case LayoutMac:
+		size = FsLg // the unified toolbar's title
 	}
 	return ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow().Children(func() {
 		if title != "" {
@@ -214,7 +217,12 @@ func (a *App) PageHeader(c *ui.Context, children func()) ui.Element {
 	if a.Layout().Mac() {
 		h = a.Layout().Titlebar()
 	}
-	r := ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12+a.revealInset(c)).AlignItems(ui.Center).DragWindow()
+	r := ui.Row(c).Height(h).Shrink(0).Gap(6).AlignItems(ui.Center).DragWindow()
+	inset := a.revealInset(c)
+	if a.Layout() == LayoutMac {
+		inset = r.AnimateTo("inset", inset, macPanelAnim) // in step with the panels sliding
+	}
+	r.Padding(0, 8, 0, 12+inset)
 	if a.Layout() != LayoutGlass {
 		r.BorderWidth(0, 0, 1, 0).BorderColor(a.P().Border)
 	}
@@ -224,7 +232,7 @@ func (a *App) PageHeader(c *ui.Context, children func()) ui.Element {
 // PageTitle is a page header's title (.col-title; 15px in 液态玻璃).
 func (a *App) PageTitle(c *ui.Context, s string) ui.Element {
 	size := float32(Fs)
-	if a.Layout() == LayoutGlass {
+	if a.Layout() == LayoutGlass || a.Layout() == LayoutMac {
 		size = FsLg
 	}
 	return Txt(c, s, size, a.P().Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
@@ -243,6 +251,9 @@ func (a *App) revealInset(c *ui.Context) float32 {
 // ListRow is .list-row: a row of a list, hovered and selected in the
 // palette's colors; build its content in children.
 func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
+	if a.Layout() == LayoutMac {
+		return a.macListRow(c, active, children) // layout_mac.go
+	}
 	p := a.P()
 	r := ui.ButtonBase(c).FillWidth().Padding(8).Radius(Radius).AlignItems(ui.Stretch).Justify(ui.Start)
 	if a.Layout() == LayoutGlass {
@@ -261,6 +272,9 @@ func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
 // NavItem is a row of a source list (the rail's tooltips, the macOS
 // sidebar): an icon, a label and an optional count.
 func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.Element {
+	if a.Layout() == LayoutMac {
+		return a.macNavItem(c, icon, label, count, active) // layout_mac.go
+	}
 	p := a.P()
 	r := ui.ButtonBase(c).FillWidth().Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start)
 	if a.Layout() == LayoutGlass {

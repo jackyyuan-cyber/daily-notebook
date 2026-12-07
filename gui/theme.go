@@ -80,7 +80,8 @@ func (l Layout) Mac() bool { return l != LayoutConsole }
 // Titlebar is the height of the layout's top toolbars, where the traffic
 // lights sit (layout.go makes the window for it).
 func (l Layout) Titlebar() float32 {
-	if l == LayoutGlass {
+	if l == LayoutGlass || l == LayoutMac {
+		// 备忘录 has the unified toolbar of Notes and Finder.
 		return 52
 	}
 	return 36

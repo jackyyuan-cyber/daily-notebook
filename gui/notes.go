@@ -318,7 +318,10 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	if a.Layout() == LayoutGlass {
 		r.Radius(RadiusLg)
 	}
+	mac := a.Layout() == LayoutMac
 	switch {
+	case mac:
+		s.macRowLook(r, active, picked) // layout_mac.go
 	case picked:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
 	case active:
@@ -343,6 +346,10 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 		r.ScrollIntoView()
 	}
 	r.Children(func() {
+		if mac {
+			s.macRowBody(c, notes, i, tree, active, batching)
+			return
+		}
 		if active {
 			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent).PassThrough()
 		}
