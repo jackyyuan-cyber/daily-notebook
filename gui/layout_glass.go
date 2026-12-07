@@ -60,8 +60,9 @@ func (a *App) glassCardMaterial() glassLook {
 	}
 }
 
-// glassCapsuleMaterial is a capsule straight on the white page (focus
-// mode's way out): in light, a flat gray a shade under the page.
+// glassCapsuleMaterial is a capsule on the page's top bar, which has the
+// page's own background: in light, a flat gray a shade under the white, so
+// the tabs and buttons still read.
 func (a *App) glassCapsuleMaterial() glassLook {
 	p := a.P()
 	if p.Dark {
@@ -116,7 +117,7 @@ func (g glassLook) apply(e ui.Element) ui.Element {
 func (a *App) glassCapsule(c *ui.Context, children func()) ui.Element {
 	e := ui.Row(c).Height(32).Shrink(0).Padding(0, 3).Gap(2).Radius(16).AlignItems(ui.Center).
 		Transition(ui.ElementTransition{Width: true, Animation: &animSlide})
-	a.glassMaterial().apply(e)
+	a.glassCapsuleMaterial().apply(e)
 	return e.Children(children)
 }
 

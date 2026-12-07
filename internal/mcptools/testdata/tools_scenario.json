@@ -118,7 +118,7 @@
   {"tool": "save_transaction", "args": {"type": "expense", "amount": 30, "category": "餐饮", "date": "2025-03-11"}},
   {"tool": "save_transaction", "args": {"type": "expense", "amount": 12.34, "category": "餐饮 / 晚餐", "date": "2025-02-11"}},
   {"tool": "save_transaction", "args": {"type": "expense", "amount": 5, "category": "不存在的分类"}},
-  {"tool": "save_transaction", "args": {"type": "expense", "amount": 5, "category": "住宿"}},
+  {"tool": "save_transaction", "args": {"type": "expense", "amount": 5, "category": "住宿"}, "volatile": true},
   {"tool": "save_transaction", "args": {"type": "expense", "amount": -5, "category": "午餐"}},
   {"tool": "save_transaction", "args": {"type": "expense", "category": "午餐"}},
   {"tool": "save_transaction", "args": {"type": "gift", "amount": 1, "category": "午餐"}},

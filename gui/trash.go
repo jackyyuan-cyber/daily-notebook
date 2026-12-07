@@ -150,7 +150,7 @@ func (s *trashSection) Page(c *ui.Context) {
 
 // trHeader is the page's bar, as tall as the list's header.
 func trHeader(a *App, c *ui.Context, children func()) {
-	row := a.headerBand(ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow())
+	row := ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow()
 	if children != nil {
 		row.Children(children)
 	}
