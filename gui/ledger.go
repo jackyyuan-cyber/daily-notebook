@@ -58,56 +58,15 @@ func (a *App) showLedgerView(v LedgerView) { a.LedgerView, a.TripItem = v, nil }
 // ledgerViewSwitch is the switch between 月度 / 事项预算 / 订阅 under the list's
 // header (.lg-views): a segmented control in equal thirds.
 func (a *App) ledgerViewSwitch(c *ui.Context) {
+	opts := []SegOption[LedgerView]{{Value: LedgerMonth, Label: "月度"}, {Value: LedgerTrips, Label: "事项预算"}, {Value: LedgerSubs, Label: "订阅"}}
+	row := ui.Row(c).Padding(8, 8, 0, 8).Shrink(0).AlignItems(ui.Stretch)
 	if a.Layout() == LayoutGlass {
-		a.glassLedgerViewSwitch(c)
-		return
+		row.Padding(4, 8, 4, 8)
 	}
-	p := a.P()
-	opts := []struct {
-		v     LedgerView
-		label string
-	}{{LedgerMonth, "月度"}, {LedgerTrips, "事项预算"}, {LedgerSubs, "订阅"}}
-	ui.Row(c).Padding(8, 8, 0, 8).Shrink(0).Children(func() {
-		if a.Layout() == LayoutMac {
-			items := make([]macSegItem, len(opts))
-			for i, o := range opts {
-				items[i] = macSegItem{label: o.label, key: o.v, on: a.LedgerView == o.v}
-			}
-			if i := a.macSegs(c, items, true); i >= 0 {
-				a.showLedgerView(opts[i].v)
-			}
-			return // layout_mac.go
+	row.Children(func() {
+		if v, ok := segControl(a, c, "ledger-views", a.LedgerView, opts, true, nil); ok {
+			a.showLedgerView(v)
 		}
-		ui.Row(c).Grow(1).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).FocusGroup(ui.Horizontal).Children(func() {
-			for _, o := range opts {
-				on := a.LedgerView == o.v
-				b := ui.ButtonBase(c.Key(o.v)).Height(CtlSm).Grow(1).Basis(0).MinWidth(0).Padding(0, 4).Radius(RadiusSm)
-				color := p.Text2
-				glide := on && (a.consoleMotion() || a.Layout() == LayoutMail) // the thumb slides (segThumb)
-				switch {
-				case glide:
-					color = p.Text
-				case on:
-					b.Background(p.BgMain).Shadow(0, 0, 0, 1, p.Border).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
-					color = p.Text
-				case b.Hovered():
-					color = p.Text
-				}
-				color = a.fadeColor(b, "fg", color)
-				b.Children(func() {
-					if glide {
-						segThumb(a, c, b, &a.LedgerView, p.Border)
-					}
-					t := Txt(c, o.label, FsSm, color).NoWrap()
-					if on {
-						t.FontWeight(500)
-					}
-				})
-				if b.Clicked() && !on {
-					a.showLedgerView(o.v)
-				}
-			}
-		})
 	})
 }
 

@@ -254,9 +254,11 @@ func TestSettingsSnapshots(t *testing.T) {
 			tt := newTester(a)
 			a.Settings = "general"
 			tt.Frame()
+			settle(tt) // the dialog fades in
 			snapshot(t, tt, "settings-general-"+string(l)+"-"+theme)
 			a.Settings = "sync"
 			waitFor(t, tt, "the sync status", func() bool { return tt.HasText("上次同步") })
+			settle(tt) // the dialog fades in
 			snapshot(t, tt, "settings-sync-"+string(l)+"-"+theme)
 			a.Settings = ""
 			n, err := a.Store.CreateNote(store.NewNote{})
@@ -265,9 +267,11 @@ func TestSettingsSnapshots(t *testing.T) {
 			}
 			a.ShareNoteID = n
 			waitFor(t, tt, "the share dialog", func() bool { return tt.HasText("谁可以查看") })
+			settle(tt) // the dialog fades in
 			snapshot(t, tt, "share-private-"+string(l)+"-"+theme)
 			click(t, tt, "公开")
 			waitFor(t, tt, "the link", func() bool { return tt.HasText("更新网页") })
+			settle(tt) // the dialog fades in
 			snapshot(t, tt, "share-public-"+string(l)+"-"+theme)
 			a.ShareNoteID = ""
 			if l != LayoutConsole {
@@ -276,12 +280,14 @@ func TestSettingsSnapshots(t *testing.T) {
 			for _, pg := range [][2]string{{"ai", "1 个客户端已连接"}, {"share", "已保存在钥匙串"}, {"update", "新版本 0.10.0"}, {"shortcuts", "新建笔记"}} {
 				a.Settings = SettingsPage(pg[0])
 				waitFor(t, tt, pg[0], func() bool { return tt.HasText(pg[1]) })
+				settle(tt) // the dialog fades in
 				snapshot(t, tt, "settings-"+pg[0]+"-"+theme)
 			}
 			a.Settings = "sync"
 			tt.Frame()
 			click(t, tt, "修改设置")
 			tt.Frame()
+			settle(tt) // the dialog fades in
 			snapshot(t, tt, "settings-sync-form-"+theme)
 			a.Settings = ""
 			tt.Frame()

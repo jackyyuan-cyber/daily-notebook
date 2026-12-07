@@ -123,38 +123,51 @@ type SegOption[K comparable] struct {
 // Seg is .seg: segments choosing one of a few views. It reports whether the
 // choice changed.
 func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) bool {
-	switch a.Layout() {
-	case LayoutMac:
-		return macSeg(a, c, value, opts) // layout_mac.go
-	case LayoutGlass:
-		v, changed := glassSeg(a, c, value, *value, opts, false, nil)
-		*value = v
-		return changed
-	}
+	v, changed := segControl(a, c, value, *value, opts, false, nil)
+	*value = v
+	return changed
+}
+
+// segControl is the segmented control of every layout: a recessed capsule
+// whose thumb glides to the chosen segment. scope names the control, so
+// its thumb glides within it alone. grow shares the width equally; tip,
+// when not nil, gives a segment its tooltip.
+func segControl[K comparable](a *App, c *ui.Context, scope any, value K, opts []SegOption[K], grow bool, tip func(K) string) (K, bool) {
 	p := a.P()
-	changed := false
-	ui.Row(c).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).Children(func() {
+	track, thumb := a.macTone().Field, ui.Hex("#ffffff")
+	if p.Dark {
+		thumb = ui.RGBA(255, 255, 255, 0.16)
+	}
+	chosen, changed := value, false
+	row := ui.Row(c).Height(CtlSm + 4).Padding(2).Gap(2).Radius((CtlSm + 4) / 2).Background(track).FocusGroup(ui.Horizontal).Role(ui.RoleRadioGroup)
+	if grow {
+		row.Grow(1)
+	}
+	row.Children(func() {
 		for _, o := range opts {
-			on := *value == o.Value
-			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(RadiusSm).Disabled(o.Disabled)
-			color := p.Text2
-			glide := a.consoleMotion() || a.Layout() == LayoutMail // the thumb slides (segThumb)
-			ring := p.Border
-			if p.Dark {
-				ring = p.BorderStrong
+			on := value == o.Value
+			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(CtlSm / 2).Disabled(o.Disabled).Label(o.Label).
+				Role(ui.RoleRadio).Checked(on)
+			if tip != nil && tip(o.Value) != "" {
+				b.Tooltip(tip(o.Value))
 			}
+			if grow {
+				b.Grow(1).Basis(0).MinWidth(0).Padding(0, 4)
+			}
+			color := p.Text2
 			if on {
-				if !glide {
-					b.Background(p.BgMain).Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
-				}
 				color = p.Text
-			} else if b.Hovered() {
+			} else if b.Hovered() && !o.Disabled {
 				color = p.Text
 			}
 			color = a.fadeColor(b, "fg", color)
 			b.Children(func() {
-				if on && glide {
-					segThumb(a, c, b, value, ring)
+				if on {
+					s := ui.Box(c.Key("seg-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(CtlSm / 2).Background(thumb).PassThrough().
+						Transition(ui.ElementTransition{Match: segMatch{scope}, Animation: &animSlide})
+					if !p.Dark {
+						s.Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06)).Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1))
+					}
 				}
 				if o.Icon != "" {
 					ui.Icon(c, Icon(o.Icon)).Size(13, 13).TextColor(color)
@@ -167,12 +180,11 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 				}
 			})
 			if b.Clicked() && !on {
-				*value = o.Value
-				changed = true
+				chosen, changed = o.Value, true
 			}
 		}
 	})
-	return changed
+	return chosen, changed
 }
 
 // Kbd shows a key, as the HTML kbd did.

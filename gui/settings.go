@@ -127,8 +127,12 @@ func (a *App) settingsDialog(c *ui.Context) {
 
 func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string, on bool) bool {
 	p := a.P()
-	b := ui.ButtonBase(c.Key(id)).Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).
-		Role(ui.RoleTab).Selected(on)
+	// Current, not Selected: Selected paints the row in the system accent
+	// over the selection the layout draws itself.
+	b := ui.ButtonBase(c.Key(id)).Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).Label(label)
+	if on {
+		b.Current(ui.CurrentPage)
+	}
 	color, iconColor := p.Text2, p.Text3
 	mac, glass := a.Layout() == LayoutMac, a.Layout() == LayoutGlass
 	switch {

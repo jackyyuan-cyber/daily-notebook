@@ -360,56 +360,16 @@ type segOpt struct {
 // seg is .seg: segments choosing one value, each with an optional tooltip.
 // It reports the value clicked, "" for none.
 func (s stx) seg(key, value string, opts []segOpt, disabled bool) string {
-	switch s.a.Layout() {
-	case LayoutGlass:
-		return s.glassSeg(key, value, opts, disabled)
-	case LayoutMac:
-		items := make([]macSegItem, len(opts))
-		for i, o := range opts {
-			items[i] = macSegItem{label: o.label, icon: o.icon, tip: o.tip, key: o.value, on: o.value == value, disabled: disabled}
-		}
-		var picked string
-		ui.Row(s.c.Key(key)).Children(func() {
-			if i := s.a.macSegs(s.c, items, false); i >= 0 {
-				picked = opts[i].value
-			}
-		})
-		return picked // layout_mac.go
+	segs := make([]SegOption[string], len(opts))
+	tips := map[string]string{}
+	for i, o := range opts {
+		segs[i] = SegOption[string]{Value: o.value, Label: o.label, Icon: o.icon, Disabled: disabled}
+		tips[o.value] = o.tip
 	}
-	p := s.p
 	picked := ""
-	ui.Row(s.c.Key(key)).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).
-		Role(ui.RoleRadioGroup).Children(func() {
-		for _, o := range opts {
-			on := value == o.value
-			b := ui.ButtonBase(s.c.Key(o.value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(RadiusSm).
-				Disabled(disabled).Role(ui.RoleRadio).Checked(on)
-			if o.tip != "" {
-				b.Tooltip(o.tip)
-			}
-			color := p.Text2
-			if on {
-				if p.Dark {
-					b.Background(p.BorderStrong)
-				} else {
-					b.Background(p.BgMain).Shadow(0, 0, 0, 1, p.Border).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
-				}
-				color = p.Text
-			} else if b.Hovered() && !disabled {
-				color = p.Text
-			}
-			b.Children(func() {
-				if o.icon != "" {
-					ui.Icon(s.c, Icon(o.icon)).Size(12, 12).TextColor(color)
-				}
-				t := Txt(s.c, o.label, FsSm, color).NoWrap()
-				if on {
-					t.FontWeight(500)
-				}
-			})
-			if b.Clicked() && !disabled {
-				picked = o.value
-			}
+	ui.Row(s.c.Key(key)).Children(func() {
+		if v, ok := segControl(s.a, s.c, "settings:"+key, value, segs, false, func(v string) string { return tips[v] }); ok {
+			picked = v
 		}
 	})
 	return picked

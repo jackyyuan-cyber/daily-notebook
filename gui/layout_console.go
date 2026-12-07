@@ -232,16 +232,6 @@ func (a *App) revealSelected(r ui.Element, active bool) {
 	*was = active
 }
 
-// segThumb is the console's selected segment: a raised thumb sliding from
-// the segment chosen before.
-func segThumb[K comparable](a *App, c *ui.Context, seg ui.Element, value *K, ring ui.Color) {
-	p := a.P()
-	seg.ZIndex(-1) // under the other segments, as selTile's row
-	ui.Box(c.Key("seg-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(RadiusSm).Background(p.BgMain).
-		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().ZIndex(-1).
-		Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: segMatch{value}})
-}
-
 // consoleDocPanes is DocArea's panes in the console (after its tab strip).
 func (a *App) consoleDocPanes(c *ui.Context, d EditorDoc) {
 	mainBody := func() {
