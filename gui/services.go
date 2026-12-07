@@ -67,6 +67,15 @@ func (a *App) DocsReplaced(ids []string) {
 // FlushEditors asks the editor pages to save what they hold and waits until
 // they did, or for timeout: sync calls it before reading the store.
 func (a *App) FlushEditors(timeout time.Duration) {
+	if NativeEditor && a.Win != nil {
+		// The native editor's documents save on the window's thread.
+		done := make(chan struct{})
+		a.Update(func() { a.flushNative(time.Now(), true); close(done) })
+		select {
+		case <-done:
+		case <-time.After(timeout):
+		}
+	}
 	if a.Win == nil || a.editors == nil {
 		return
 	}

@@ -243,11 +243,17 @@ func (a *App) consoleDocPanes(c *ui.Context, d EditorDoc) {
 			a.Empty(c, title, nil)
 			return
 		}
+		if a.nativePane(c, "main") {
+			return
+		}
 		if a.editors != nil && a.editors.main != nil {
 			ui.WebView(c, a.editors.main).Grow(1)
 		}
 	}
 	splitBody := func() {
+		if a.nativePane(c, "split") {
+			return
+		}
 		if a.editors != nil && a.editors.split != nil {
 			ui.WebView(c, a.editors.split).Grow(1)
 		}
