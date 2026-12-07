@@ -383,7 +383,7 @@ func (n notebookTools) folderChoice(input json.RawMessage) *assistant.Choice {
 	_ = json.Unmarshal(input, &in)
 	choice := &assistant.Choice{Label: "文件夹", Options: []assistant.Option{{Value: "", Label: noFolder}}}
 	for _, f := range tree.Flat {
-		choice.Options = append(choice.Options, assistant.Option{Value: f.ID, Label: strings.Join(f.Path, " / ")})
+		choice.Options = append(choice.Options, assistant.Option{Value: f.ID, Label: f.Name, Depth: f.Depth})
 		if f.ID == in.FolderID {
 			choice.Picked, choice.Named = f.ID, true
 		}

@@ -98,21 +98,8 @@ type toolCall struct {
 type toolAsk struct {
 	ask    assistant.Ask
 	answer chan<- assistant.Answer
-	// pick is the label of the option picked of the question's choice.
-	pick string
-}
-
-// picked is the value of the option the person picked.
-func (q *toolAsk) picked() string {
-	if q.ask.Choice == nil {
-		return ""
-	}
-	for _, o := range q.ask.Choice.Options {
-		if o.Label == q.pick {
-			return o.Value
-		}
-	}
-	return q.ask.Choice.Picked
+	// pick is the pick of the question's choice, nil when it has none.
+	pick *choicePick
 }
 
 // tool is the call of an id, nil for none.
@@ -130,7 +117,11 @@ func (tc *toolCall) answer(yes bool) {
 	if tc.asking == nil {
 		return
 	}
-	tc.asking.answer <- assistant.Answer{Yes: yes, Picked: tc.asking.picked()}
+	got := assistant.Answer{Yes: yes}
+	if tc.asking.pick != nil {
+		got.Picked = tc.asking.pick.value
+	}
+	tc.asking.answer <- got
 	tc.asking, tc.declined = nil, !yes
 }
 
@@ -148,16 +139,15 @@ func (a *App) confirm(ch *chat, t *chatTurn) func(context.Context, string, assis
 			case tc == nil || t.state != turnRunning:
 				answer <- assistant.Answer{}
 			case ask.Kind == assistant.Change && ch.allowChanges && !open:
-				q := toolAsk{ask: ask}
-				answer <- assistant.Answer{Yes: true, Picked: q.picked()}
+				got := assistant.Answer{Yes: true}
+				if ask.Choice != nil {
+					got.Picked = ask.Choice.Picked
+				}
+				answer <- got
 			default:
 				tc.asking = &toolAsk{ask: ask, answer: answer}
-				if c := ask.Choice; c != nil {
-					for _, o := range c.Options {
-						if o.Value == c.Picked {
-							tc.asking.pick = o.Label
-						}
-					}
+				if ask.Choice != nil {
+					tc.asking.pick = newChoicePick(ask.Choice, a.Prefs.FoldersCollapsed)
 				}
 				ch.list.ScrollToEnd()
 			}
@@ -538,11 +528,7 @@ func (a *App) toolAsk(c *ui.Context, ch *chat, t *toolCall, w float32) {
 		if pick := t.asking.ask.Choice; pick != nil {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				Txt(c, pick.Label, FsSm, p.Text2).Shrink(0)
-				labels := make([]string, len(pick.Options))
-				for i, o := range pick.Options {
-					labels[i] = o.Label
-				}
-				ui.Select(c.Key("pick"), &t.asking.pick, labels).Grow(1).Basis(0).MinWidth(0).Height(Ctl).Label(pick.Label)
+				a.choicePicker(c, pick, t.asking.pick)
 			})
 		}
 		ui.Row(c).Gap(2).AlignItems(ui.Center).Margin(0, 0, 0, -8).Children(func() {

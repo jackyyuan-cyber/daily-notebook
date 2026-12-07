@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -709,7 +710,7 @@ func TestAssistantAsksFirst(t *testing.T) {
 	// A new note with its folder open asks even so: where it goes is the
 	// person's pick, and it comes back with the yes.
 	folders := &assistant.Choice{Label: "文件夹", Options: []assistant.Option{
-		{Value: "", Label: "未归档"}, {Value: "f1", Label: "旅行"}, {Value: "f2", Label: "旅行 / 日本"},
+		{Value: "", Label: "未归档"}, {Value: "f1", Label: "旅行"}, {Value: "f2", Label: "日本", Depth: 1}, {Value: "f3", Label: "工作"},
 	}}
 	where := change
 	where.Choice = folders
@@ -718,12 +719,28 @@ func TestAssistantAsksFirst(t *testing.T) {
 	if info, ok := tt.AccessByRole(ui.RolePopUpButton, "文件夹"); !ok || info.Value != "未归档" {
 		t.Errorf("the folder offered: %+v, %v", info, ok)
 	}
-	settle(tt)
-	snapshot(t, tt, "assistant-ask-folder-light")
+	// The folders open as a tree: a caret folds and unfolds, a click picks.
 	clickRole(t, tt, ui.RolePopUpButton, "文件夹")
+	settle(tt)
+	if _, ok := tt.AccessByRole(ui.RoleTree, "文件夹"); !ok || !tt.HasText("日本") || !tt.HasText("工作") {
+		t.Fatalf("the folders' tree: %q", tt.Texts())
+	}
+	snapshot(t, tt, "assistant-ask-folder-light")
+	click(t, tt, "折叠「旅行」")
 	tt.Frame()
-	click(t, tt, "旅行 / 日本")
+	if tt.HasText("日本") || !tt.HasText("工作") {
+		t.Errorf("after folding 旅行: %q", tt.Texts())
+	}
+	click(t, tt, "展开「旅行」")
 	tt.Frame()
+	clickRole(t, tt, ui.RoleTreeItem, "日本")
+	settle(tt)
+	if info, _ := tt.AccessByRole(ui.RolePopUpButton, "文件夹"); info.Value != "旅行 / 日本" {
+		t.Errorf("the folder picked shows as %q", info.Value)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTree, "文件夹"); ok {
+		t.Error("the tree stayed open after a pick")
+	}
 	clickRole(t, tt, ui.RoleButton, "允许")
 	if got := answered(t, tt, placed); got != (assistant.Answer{Yes: true, Picked: "f2"}) {
 		t.Errorf("the answer with a folder picked: %+v", got)
@@ -758,5 +775,31 @@ func TestAssistantAsksFirst(t *testing.T) {
 	}
 	if hasButton(tt, "打开") || !tt.HasText("已停止") {
 		t.Errorf("after stop: %q", tt.Texts())
+	}
+}
+
+// TestChoicePick: the tree opens as the sidebar has the folders, and down
+// to the option the call came with.
+func TestChoicePick(t *testing.T) {
+	c := &assistant.Choice{Picked: "c", Options: []assistant.Option{
+		{Value: "", Label: "未归档"},
+		{Value: "a", Label: "旅行"}, {Value: "b", Label: "日本", Depth: 1}, {Value: "c", Label: "京都", Depth: 2},
+		{Value: "d", Label: "工作"}, {Value: "e", Label: "周会", Depth: 1},
+		{Value: "f", Label: "读书"},
+	}}
+	pick := newChoicePick(c, []string{"a", "d"})
+	open := map[string]bool{}
+	for id, o := range pick.open {
+		open[id] = *o
+	}
+	// 旅行 is folded in the sidebar and opens for the pick inside it; 工作
+	// stays folded; 京都 and 读书 have nothing inside.
+	if want := map[string]bool{"a": true, "b": true, "d": false}; !reflect.DeepEqual(open, want) || pick.value != "c" {
+		t.Errorf("open %v, want %v; picked %q", open, want, pick.value)
+	}
+	for value, want := range map[string]string{"": "未归档", "c": "旅行 / 日本 / 京都", "e": "工作 / 周会", "f": "读书", "nope": ""} {
+		if got := choicePath(c.Options, value); got != want {
+			t.Errorf("the path of %q is %q, want %q", value, got, want)
+		}
 	}
 }

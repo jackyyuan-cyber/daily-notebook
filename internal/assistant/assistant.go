@@ -98,10 +98,12 @@ type Ask struct {
 	Choice *Choice
 }
 
-// Choice is one pick among options.
+// Choice is one pick among options, which may be a tree.
 type Choice struct {
 	// Label names what is picked: 文件夹.
-	Label   string
+	Label string
+	// Options come in the order to show them. One deeper than the option
+	// before it is inside that one.
 	Options []Option
 	// Picked is the value the call came with. Named says the call named
 	// it, and it is not merely what stands when nothing is picked.
@@ -110,8 +112,11 @@ type Choice struct {
 }
 
 // Option is one thing to pick: its value for the tool, its label for the
-// person.
-type Option struct{ Value, Label string }
+// person, and how deep in the tree it is, 0 at the top.
+type Option struct {
+	Value, Label string
+	Depth        int
+}
 
 // Answer is the person's answer to an Ask: yes or no, and with a yes the
 // value they picked of its Choice.

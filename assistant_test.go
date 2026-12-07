@@ -491,7 +491,7 @@ func TestNewNoteFolder(t *testing.T) {
 	work, _ := st.CreateFolder("工作", nil)
 	plan, _ := st.CreateFolder("计划", &work)
 	want := &assistant.Choice{Label: "文件夹", Options: []assistant.Option{
-		{Value: "", Label: "未归档"}, {Value: work, Label: "工作"}, {Value: plan, Label: "工作 / 计划"},
+		{Value: "", Label: "未归档"}, {Value: work, Label: "工作"}, {Value: plan, Label: "计划", Depth: 1},
 	}}
 	pick = plan
 	if n := create("选了文件夹", ""); n.FolderID == nil || *n.FolderID != plan {
