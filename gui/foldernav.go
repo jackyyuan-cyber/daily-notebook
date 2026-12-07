@@ -40,8 +40,6 @@ type folderNav struct {
 	// folded folder held under it.
 	over      string
 	overSince time.Time
-	// deleting asks before a folder goes.
-	deleting *store.FolderNode
 	// unfolded is the folder whose way was last unfolded to.
 	unfolded string
 }
@@ -265,7 +263,7 @@ func (a *App) folderRow(c *ui.Context, st *folderNav, tree *store.FolderTree, f 
 		}
 		m.Separator()
 		if menuItem(m, "删除文件夹", "trash-2").Danger().Chosen() {
-			action = func() { st.deleting = f }
+			action = func() { a.sure(deleteFolderText(tree, f), "", "删除", func() { a.deleteFolder(f) }) }
 		}
 	}, popMenu)
 	switch {
@@ -504,40 +502,24 @@ func deleteFolderText(tree *store.FolderTree, f *store.FolderNode) string {
 	return "删除文件夹「" + f.Name + "」" + what + "？"
 }
 
-func init() {
-	// The question before a folder is deleted, over the window.
-	registerOverlay(40, func(a *App, c *ui.Context) {
-		st := Local(a, "folder-nav", func() *folderNav { return &folderNav{} })
-		if st.deleting == nil || a.Store == nil {
-			return
+// deleteFolder deletes f and what is in it, and leaves it when it or a
+// folder in it is the one shown.
+func (a *App) deleteFolder(f *store.FolderNode) {
+	if a.Store == nil {
+		return
+	}
+	ids := a.folderTree().SubtreeIDs(f.ID)
+	if err := a.Store.DeleteFolder(f.ID); err != nil {
+		a.Toast("删除失败")
+		return
+	}
+	if a.FolderID != "" && slices.Contains(ids, a.FolderID) {
+		parent := ""
+		if f.Parent != nil {
+			parent = *f.Parent
 		}
-		f := st.deleting
-		tree := a.folderTree()
-		open := true
-		a.Dialog(c, &open, "删除文件夹", 380, func() {
-			Txt(c, deleteFolderText(tree, f), Fs, a.P().Text2).Wrap()
-		}, func() {
-			if a.Btn(c, "取消", "").Clicked() {
-				open = false
-			}
-			if a.DangerBtn(c, "删除").Clicked() {
-				open = false
-				ids := tree.SubtreeIDs(f.ID)
-				if err := a.Store.DeleteFolder(f.ID); err != nil {
-					a.Toast("删除失败")
-				} else if a.FolderID != "" && slices.Contains(ids, a.FolderID) {
-					parent := ""
-					if f.Parent != nil {
-						parent = *f.Parent
-					}
-					a.ShowNotes(parent, "")
-				}
-			}
-		})
-		if !open {
-			st.deleting = nil
-		}
-	})
+		a.ShowNotes(parent, "")
+	}
 }
 
 // menuItem is a menu's item with a lucide icon, the icon made once.

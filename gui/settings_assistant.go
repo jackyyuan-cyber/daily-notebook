@@ -299,7 +299,7 @@ func (a *App) assistantPane(s stx, st *settingsUI) {
 		s.actions(func() {
 			if saved.HasKey && s.button("移除密钥", "", btnOpt{kind: btnDanger, disabled: ap.busy}) {
 				id, name := prov.ID, prov.Name
-				st.confirm.ask("从钥匙串移除 "+name+" 的 API 密钥？", "移除", func() {
+				a.sure("从钥匙串移除 "+name+" 的 API 密钥？", "", "移除", func() {
 					run("已移除密钥", func() (AssistantStatus, error) { return api.RemoveKey(id) })
 				})
 			}

@@ -31,8 +31,7 @@ var settingsPages = []struct {
 // settingsUI is what the dialog keeps across frames. A page's own state
 // starts afresh each time the page is shown, as the React panes remounted.
 type settingsUI struct {
-	page    SettingsPage
-	confirm confirm
+	page SettingsPage
 
 	pickColor bool
 	color     ui.Color
@@ -126,7 +125,6 @@ func (a *App) settingsDialog(c *ui.Context) {
 			})
 		})
 	})
-	st.confirm.show(c)
 	if !open {
 		a.Settings = ""
 	}

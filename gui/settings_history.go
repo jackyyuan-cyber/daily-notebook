@@ -27,7 +27,7 @@ func (a *App) historyPane(s stx, st *settingsUI) {
 			Txt(c, strconv.Itoa(len(chats))+" 段对话，只保存在这台 Mac 上，不同步", FsSm, p.Text3).Grow(1).MinWidth(0)
 			if s.button("全部删除", "", btnOpt{kind: btnDanger, small: true}) {
 				all := chats
-				a.confirmGone(&st.confirm, "删除全部 "+strconv.Itoa(len(all))+" 段对话？", "删除后不能恢复。", "全部删除", func() { a.deleteChats(all) })
+				a.sure("删除全部 "+strconv.Itoa(len(all))+" 段对话？", "删除后不能恢复。", "全部删除", func() { a.deleteChats(all) })
 			}
 		})
 		ui.Column(c).Margin(8, -8, 0, -8).Gap(2).AlignItems(ui.Stretch).Children(func() {
@@ -52,7 +52,7 @@ func (a *App) historyPane(s stx, st *settingsUI) {
 					}
 					if a.IconBtn(c, "trash-2", "删除这段对话", CtlSm).Clicked() {
 						one := ch
-						a.confirmGone(&st.confirm, "删除对话「"+cutRunes(one.name(), 16)+"」？", "删除后不能恢复。", "删除", func() { a.deleteChats([]*chat{one}) })
+						a.sure("删除对话「"+cutRunes(one.name(), 16)+"」？", "删除后不能恢复。", "删除", func() { a.deleteChats([]*chat{one}) })
 					}
 				})
 			}

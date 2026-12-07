@@ -91,7 +91,7 @@ func (a *App) sharePane(s stx, st *settingsUI) {
 		a.shareList(s, sp, svc)
 		s.actions(func() {
 			if s.button("断开", "", btnOpt{kind: btnDanger}) {
-				st.confirm.ask("断开分享服务器并从钥匙串删除令牌？已公开的网页仍然在服务器上，重新连接后可以再设为私有。", "断开", func() {
+				a.sure("断开分享服务器并从钥匙串删除令牌？", "已公开的网页仍然在服务器上，重新连接后可以再设为私有。", "断开", func() {
 					go func() {
 						err := svc.Disconnect()
 						a.Update(func() {

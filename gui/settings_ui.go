@@ -485,49 +485,6 @@ func (s stx) backLink() bool {
 	return clicked
 }
 
-// confirm is a question the dialogs ask before what cannot be undone:
-// window.confirm in the React UI.
-type confirm struct {
-	open        bool
-	title, text string
-	ok          string
-	run         func()
-}
-
-// ask opens the question; text after the first ？ goes to the message.
-func (q *confirm) ask(question, ok string, run func()) {
-	title, text := question, ""
-	if i := strings.Index(question, "？"); i >= 0 && i+len("？") < len(question) {
-		title, text = question[:i+len("？")], question[i+len("？"):]
-	}
-	*q = confirm{open: true, title: title, text: text, ok: ok, run: run}
-}
-
-// confirmGone asks before deleting what cannot be brought back, and runs
-// run on a yes: with the system's alert where the app has one, else with q
-// in the window.
-func (a *App) confirmGone(q *confirm, question, detail, ok string, run func()) {
-	native := a.Svc.Confirm
-	if native == nil {
-		q.ask(question+detail, ok, run)
-		return
-	}
-	go func() {
-		if native(question, detail, ok) {
-			a.Update(run)
-		}
-	}()
-}
-
-func (q *confirm) show(c *ui.Context) {
-	if !q.open {
-		return
-	}
-	if AlertDialog(c, &q.open, q.title, q.text, "取消", q.ok) == 1 && q.run != nil {
-		q.run()
-	}
-}
-
 // relTime is relativeTime of src/lib/date.ts: 刚刚 / 5 分钟前 / 14:32 / 昨天 / 11月3日.
 func relTime(ms int64) string {
 	now := time.Now()

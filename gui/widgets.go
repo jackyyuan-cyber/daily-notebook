@@ -326,58 +326,19 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 	})
 }
 
-// AlertDialog is ui.AlertDialog with the dialogs' motion: AppKit's alert
-// (a title, a message, buttons, the last the default with the focus, which
-// Enter clicks; Escape cancels, a click outside does nothing), in MyGo's
-// look, fading in from 4px higher and out as it closes. It returns the
-// index of the button clicked, ui.AlertDismissed for Escape, -1 otherwise.
-func AlertDialog(c *ui.Context, open *bool, title, message string, buttons ...string) int {
-	if !*open {
-		return -1
+// sure asks with the system's alert before what cannot be undone, and
+// runs run on a yes; ok names the button that goes ahead. The alert waits
+// for its answer off the window's thread.
+func (a *App) sure(question, detail, ok string, run func()) {
+	ask := a.Svc.Confirm
+	if ask == nil {
+		return
 	}
-	t := c.Theme()
-	w, _ := c.Size()
-	chosen, dismissed := -1, false
-	ui.Overlay(c, func() {
-		back := ui.Box(c.Key("alert")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Center().Background(ui.RGBA(0, 0, 0, 0.4)).Modal()
-		dismissed = back.OverlayShortcut(0, ui.KeyEscape)
-		back.Children(func() {
-			// As wide as its buttons on one line where the window has room;
-			// the text wraps to that width and adds nothing to it.
-			room := w - t.Space(10)
-			panel := ui.Column(c).MinWidth(min(t.Space(75), room)).MaxWidth(room).Padding(t.Space(5)).Gap(t.Space(3)).
-				Radius(t.Space(2.5)).Background(t.Background).Role(ui.RoleAlertDialog).Label(title).Description(message).
-				Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
-			dialogEnter(c, back, panel)
-			panel.Children(func() {
-				ui.Text(c, title).Bold().FontSize(t.FontSize + 1).Width(0).MinWidthPercent(100)
-				if message != "" {
-					ui.Text(c, message).TextColor(t.TextMuted).Width(0).MinWidthPercent(100)
-				}
-				ui.Row(c).Wrap().Gap(t.Space(2)).Justify(ui.End).Margin(t.Space(2), 0, 0, 0).Children(func() {
-					for i, label := range buttons {
-						var b ui.Element
-						if i == len(buttons)-1 {
-							b = ui.PrimaryButton(c, label).AutoFocus()
-						} else {
-							b = ui.Button(c, label)
-						}
-						b.MaxWidthPercent(100)
-						if b.Clicked() {
-							chosen = i
-						}
-					}
-				})
-			})
-		})
-	})
-	if dismissed && chosen < 0 {
-		chosen = ui.AlertDismissed
-	}
-	if chosen != -1 {
-		*open = false
-	}
-	return chosen
+	go func() {
+		if ask(question, detail, ok) {
+			a.Update(run)
+		}
+	}()
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

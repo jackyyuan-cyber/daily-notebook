@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"daily-notebook/internal/store"
-
-	"github.com/egoist/mygo/ui"
 )
 
 const trashDoc = `{"type":"doc","content":[
@@ -87,48 +85,35 @@ func TestTrashActions(t *testing.T) {
 		t.Fatalf("not restored: %q", tt.Texts())
 	}
 
-	// 永久删除 asks first; 取消 keeps it.
+	// 永久删除 asks the system first; a no keeps it.
+	al := answers(a)
 	a.TrashID = j
 	tt.Frame()
 	if err := tt.Click("永久删除"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
-	if !tt.HasText("永久删除这篇内容？此操作无法撤销。") {
-		t.Fatalf("no confirmation: %q", tt.Texts())
+	if q := al.next(t, tt); q != (asked{"永久删除这篇内容？", "此操作无法撤销。", "永久删除"}) {
+		t.Errorf("asked %+v", q)
 	}
-	snapshot(t, tt, "trash-confirm")
-	if err := tt.Click("取消"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if n, _ := a.Store.GetNote(j); n == nil {
-		t.Fatal("取消 deleted it")
+	if n, _ := a.Store.GetNote(j); n == nil || a.TrashID != j {
+		t.Fatalf("a no deleted it, or left it: picked %q", a.TrashID)
 	}
 
-	// 清空 empties the trash after asking.
+	// 清空 empties the trash after a yes.
 	if err := a.Store.TrashNote(id); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	al.yes = true
 	if err := tt.Click("清空"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
-	if !tt.HasText("永久删除回收站中的 2 篇内容？此操作无法撤销。") {
-		t.Fatalf("no confirmation: %q", tt.Texts())
+	if q := al.next(t, tt); q != (asked{"永久删除回收站中的 2 篇内容？", "此操作无法撤销。", "清空"}) {
+		t.Errorf("asked %+v", q)
 	}
-	// The dialog's 清空 has the focus: Enter presses it.
-	tt.Key(0, ui.KeyEnter)
-	tt.Frame()
-	if trashConfirmOf(a).open {
-		t.Fatal("the dialog stays")
-	}
+	waitFor(t, tt, "the empty trash", func() bool { return tt.HasText("回收站是空的") })
 	if items, _ := a.Store.ListNotes(store.NoteFilter{Trash: true}); len(items) != 0 {
 		t.Fatalf("trash still has %d", len(items))
-	}
-	if !tt.HasText("回收站是空的") {
-		t.Errorf("empty state: %q", tt.Texts())
 	}
 }
 
@@ -139,17 +124,15 @@ func TestTrashConfirmPurges(t *testing.T) {
 	a.TrashID = id
 	tt := newTester(a)
 	tt.Frame()
+	al := answers(a)
+	al.yes = true
 	if err := tt.Click("永久删除"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
-	tt.Key(0, ui.KeyEnter)
-	tt.Frame()
+	al.next(t, tt)
+	waitFor(t, tt, "the note to go", func() bool { return a.TrashID == "" })
 	if n, _ := a.Store.GetNote(id); n != nil {
 		t.Errorf("not purged")
-	}
-	if a.TrashID != "" {
-		t.Errorf("still picked %q", a.TrashID)
 	}
 }
 

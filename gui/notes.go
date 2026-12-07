@@ -186,7 +186,7 @@ func (s *notesSection) List(c *ui.Context) {
 // batch selection.
 func (s *notesSection) keys(c *ui.Context, notes []store.NoteSummary, batching bool) {
 	a := s.a
-	if c.FocusTakesText() || a.SearchOpen || a.Settings != "" || a.QuickTxOpen || a.ShareNoteID != "" || nlBusy(a) {
+	if c.FocusTakesText() || a.SearchOpen || a.Settings != "" || a.QuickTxOpen || a.ShareNoteID != "" {
 		return
 	}
 	if batching && c.Shortcut(0, ui.KeyEscape) {
@@ -212,11 +212,6 @@ func (s *notesSection) keys(c *ui.Context, notes []store.NoteSummary, batching b
 	a.Selected = nil
 	a.OpenNote(notes[next].ID, false)
 	s.reveal = notes[next].ID
-}
-
-// nlBusy reports whether a dialog of this module is open over the window.
-func nlBusy(a *App) bool {
-	return Local(a, "tr-confirm", func() *trashConfirm { return &trashConfirm{} }).open
 }
 
 func (s *notesSection) click(id string, mods ui.Modifiers, notes []store.NoteSummary) {

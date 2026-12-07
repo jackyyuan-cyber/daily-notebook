@@ -246,8 +246,12 @@ func TestAssistantSettings(t *testing.T) {
 		}
 	}
 
+	al := answers(a)
+	al.yes = true
 	click(t, tt, "移除密钥")
-	click(t, tt, "移除")
+	if q := al.next(t, tt); q.ok != "移除" || !strings.HasPrefix(q.question, "从钥匙串移除 ") {
+		t.Errorf("asked %+v", q)
+	}
 	waitFor(t, tt, "removed", func() bool { return !f.Status().Configured && tt.HasText("已移除密钥") })
 	if _, ok := tt.AccessByRole(ui.RoleButton, "移除密钥"); ok {
 		t.Error("still offers to remove the key")
@@ -966,15 +970,20 @@ func TestAssistantSessions(t *testing.T) {
 		}
 	}
 	snapshot(t, tt, "settings-history-light")
-	info, ok := tt.AccessByRole(ui.RoleButton, "删除这段对话")
-	if !ok {
-		t.Fatalf("no button to delete a conversation: %q", tt.Texts())
+	// Deleting asks the system first: a no keeps the conversation.
+	al := answers(a)
+	clickRole(t, tt, ui.RoleButton, "删除这段对话")
+	if q := al.next(t, tt); q != (asked{"删除对话「这本书讲了什么」？", "删除后不能恢复。", "删除"}) {
+		t.Errorf("asked %+v", q)
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
-	tt.Frame()
-	click(t, tt, "删除")
-	tt.Frame()
-	if left := f.keeps(t, 1); left[0].ID != kept.ID || tt.HasText("这本书讲了什么") {
+	if f.keeps(t, 2); !tt.HasText("这本书讲了什么") {
+		t.Errorf("after a no: %q", tt.Texts())
+	}
+	al.yes = true
+	clickRole(t, tt, ui.RoleButton, "删除这段对话")
+	al.next(t, tt)
+	waitFor(t, tt, "the row to go", func() bool { return !tt.HasText("这本书讲了什么") })
+	if left := f.keeps(t, 1); left[0].ID != kept.ID {
 		t.Errorf("after deleting the first: kept %+v, %q", left, tt.Texts())
 	}
 	// A row goes to its conversation, beside its note.
@@ -986,13 +995,13 @@ func TestAssistantSessions(t *testing.T) {
 	a.Settings = "history"
 	tt.Frame()
 	click(t, tt, "全部删除")
-	tt.Frame()
-	click(t, tt, "全部删除")
-	tt.Frame()
-	f.keeps(t, 0)
-	if !tt.HasText("还没有对话。在笔记或日记里按 ⌘L 打开助手，问过的对话会留在这里") {
-		t.Errorf("the history after deleting all: %q", tt.Texts())
+	if q := al.next(t, tt); q != (asked{"删除全部 1 段对话？", "删除后不能恢复。", "全部删除"}) {
+		t.Errorf("asked %+v", q)
 	}
+	waitFor(t, tt, "the empty history", func() bool {
+		return tt.HasText("还没有对话。在笔记或日记里按 ⌘L 打开助手，问过的对话会留在这里")
+	})
+	f.keeps(t, 0)
 
 	// A later run reads what is kept: the note's latest conversation shows.
 	if err := f.SaveSession(old); err != nil {
@@ -1007,51 +1016,4 @@ func TestAssistantSessions(t *testing.T) {
 	if !tb.HasText("讲京都的四季。") || !tb.HasText("这本书讲了什么") {
 		t.Errorf("a later run shows %q", tb.Texts())
 	}
-}
-
-// TestHistoryAsksTheSystem: where the app has the system's alert, deleting
-// a conversation asks with it, and deletes on a yes only.
-func TestHistoryAsksTheSystem(t *testing.T) {
-	nativeOn(t)
-	f := newFakeAssistant(true)
-	a := newAssistantApp(t, "light", f)
-	_, other := assistantNotes(t, a)
-	kept := AssistantSession{ID: "20261201t080000-0a0b0c0d", Doc: AssistantDoc{Kind: "note", ID: other}, Title: "读书笔记", Updated: 1000,
-		Turns: []AssistantTurn{{Ask: "这本书讲了什么", State: "done"}}}
-	if err := f.SaveSession(kept); err != nil {
-		t.Fatal(err)
-	}
-	type asked struct{ question, detail, ok string }
-	questions := make(chan asked, 2)
-	yes := false
-	a.Svc.Confirm = func(question, detail, ok string) bool {
-		questions <- asked{question, detail, ok}
-		return yes
-	}
-	tt := newTester(a)
-	a.Settings = "history"
-	tt.Frame()
-	del := func() asked {
-		t.Helper()
-		clickRole(t, tt, ui.RoleButton, "删除这段对话")
-		select {
-		case q := <-questions:
-			tt.Frame()
-			return q
-		case <-time.After(5 * time.Second):
-			t.Fatal("the system was not asked")
-			return asked{}
-		}
-	}
-	if q := del(); q != (asked{"删除对话「这本书讲了什么」？", "删除后不能恢复。", "删除"}) {
-		t.Errorf("asked %+v", q)
-	}
-	// The window draws no question of its own, and a no deletes nothing.
-	if hasButton(tt, "取消") || !tt.HasText("这本书讲了什么") || len(f.keeps(t, 1)) != 1 {
-		t.Errorf("after a no: %q", tt.Texts())
-	}
-	yes = true
-	del()
-	f.keeps(t, 0)
-	waitFor(t, tt, "the row to go", func() bool { return !tt.HasText("这本书讲了什么") })
 }

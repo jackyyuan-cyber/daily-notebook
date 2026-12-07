@@ -188,13 +188,13 @@ func (a *App) keyWizardView(s stx, st *settingsUI, sp *syncPane, rekey bool) {
 					a.verifyEncryption(sp, w)
 				}
 				purge := "删除明文副本"
-				q := "删除旧位置「" + orRoot(cs.PlainPrefix) + "」里的全部明文数据？此操作不可撤销。"
+				q := "删除旧位置「" + orRoot(cs.PlainPrefix) + "」里的全部明文数据？"
 				if rekey {
 					purge = "删除旧数据"
-					q = "删除旧位置「" + placeName(w.oldPlace) + "」里用旧密码加密的数据？此操作不可撤销。"
+					q = "删除旧位置「" + placeName(w.oldPlace) + "」里用旧密码加密的数据？"
 				}
 				if s.button(purge, "", btnOpt{kind: btnFill}) {
-					st.confirm.ask(q, purge, func() { a.purgeOldCopy(sp, w) })
+					a.sure(q, "此操作不可撤销。", purge, func() { a.purgeOldCopy(sp, w) })
 				}
 			})
 		case "purging":

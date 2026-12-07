@@ -71,3 +71,41 @@ func TestSectionsRender(t *testing.T) {
 		}
 	}
 }
+
+// asked is a question put to the system's alert.
+type asked struct{ question, detail, ok string }
+
+// alert stands in for the system's alert: it answers each question with
+// what yes holds as it is asked.
+type alert struct {
+	yes   bool
+	asked chan asked
+}
+
+func answers(a *App) *alert {
+	al := &alert{asked: make(chan asked, 8)}
+	a.Svc.Confirm = func(question, detail, ok string) bool {
+		yes := al.yes
+		al.asked <- asked{question, detail, ok}
+		return yes
+	}
+	return al
+}
+
+// next is the question the app asks next; what a yes runs comes after it,
+// from another goroutine.
+func (al *alert) next(t *testing.T, tt *ui.Tester) asked {
+	t.Helper()
+	for i := 0; i < 300; i++ {
+		tt.Frame()
+		select {
+		case q := <-al.asked:
+			time.Sleep(20 * time.Millisecond)
+			tt.Frame()
+			return q
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	t.Fatalf("the system was not asked; texts %q", tt.Texts())
+	return asked{}
+}

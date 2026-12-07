@@ -73,7 +73,7 @@ type Services struct {
 	// Confirm asks with the system's alert before what cannot be undone,
 	// and reports a yes; ok names the button that goes ahead. It waits for
 	// the answer: not for the window's thread. nil where there is no
-	// system alert, and the window draws the question itself.
+	// system alert, and nothing that asks first goes ahead.
 	Confirm func(question, detail, ok string) bool
 	// Bind returns the Go value for a name the views need from package main
 	// (the Cloud, Media, Share and other services), so this package needs no
