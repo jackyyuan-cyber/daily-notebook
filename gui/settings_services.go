@@ -3,6 +3,8 @@ package gui
 import (
 	"context"
 	"time"
+
+	"daily-notebook/internal/assistant"
 )
 
 // The services the settings dialog and the share dialog call in package
@@ -145,6 +147,45 @@ type ShareService interface {
 	Busy(noteID string) bool
 }
 
+// AssistantStatus is the note assistant's settings, without the key.
+type AssistantStatus struct {
+	// Ready is false until the settings were read: the Keychain may ask first.
+	Ready bool
+	// Configured: an API key is saved.
+	Configured bool
+	// Model is the model in use, the default when none was chosen.
+	Model string
+	// BaseURL is a gateway's address, "" for Anthropic's own.
+	BaseURL string
+}
+
+// AssistantSetup is what the settings form saves. An empty APIKey keeps
+// the saved one.
+type AssistantSetup struct {
+	APIKey, Model, BaseURL string
+}
+
+// AssistantDoc is the document a question is about.
+type AssistantDoc struct {
+	Kind string // "note" or "journal"
+	ID   string
+	Date string
+}
+
+// AssistantAPI is main.Assistant (assistant.go), Services.Get("assistant"):
+// the note assistant's settings and its turns (internal/assistant).
+type AssistantAPI interface {
+	// Status never waits: views call it every frame.
+	Status() AssistantStatus
+	Configure(AssistantSetup) (AssistantStatus, error)
+	// RemoveKey deletes the key from the Keychain.
+	RemoveKey() (AssistantStatus, error)
+	// Ask runs one turn about doc and returns the thread for the next one;
+	// it blocks until the reply ends or ctx is cancelled, calling emit from
+	// its own goroutine.
+	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event)) (assistant.Thread, assistant.Outcome, error)
+}
+
 func svcOf[T any](a *App, name string) T {
 	var zero T
 	if a.Svc.Get == nil {
@@ -154,11 +195,12 @@ func svcOf[T any](a *App, name string) T {
 	return v
 }
 
-func (a *App) cloudAPI() CloudAPI     { return svcOf[CloudAPI](a, "cloud") }
-func (a *App) updatesAPI() UpdatesAPI { return svcOf[UpdatesAPI](a, "updates") }
-func (a *App) mcpAPI() MCPAPI         { return svcOf[MCPAPI](a, "mcp") }
-func (a *App) quickAPI() QuickAPI     { return svcOf[QuickAPI](a, "quick") }
-func (a *App) shareSvc() ShareService { return svcOf[ShareService](a, "shares") }
+func (a *App) cloudAPI() CloudAPI         { return svcOf[CloudAPI](a, "cloud") }
+func (a *App) updatesAPI() UpdatesAPI     { return svcOf[UpdatesAPI](a, "updates") }
+func (a *App) mcpAPI() MCPAPI             { return svcOf[MCPAPI](a, "mcp") }
+func (a *App) quickAPI() QuickAPI         { return svcOf[QuickAPI](a, "quick") }
+func (a *App) shareSvc() ShareService     { return svcOf[ShareService](a, "shares") }
+func (a *App) assistantAPI() AssistantAPI { return svcOf[AssistantAPI](a, "assistant") }
 
 // waitSync starts a sync and waits until it ran: the cloud settings
 // changed (connect, encryption, a new passphrase), so the engine restarts
