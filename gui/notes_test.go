@@ -96,6 +96,10 @@ func TestNotesEmpty(t *testing.T) {
 }
 
 func TestNotesClickKeysAndBatch(t *testing.T) {
+	// The list's clicks and keys, by the texts of its rows and batch bar,
+	// which the native editor's title and buttons would share; and the
+	// untitled note stays, where the editor would discard it as ↓ leaves it.
+	pageEditor(t)
 	a := newTestApp(t, "light")
 	ids, _ := seedNotes(t, a)
 	a.Go(SecNotes)

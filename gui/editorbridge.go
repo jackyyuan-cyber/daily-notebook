@@ -22,7 +22,7 @@ func BindEditor(a *App) {
 // Doc is what the calling pane shows.
 func (e *Editor) Doc(ctx context.Context) EditorDoc {
 	var d EditorDoc
-	mygo.RunOnMain(func() { d = e.a.docFor(e.a.PaneOf(mygo.CallerPage(ctx))) })
+	mygo.RunOnMain(func() { d = e.a.pageDoc(e.a.PaneOf(mygo.CallerPage(ctx))) })
 	return d
 }
 

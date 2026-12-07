@@ -1,0 +1,579 @@
+package gui
+
+import (
+	"log"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+	"unicode"
+
+	"daily-notebook/internal/mcptools"
+	"daily-notebook/internal/richdoc"
+	"daily-notebook/internal/store"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/richtext"
+)
+
+// The native editor: a note or a journal day edited in MyGo's own rich
+// text editor, drawn with the rest of the window, instead of the Tiptap page
+// in a web view. It opens the documents whose every block it edits or shows
+// (internal/richdoc: text, headings, lists, tasks, quotes, code; tables,
+// pictures and cards carried whole) and leaves the others, as those with
+// merged cells, to the page, which also takes a document the user hands it, to edit what
+// only it edits. What it saves is the page's JSON, with the text, tags and
+// open tasks the page derives (mcptools.DocPatch), so sync, search, the todo
+// overview and the iOS app see no difference.
+
+// NativeEditor turns the native editor on, as it is unless
+// DN_NATIVE_EDITOR=0 is in the environment: off, every document opens in
+// the page.
+var NativeEditor = os.Getenv("DN_NATIVE_EDITOR") != "0"
+
+// nativeSaveDelay is how long typing goes on before it is saved.
+const nativeSaveDelay = 500 * time.Millisecond
+
+// nativeDoc is a document open in the native editor.
+type nativeDoc struct {
+	id, date string // the note's ID (a journal day's once it has one), the day's date
+	journal  bool
+	doc      *richdoc.Doc
+	rt       *richtext.Document
+	images   []*nativeImage
+	// stored and storedTitle are what the store held when last read or
+	// written: a change from elsewhere (sync, the MCP server) shows when
+	// the store holds something else.
+	stored, storedTitle string
+	title               string
+	dirty, titleDirty   bool
+	saveAt              time.Time
+	words               int
+	wordsAt             uint64
+	focusText           bool // Return in the title: the text takes the keyboard
+	focusTitle          bool // a new note: the caret starts in its title
+	trashed             bool // moved to the trash, not left empty
+	slash               slashState
+	headings            []outlineHeading // the outline's, read at headingsAt
+	headingsAt          uint64
+	langs               []string // the code's languages by paragraph, read at langsAt
+	langsAt             uint64
+	spansGen            int
+	pasted              *nativePasted // the last paste as Markdown, which the toast takes back
+	tables              map[*richtext.Attachment]*nativeTable
+	tablesAt            uint64                             // the version the tables were looked for in
+	cell                *cellEdit                          // the cell being edited
+	hover               *tableCell                         // the cell under the pointer
+	spots               map[*richtext.Attachment]*cardSpot // the HTML blocks' cards, which a click opens
+	html                *htmlEdit                          // the HTML block being edited
+}
+
+// codeLanguage is the language of paragraph i, a line of code: read for
+// the text's version, and the editor's spans laid out again when the
+// languages of the lines changed, as a block split in two.
+func (nd *nativeDoc) codeLanguage(i int) string {
+	if v := nd.rt.Version(); v != nd.langsAt || nd.langs == nil {
+		langs := nd.doc.CodeLanguages(nd.rt.Text())
+		if strings.Join(langs, "\x00") != strings.Join(nd.langs, "\x00") && nd.langs != nil {
+			nd.spansGen++
+		}
+		nd.langs, nd.langsAt = langs, v
+	}
+	if i < len(nd.langs) {
+		return nd.langs[i]
+	}
+	return ""
+}
+
+// empty reports whether the document holds nothing: no title, no text, no
+// picture. A note left so is discarded.
+func (nd *nativeDoc) empty() bool {
+	if strings.TrimSpace(nd.title) != "" {
+		return false
+	}
+	for _, p := range nd.rt.Text().Paragraphs() {
+		for _, r := range p.Runs {
+			if r.Attributes.Attachment != nil || strings.TrimSpace(r.Text) != "" {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// nativeDocs are the documents the native editor opened, by docKey.
+func (a *App) nativeDocs() map[string]*nativeDoc {
+	return *Local(a, "native-docs", func() *map[string]*nativeDoc { m := map[string]*nativeDoc{}; return &m })
+}
+
+func docKey(d EditorDoc) string {
+	if d.Kind == "journal" {
+		return "journal:" + d.Date
+	}
+	return "note:" + d.ID
+}
+
+// nativePane shows the document of pane ("main" or "split") in the native
+// editor and reports true, when the switch is on and the editor can show
+// every block of it; false leaves it to the page.
+func (a *App) nativePane(c *ui.Context, pane string) bool {
+	if !NativeEditor || a.Store == nil {
+		return false
+	}
+	d := a.docFor(pane)
+	if d.Kind == "" {
+		return false
+	}
+	key := docKey(d)
+	if a.pageDocs()[key] {
+		return false // handed to the page, to edit what only it edits
+	}
+	note := Load(a, "native:"+key, func() (*store.Note, error) {
+		if d.Kind == "journal" {
+			return a.Store.FindJournal(d.Date)
+		}
+		return a.Store.GetNote(d.ID)
+	})
+	if d.Kind == "note" && (note == nil || note.DeletedAt != nil) {
+		return false // the page says the note is gone
+	}
+	docs := a.nativeDocs()
+	nd := docs[key]
+	content, title := "", ""
+	if note != nil {
+		content, title = note.Content, note.Title
+	}
+	textW := nativeTextW(d.Wide)
+	if nd == nil {
+		doc := richdoc.Parse(content)
+		if pageOnly(doc.Text) {
+			return false
+		}
+		nd = &nativeDoc{id: d.ID, date: d.Date, journal: d.Kind == "journal", doc: doc, rt: richtext.NewDocument(doc.Text),
+			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
+		nd.images = a.nativeImages(doc.Text, textW)
+		a.nativeCards(nd, doc.Text, textW)
+		a.nativeTables(nd, doc.Text, textW)
+		// It opens at its top: a new Document has its caret at the end,
+		// which the editor would scroll to.
+		nd.rt.SetSelection(0, 0)
+		if note != nil {
+			nd.id = note.ID
+		}
+		// A new note opens with the caret in its title, as the page's.
+		nd.focusTitle = pane == "main" && !nd.journal && nd.empty()
+		docs[key] = nd
+	} else if content != nd.stored && !nd.dirty {
+		// Changed elsewhere, as by a sync: show what the store holds now.
+		doc := richdoc.Parse(content)
+		if pageOnly(doc.Text) {
+			delete(docs, key)
+			return false
+		}
+		nd.doc, nd.stored = doc, content
+		nd.images = a.nativeImages(doc.Text, textW)
+		a.nativeCards(nd, doc.Text, textW)
+		nd.tables, nd.cell, nd.spots, nd.html = nil, nil, nil, nil
+		a.nativeTables(nd, doc.Text, textW)
+		nd.rt.SetText(doc.Text)
+	}
+	if nd.journal && !nd.dirty {
+		// A day's entry trashed starts the day over; restored, it is back.
+		nd.id = ""
+		if note != nil {
+			nd.id = note.ID
+		}
+	}
+	if title != nd.storedTitle && !nd.titleDirty {
+		nd.title, nd.storedTitle = title, title
+	}
+	if v := nd.rt.Version(); v != nd.wordsAt || nd.wordsAt == 0 {
+		nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()+tablesText(nd)), v
+	}
+	a.loadImages(c, nd.images)
+	a.nativeView(c, pane, d, nd, note)
+	a.flushNative(c.Now(), false)
+	if pane == "main" {
+		a.Doc = &DocStats{Words: nd.words, Saving: nd.dirty || nd.titleDirty}
+	}
+	return true
+}
+
+// nativeTextW is the width of the text's column, which pictures and cards
+// are sized to: the page's 720, or 1120 in 宽版, less its padding.
+func nativeTextW(wide bool) float32 {
+	if wide {
+		return 1120 - 96
+	}
+	return 720 - 96
+}
+
+// nativeLeave saves the documents no pane shows any more and forgets them;
+// a note left with nothing in it is discarded, as the page discards it.
+// The window calls it after building each frame.
+func (a *App) nativeLeave() {
+	docs, page := a.nativeDocs(), a.pageDocs()
+	if len(docs)+len(page) == 0 || a.Store == nil {
+		return
+	}
+	shown := map[string]bool{}
+	for _, pane := range []string{"main", "split"} {
+		if d := a.docFor(pane); d.Kind != "" {
+			shown[docKey(d)] = true
+		}
+	}
+	// A document handed to the page comes back to the native editor once
+	// no pane shows it.
+	for key := range page {
+		if !shown[key] {
+			delete(page, key)
+		}
+	}
+	for key, nd := range docs {
+		if shown[key] {
+			continue
+		}
+		a.saveNative(nd)
+		delete(docs, key)
+		if nd.journal || nd.trashed || nd.id == "" || !nd.empty() {
+			continue
+		}
+		if gone, _ := a.Store.DiscardIfEmpty(nd.id); gone {
+			id := nd.id
+			a.CloseTabsFor(func(t Tab) bool { return t.IsNote() && t.ID == id })
+			a.Rev++
+		}
+	}
+}
+
+// pageDoc is what the page of pane is told to show: nothing while the
+// native editor shows the pane's document. Hidden, the page would still
+// load it, and take the keyboard for a new note, report its length over
+// the native editor's and discard it as empty with the native editor's
+// text unsaved.
+func (a *App) pageDoc(pane string) EditorDoc {
+	d := a.docFor(pane)
+	if d.Kind != "" && a.nativeDocs()[docKey(d)] != nil {
+		d.Kind, d.ID, d.Date = "", "", ""
+	}
+	return d
+}
+
+// pageDocs are the documents handed to the page, by docKey, while a pane
+// shows them.
+func (a *App) pageDocs() map[string]bool {
+	return *Local(a, "page-docs", func() *map[string]bool { m := map[string]bool{}; return &m })
+}
+
+// toPage hands a document to the page, to edit what only the page edits,
+// as a table or a video: what is pending saves first, and the page, which
+// may hold the document from before, reads it again.
+func (a *App) toPage(nd *nativeDoc) {
+	key := "note:" + nd.id
+	if nd.journal {
+		key = "journal:" + nd.date
+	}
+	a.saveNative(nd)
+	delete(a.nativeDocs(), key)
+	a.pageDocs()[key] = true
+	if nd.id != "" {
+		a.DocsReplaced([]string{nd.id})
+	}
+}
+
+// nativeView draws the document: its title (a note's, editable) and line
+// of folder, time and tags, or its date (a journal day's), and the text,
+// in the page's column, with the buttons at the pane's top right.
+func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc, note *store.Note) {
+	p := a.P()
+	// The pane: the text, and a note's outline to its right when shown and
+	// there is room for both (the page's doc-body, under 640 wide).
+	row := ui.Row(c.Key("native-" + pane)).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch).Background(p.BgMain)
+	outline := a.Outline && !nd.journal && !a.Focus && row.LayoutBounds().W > 640
+	row.Children(func() {
+		a.nativeColumn(c, pane, d, nd, note)
+		if outline {
+			a.nativeOutline(c, nd)
+		}
+		a.nativeActions(c, pane, nd, note)
+	})
+}
+
+// nativeColumn is the text's column, with its heading.
+func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc, note *store.Note) {
+	p := a.P()
+	col := ui.Column(c.Key("native-col-" + pane)).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch)
+	// The text's column: 720 wide less the page's padding of 48, or 1120 in
+	// 宽版, centered, the scroll bar at the pane's edge.
+	maxW := float32(720)
+	if d.Wide {
+		maxW = 1120
+	}
+	side := max(float32(24), (col.LayoutBounds().W-maxW)/2+48)
+	col.Children(func() {
+		head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
+		head.Children(func() {
+			if nd.journal {
+				a.nativeDayHead(c, nd.date)
+				return
+			}
+			in := ui.TextInput(c.Key("title"), &nd.title).Placeholder("无标题").Label("标题").FontSize(FsH1).FontWeight(600).
+				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).Height(FsH1 * 1.3)
+			if nd.focusTitle {
+				in.Focus()
+				nd.focusTitle = false
+			}
+			if in.Changed() {
+				a.nativeChanged(c, nd, true)
+			}
+			if in.Submitted() {
+				// Return in the title goes on in the text.
+				nd.rt.SetSelection(0, 0)
+				nd.focusText = true
+			}
+			if note != nil {
+				a.nativeMeta(c, nd, note)
+			}
+		})
+		// 液态玻璃 keeps one rule, between the list and the text: room here
+		// where the page's doc-meta rule was.
+		ui.Box(c).Margin(0, side, 28, side).Shrink(0)
+		// Editor, not EditorBase, for its padding, which keeps the scroll
+		// bar at the pane's edge; its text area's look taken away.
+		opts := a.nativeOptions()
+		opts.Theme.Padding = [2]float32{side, 0}
+		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
+		opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
+		svc := c.Services()
+		opts.OnCommand = func(name string) bool { return name == "paste" && a.pasteMarkdown(svc, nd) }
+		slashKey := opts.OnKey
+		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
+			if key == ui.KeyV && mods == ui.Cmd && a.pasteMarkdown(svc, nd) {
+				return true
+			}
+			return slashKey(key, mods)
+		}
+		// Code colored by its block's language (nativecode.go), read again
+		// as the text changes, and only once a line of code is drawn.
+		colors, tags := codeColors(p), opts.Spans
+		opts.Spans = func(i int, st richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
+			if !st.CodeBlock {
+				return tags(i, st, spans)
+			}
+			return codeSpans(spans, nd.codeLanguage(i), colors)
+		}
+		opts.SpansVersion = nd.spansGen * 2
+		if p.Dark {
+			opts.SpansVersion++
+		}
+		box := ui.Box(c.Key("native-box-" + pane)).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
+		box.Children(func() {
+			ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).
+				Background(p.BgMain).Border(0, ui.Transparent).Radius(0)
+			if nd.focusText {
+				ed.Focus()
+				nd.focusText = false
+			}
+			if ed.Changed() {
+				a.nativeChanged(c, nd, false)
+			}
+			if ed.Focused() {
+				a.nativeSlash(c, nd, box)
+			}
+			if nd.slash.picked {
+				nd.slash.picked = false
+				a.nativeChanged(c, nd, false)
+			}
+			// Tables come with edits too, as a paste or the / menu's.
+			if v := nd.rt.Version(); v != nd.tablesAt {
+				nd.tablesAt = v
+				a.nativeTables(nd, nd.rt.Text(), nativeTextW(d.Wide))
+				a.nativeCards(nd, nd.rt.Text(), nativeTextW(d.Wide))
+			}
+			if at := nd.slash.table; at > 0 {
+				nd.slash.table = 0
+				if t := nd.rt.Text(); at-1 < t.Len() {
+					if att := t.AttributesAt(at - 1).Attachment; att != nil {
+						a.editCell(nd, att, 0, 0)
+					}
+				}
+			}
+			a.nativeBlockInput(c, nd, ed)
+			a.nativeCellEditor(c, nd, box, ed.Focused())
+			a.nativeHTMLDialog(c, nd)
+			a.nativePasteToast(c, nd)
+		})
+	})
+}
+
+// nativeOptions are the editor's look: the page's body of 15 on lines of
+// 1.7, headings of 22, 18 and 16, #tags in the accent.
+func (a *App) nativeOptions() richtext.EditorOptions {
+	p := a.P()
+	h := func(size float32, above, below float32) richtext.HeadingStyle {
+		return richtext.HeadingStyle{Size: size / FsLg, Weight: 600, LineHeight: 1.4, Top: above, Bottom: below}
+	}
+	return richtext.EditorOptions{
+		Label:       "正文",
+		Placeholder: "写点什么",
+		Font:        ui.Font{Size: FsLg, LineHeight: 1.7},
+		Theme: &richtext.Theme{
+			Text: p.Text, Muted: p.Text3, Link: p.Accent, Caret: p.Accent,
+			Headings:         [6]richtext.HeadingStyle{h(FsH2, 1.3, 0.3), h(FsH3, 1.2, 0.25), h(16, 1.1, 0.2)},
+			ParagraphSpacing: 0.5,
+			Marker:           p.Text3, Checkbox: p.Accent,
+			QuoteBar: p.BorderStrong, QuoteText: p.Text2, QuoteBarWidth: 2,
+		},
+		Spans: func(_ int, st richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
+			if st.CodeBlock {
+				return spans
+			}
+			return tagSpans(spans, p.Accent)
+		},
+	}
+}
+
+// tagRe is the page's TAG_RE (editor/.../tags.ts): a # after a space or
+// the start, up to punctuation.
+var tagRe = regexp.MustCompile(`(^|\s)(#[^\s#.,，。、;；:：!！?？()（）\[\]【】《》〈〉「」『』"'“”‘’]+)`)
+
+// tagSpans colors the #tags in spans, as the page does, but for those
+// all digits (#1234, an issue's number).
+func tagSpans(spans []ui.Span, color ui.Color) []ui.Span {
+	var out []ui.Span
+	for _, s := range spans {
+		if s.Font != "" && strings.Contains(strings.ToLower(s.Font), "mono") {
+			out = append(out, s)
+			continue
+		}
+		rest := s.Text
+		for {
+			m := tagRe.FindStringSubmatchIndex(rest)
+			if m == nil {
+				break
+			}
+			start, end := m[4], m[5]
+			if allDigits(rest[start+1 : end]) {
+				// Not a tag; keep looking after it.
+				t := s
+				t.Text = rest[:end]
+				out = append(out, t)
+				rest = rest[end:]
+				continue
+			}
+			if start > 0 {
+				t := s
+				t.Text = rest[:start]
+				out = append(out, t)
+			}
+			t := s
+			t.Text, t.Color = rest[start:end], color
+			out = append(out, t)
+			rest = rest[end:]
+		}
+		if rest != "" {
+			t := s
+			t.Text = rest
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func allDigits(s string) bool {
+	for _, r := range s {
+		if !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// nativeChanged notes an edit to save once typing pauses: in a frame of
+// the pane's, or from a timer while the window shows something else.
+func (a *App) nativeChanged(c *ui.Context, nd *nativeDoc, title bool) {
+	if title {
+		nd.titleDirty = true
+	} else {
+		nd.dirty = true
+	}
+	nd.saveAt = c.Now().Add(nativeSaveDelay)
+	c.After(nativeSaveDelay)
+	if a.Win != nil {
+		time.AfterFunc(nativeSaveDelay+50*time.Millisecond, func() { a.Update(func() { a.flushNative(time.Now(), false) }) })
+	}
+}
+
+// flushNative saves the documents whose typing paused by at, the window's
+// time, or every edited one when all (before a sync reads the store, or as
+// a pane leaves its document).
+func (a *App) flushNative(at time.Time, all bool) {
+	for _, nd := range a.nativeDocs() {
+		if (nd.dirty || nd.titleDirty) && (all || !at.Before(nd.saveAt)) {
+			a.saveNative(nd)
+		}
+	}
+}
+
+// saveNative writes a document as the page would: its JSON with its text,
+// tags and open tasks, and a note's title.
+func (a *App) saveNative(nd *nativeDoc) {
+	if nd.titleDirty && !nd.journal {
+		if err := a.Store.SetNoteTitle(nd.id, nd.title); err != nil {
+			log.Printf("gui: saving a title: %v", err)
+			return
+		}
+		nd.titleDirty, nd.storedTitle = false, nd.title
+		a.Rev++ // the lists show the title; and the next read is this
+	}
+	if !nd.dirty {
+		return
+	}
+	content, err := nd.doc.Encode(nd.rt.Text())
+	if err != nil {
+		log.Printf("gui: writing a document: %v", err)
+		return
+	}
+	patch, err := mcptools.DocPatch(content)
+	if err != nil {
+		log.Printf("gui: writing a document: %v", err)
+		return
+	}
+	if nd.id == "" {
+		// A journal day gets its note as something is first written in it.
+		if nd.id, err = a.Store.EnsureJournal(nd.date); err != nil {
+			log.Printf("gui: a journal day: %v", err)
+			return
+		}
+	}
+	if err := a.Store.SaveNoteContent(nd.id, patch); err != nil {
+		log.Printf("gui: saving a document: %v", err)
+		return
+	}
+	nd.dirty, nd.stored = false, patch.Content
+	// What the store holds now is read again, as the page's Editor.Changed
+	// has it: the lists show it, and the pane doesn't take the old text
+	// read before for a change from elsewhere.
+	a.Rev++
+}
+
+// countWords is the page's countWords: CJK characters one by one, other
+// words by the spaces between them.
+func countWords(s string) int {
+	n, inWord := 0, false
+	for _, r := range s {
+		switch {
+		case r >= 0x3400 && r <= 0x9fff || r >= 0xf900 && r <= 0xfaff:
+			n++
+			inWord = false
+		case r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' || r == '\'' || r == '-'):
+			if !inWord {
+				n++
+			}
+			inWord = true
+		default:
+			inWord = false
+		}
+	}
+	return n
+}

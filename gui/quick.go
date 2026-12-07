@@ -110,7 +110,17 @@ func (a *App) SubmitQuick(text string) error {
 			return nil
 		}
 	}
-	return a.CaptureToJournal(text)
+	// The native editor showing today saves what it holds first, and reads
+	// the day again once the thought is written (nativeeditor.go).
+	nd := a.nativeDocs()["journal:"+today()]
+	if nd != nil {
+		a.saveNative(nd)
+	}
+	err := a.CaptureToJournal(text)
+	if nd != nil {
+		a.Rev++
+	}
+	return err
 }
 
 // todayJournalPage is the editor page showing today's journal, nil for none.

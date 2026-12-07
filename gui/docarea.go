@@ -98,7 +98,7 @@ func (e *editorPanes) tell() {
 		if wv == nil {
 			continue
 		}
-		d := e.a.docFor(pane)
+		d := e.a.pageDoc(pane)
 		if e.told[wv] == d {
 			continue
 		}
@@ -131,6 +131,9 @@ func (a *App) DocArea(c *ui.Context) {
 				a.Empty(c, title, nil)
 				return
 			}
+			if a.nativePane(c, "main") {
+				return
+			}
 			if a.editors != nil && a.editors.main != nil {
 				ui.WebView(c, a.editors.main).Grow(1)
 			}
@@ -140,6 +143,9 @@ func (a *App) DocArea(c *ui.Context) {
 			pane := ui.Column(c.Key("pane-split")).MinWidth(0).AlignItems(ui.Stretch).Grow(1)
 			a.glassSplitPane(pane)
 			pane.Children(func() {
+				if a.nativePane(c, "split") {
+					return
+				}
 				if a.editors != nil && a.editors.split != nil {
 					ui.WebView(c, a.editors.split).Grow(1)
 				}

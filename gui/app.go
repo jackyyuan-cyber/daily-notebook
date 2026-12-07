@@ -147,6 +147,7 @@ func (a *App) View(c *ui.Context) {
 	}
 	a.shortcuts(c)
 	a.frame(c)
+	a.nativeLeave() // nativeeditor.go
 	for _, o := range overlays {
 		o.build(a, c)
 	}
