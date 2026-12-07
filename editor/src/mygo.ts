@@ -105,6 +105,8 @@ export interface EditorDoc {
   wide: boolean;
   outline: boolean;
   focus: boolean;
+  /** AutoLocalize downloads the pictures of web links pasted in (Settings). */
+  autoLocalize: boolean;
 }
 
 /** Environment is which copy of the app this is. */
@@ -528,8 +530,9 @@ export const Quick = {
   /** Show brings up the panel, centered on the screen. */
   show: bind<[], void>("Quick.Show", () => []),
   /**
-   * Submit hands text to the main window to append to today's journal. It
-   * reports false when no main window is open: the panel then writes it itself.
+   * Submit appends text to today's journal, as Enter in the panel does:
+   * through the editor page showing today's journal, or else to the store
+   * (gui.App.SubmitQuick). It reports whether the text was written.
    */
   submit: bind<[string], boolean>("Quick.Submit", (text: string) => [text]),
 } as const;

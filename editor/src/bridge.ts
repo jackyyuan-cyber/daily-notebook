@@ -7,6 +7,7 @@ import { replaced, useSync } from "./sync/service";
 import { flushSaves } from "./lib/saves";
 import { applyAccent, type Accent } from "./lib/accent";
 import { captureToJournal } from "./features/journal/quick";
+import { useAutoLocalize } from "./components/editor/autoLocalize";
 
 /** The theme last shown, for the first paint of the next load (index.html). */
 const THEME_KEY = "dn-editor-theme";
@@ -18,6 +19,7 @@ function show(d: EditorDoc) {
   root.dataset.layout = d.layout;
   localStorage.setItem(THEME_KEY, theme);
   applyAccent(d.accent as Accent);
+  useAutoLocalize.setState({ on: d.autoLocalize });
   // What the window shows may have changed meanwhile (a folder renamed, a
   // note shared): the page's queries run again.
   useUI.setState((s) => ({ show: d, rev: s.rev + 1 }));
@@ -39,6 +41,7 @@ const LEGACY_KEYS = [
   "dn-trip",
   "dn-recent-commands",
   "dn-quick-draft",
+  "dn-auto-localize",
 ];
 const LEGACY_SENT = "dn-legacy-sent";
 

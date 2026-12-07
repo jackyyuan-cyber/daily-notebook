@@ -14,7 +14,7 @@ import (
 var LegacyKeys = []string{
 	"dn-theme", "dn-accent", "dn-layout", "dn-tabs", "dn-list-w", "dn-side-w", "dn-split-ratio",
 	"dn-outline", "dn-wide-doc", "dn-folders-collapsed", "dn-ledger-view", "dn-trip",
-	"dn-recent-commands", "dn-quick-draft",
+	"dn-recent-commands", "dn-quick-draft", "dn-auto-localize",
 }
 
 // ImportLegacy takes the old UI's localStorage, once: later calls, and any
@@ -44,6 +44,9 @@ func (a *App) importLegacy(values map[string]string) bool {
 	rev, doc := a.Rev, a.Doc
 	a.UIState = newUIState(&a.Prefs)
 	a.Rev, a.Doc = rev+1, doc
+	if values["dn-auto-localize"] == "off" {
+		a.SetAutoLocalize(false)
+	}
 	a.SetPrefs(func(p *Prefs) { p.Theme, p.Layout = theme, layout })
 	a.Invalidate()
 	return true

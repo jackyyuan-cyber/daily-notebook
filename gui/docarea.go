@@ -28,6 +28,8 @@ type EditorDoc struct {
 	Wide    bool   `json:"wide"`
 	Outline bool   `json:"outline"`
 	Focus   bool   `json:"focus"`
+	// AutoLocalize downloads the pictures of web links pasted in (Settings).
+	AutoLocalize bool `json:"autoLocalize"`
 }
 
 // EditorShow tells one editor page what to show; it pulls the same with
@@ -68,7 +70,7 @@ func (a *App) docFor(pane string) EditorDoc {
 		theme = "dark"
 	}
 	d := EditorDoc{Pane: pane, Primary: pane == "main", Theme: theme, Accent: string(a.Prefs.Accent), Layout: string(a.Layout()),
-		Wide: a.WideDoc, Outline: a.Outline, Focus: a.Focus}
+		Wide: a.WideDoc, Outline: a.Outline, Focus: a.Focus, AutoLocalize: a.AutoLocalizeOn()}
 	var t *Tab
 	if pane == "split" {
 		t = a.Split
