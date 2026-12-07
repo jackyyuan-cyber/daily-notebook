@@ -247,7 +247,9 @@ func (a *App) chatSwitch(c *ui.Context, st *assistantUI, ch *chat) {
 		Txt(c, ch.name(), FsSm, p.Text2).FontWeight(600).MaxLines(1).Ellipsis("…").Shrink(1).MinWidth(0)
 		ui.Icon(c, Icon("chevron-down")).Size(11, 11).TextColor(p.Text3).Shrink(0)
 	})
-	b.Menu(func(m *ui.Menu) {
+	// Drawn in the window, as the ledger's switcher of trips is: the
+	// document's name trails each conversation.
+	b.PopoverMenuButton(func(m *ui.Menu) {
 		const most = 12
 		recent := st.recent()
 		for i, x := range recent {
@@ -266,5 +268,5 @@ func (a *App) chatSwitch(c *ui.Context, st *assistantUI, ch *chat) {
 		if m.Item(label).ID("all").Chosen() {
 			a.Settings = "history"
 		}
-	})
+	}, ui.PopoverMenuButtonOptions{Panel: popIn})
 }
