@@ -1,0 +1,117 @@
+/* Design tokens: direction C「工作台」. Graphite surfaces, one amber accent,
+   mono for metadata, system type only. Dark is the primary look. */
+:root {
+  color-scheme: light dark;
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, "PingFang SC", monospace;
+
+  /* Type scale. UI text uses these five sizes only; headings use the three
+     below. Mono is for code, keys and bare numbers (times, counts), never
+     for Chinese labels; money uses the UI face with tabular figures. */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-h3: 18px;
+  --fs-h2: 22px;
+  --fs-h1: 28px;
+
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --titlebar: 36px;
+
+  --rail-w: 44px;
+  --list-w: 292px;
+  --tabs-h: 34px;
+  --status-h: 24px;
+  --row-h: 30px;
+
+  /* Motion: short and decelerating; nothing bounces. */
+  --dur-fast: 100ms;
+  --dur: 160ms;
+  --dur-slow: 260ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  /* Pure white page, cool-grey panels. */
+  --bg-rail: #eef0f2;
+  --bg-sidebar: #f6f7f8;
+  --bg-list: #f6f7f8;
+  --bg-main: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f2f3f5;
+  --border: #e5e7ea;
+  --border-strong: #d1d4d9;
+  --text: #17181a;
+  --text-2: #4a4e55;
+  --text-3: #868b93;
+  --text-4: #b2b6bc;
+  /* The accent comes from src/lib/accent.ts; amber until it loads. */
+  --accent: var(--accent-l, #b7791f);
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, #000);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --accent-text: var(--accent-text-l, #ffffff);
+  --hover: rgba(20, 22, 26, 0.04);
+  --active: rgba(20, 22, 26, 0.075);
+  --selected: color-mix(in srgb, var(--accent) 11%, #ffffff);
+  --green: #2f8a52;
+  --red: #c9443a;
+  --amber: #b7791f;
+  --blue: #3c6db0;
+  --shadow: 0 2px 8px rgba(20, 22, 26, 0.12);
+  --shadow-lg: 0 8px 28px rgba(20, 22, 26, 0.16);
+  --code-bg: #f4f5f7;
+  --mark: color-mix(in srgb, var(--accent) 22%, transparent);
+  --kbd-bg: #eef0f2;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Graphite: darkest rail, panels a step up, the page a step below them. */
+  --bg-rail: #0f1012;
+  --bg-sidebar: #17181b;
+  --bg-list: #17181b;
+  --bg-main: #121315;
+  --surface: #1c1d21;
+  --surface-2: #222328;
+  --border: #25272b;
+  --border-strong: #34363c;
+  --text: #e7e6e2;
+  --text-2: #abacaf;
+  --text-3: #74767c;
+  --text-4: #50525a;
+  --accent: var(--accent-d, #e5a03a);
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, #fff);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --accent-text: var(--accent-text-d, #1a1204);
+  --hover: rgba(255, 255, 255, 0.045);
+  --active: rgba(255, 255, 255, 0.08);
+  --selected: color-mix(in srgb, var(--accent) 6%, #17181b);
+  --green: #74c290;
+  --red: #e8695d;
+  --amber: #e5a03a;
+  --blue: #86a8d6;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 32px rgba(0, 0, 0, 0.55);
+  --code-bg: #0e0f11;
+  --mark: color-mix(in srgb, var(--accent) 28%, transparent);
+  --kbd-bg: #222328;
+}

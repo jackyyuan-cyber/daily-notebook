@@ -50,13 +50,16 @@ export default defineConfig({
   identifier: "app.dailynotebook.mac",
   // Bump for every release, with a matching "## <version>" in CHANGELOG.md.
   version: "0.1.12",
+  // The window is native UI (package gui); the one web page is the document
+  // editor (editor/), which each editor pane shows in a web view.
   // `mygo dev` runs devCommand and loads devUrl; `mygo build` runs
-  // buildCommand and embeds frontendDist into the app.
+  // buildCommand and embeds frontendDist (vite.config.ts builds editor/
+  // into dist/) into the app.
   devUrl: "http://localhost:5173",
   devCommand: "bun run dev:web",
   buildCommand: "bun run build:web",
   frontendDist: "dist",
-  bindings: "src/mygo.ts",
+  bindings: "editor/src/mygo.ts",
   out: "build",
   updates,
   macos: {

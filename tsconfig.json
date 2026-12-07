@@ -18,9 +18,9 @@
     "noEmit": true
   },
   "include": [
-    "src"
+    "editor/src"
   ],
   "exclude": [
-    "src/**/*.test.ts"
+    "editor/src/**/*.test.ts"
   ]
 }

@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Daily Notebook</title>
     <script>
-      // Resolve the theme before first paint to avoid a flash.
+      // The theme Go last told the page (bridge.ts), or the system's, before
+      // the first paint, so the pane does not flash the other color.
       (function () {
-        var pref = localStorage.getItem("dn-theme") || "system";
-        var dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        var last = localStorage.getItem("dn-editor-theme");
+        var dark = last ? last === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
       })();
     </script>
