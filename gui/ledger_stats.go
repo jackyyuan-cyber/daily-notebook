@@ -595,11 +595,9 @@ func (m *monthView) tableHead(c *ui.Context, narrow bool, cols []tableCol) {
 // the selected one marked with the accent at its start.
 func (m *monthView) dataRow(c *ui.Context, narrow, on bool, tip string, cols []tableCol, cell func(i int)) ui.Element {
 	p := m.a.P()
+	// No FillWidth: the table's column stretches it, and 液态玻璃 insets it.
 	b := ui.ButtonBase(c).Justify(ui.Start).AlignItems(ui.Stretch).Tooltip(tip)
 	b.BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6))
-	if m.a.Layout() != LayoutGlass {
-		b.FillWidth() // inset in 液态玻璃, its parent stretching it
-	}
 	switch {
 	case on:
 		b.Background(p.Selected)

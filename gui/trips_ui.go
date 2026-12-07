@@ -168,15 +168,16 @@ func (a *App) trTabHead(c *ui.Context, cols []trCol, narrow bool) {
 		t := col.Title
 		cells[i] = func() { Txt(c, t, FsSm, p.Text3).NoWrap() }
 	}
-	head := ui.Row(c).Height(28).FillWidth().AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	a.glassFlat(head)
+	head := ui.Row(c).Height(28).AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	a.glassInset(head)
 	head.Children(func() {
 		trCells(c, cols, narrow, cells)
 	})
 }
 
 // trTabRow is a row of a table; hv rows highlight under the pointer and
-// take clicks (Clicked on the returned element).
+// take clicks (Clicked on the returned element). Like the head, it has no
+// FillWidth: the page's column stretches it, and 液态玻璃 insets it.
 func (a *App) trTabRow(c *ui.Context, cols []trCol, narrow, hv bool, cells ...func()) ui.Element {
 	p := a.P()
 	var row ui.Element
@@ -188,11 +189,8 @@ func (a *App) trTabRow(c *ui.Context, cols []trCol, narrow, hv bool, cells ...fu
 	} else {
 		row = ui.Row(c)
 	}
-	row.Height(RowH).FillWidth().AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6))
-	if a.Layout() == LayoutGlass {
-		a.glassFlat(row)
-		row.Radius(RadiusLg)
-	}
+	row.Height(RowH).AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6))
+	a.glassInset(row)
 	row.Children(func() {
 		trCells(c, cols, narrow, cells)
 	})
