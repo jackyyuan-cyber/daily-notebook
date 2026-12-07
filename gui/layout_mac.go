@@ -57,7 +57,10 @@ func (a *App) macSel(c *ui.Context, scope string, color ui.Color) {
 
 // macEnter brings an overlay in (the palette, a dialog): from 4px higher
 // and transparent, once, as it first shows.
-func (a *App) macEnter(c *ui.Context, e ui.Element) {
+func (a *App) macEnter(c *ui.Context, e ui.Element) { a.macEnterAfter(c, e, 0) }
+
+// macEnterAfter is macEnter after a delay.
+func (a *App) macEnterAfter(c *ui.Context, e ui.Element, delay time.Duration) {
 	if a.Layout() != LayoutMac {
 		return
 	}
@@ -67,7 +70,7 @@ func (a *App) macEnter(c *ui.Context, e ui.Element) {
 		pose, *entered = ui.Pose{Y: -4, Fade: 1}, true
 		c.Invalidate()
 	}
-	e.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: macEase})
+	e.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: macEase, Delay: delay})
 }
 
 // ---------- The window ----------
@@ -112,7 +115,7 @@ func (a *App) macWidths(c *ui.Context) (side, list float32) {
 func (a *App) macSlide(c *ui.Context, key string, w float32, off bool, body func()) {
 	type slide struct{ off, moving bool }
 	st := Local(a, "mac-slide-"+key, func() *slide { return &slide{off: off} })
-	outer := ui.Row(c.Key("mac-slide-" + key)).Shrink(0).ClipX().Justify(ui.End).AlignItems(ui.Stretch)
+	outer := ui.Box(c.Key("mac-slide-" + key)).Shrink(0).ClipX()
 	target := w
 	if off {
 		target = 0
@@ -131,7 +134,8 @@ func (a *App) macSlide(c *ui.Context, key string, w float32, off bool, body func
 	}
 	outer.Width(cur).Hidden(off && !st.moving)
 	outer.Children(func() {
-		ui.Column(c).Width(w).Shrink(0).AlignItems(ui.Stretch).Children(body)
+		// Pinned to the right edge, the content goes out to the left as the column narrows.
+		ui.Column(c).Absolute().Top(0).Bottom(0).Right(0).Width(w).AlignItems(ui.Stretch).Children(body)
 	})
 }
 
@@ -163,7 +167,7 @@ func (a *App) macReveal(c *ui.Context) {
 	l := a.Layout()
 	b := a.toolBtn(c.Key("mac-reveal"), "panel-left", "显示边栏和列表  ⌘\\", shapeSm, false)
 	b.Absolute().Top((l.Titlebar() - CtlSm) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6)
-	a.macEnter(c, b)
+	a.macEnterAfter(c, b, 120*time.Millisecond) // as the panels finish leaving
 	if b.Clicked() {
 		a.PanelCollapsed = false
 	}

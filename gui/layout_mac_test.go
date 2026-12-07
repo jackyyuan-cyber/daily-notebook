@@ -83,3 +83,36 @@ func TestMacTour(t *testing.T) {
 		snapshot(t, tt, "mac-narrow-"+string(s))
 	}
 }
+
+// TestMacMotion checks the panels slide rather than jump: half way through
+// ⌘\ the source list is part way out, and once settled it is gone and the
+// reveal button shows.
+func TestMacMotion(t *testing.T) {
+	a := macApp(t, "light")
+	tt := newTester(a)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	x0, ok := tt.Find("回收站")
+	if !ok {
+		t.Fatal("no source list")
+	}
+	a.PanelCollapsed = true
+	tt.Frame()
+	tt.Advance(90 * time.Millisecond)
+	tt.Frame()
+	snapshot(t, tt, "mac-motion-mid")
+	mid, ok := tt.Find("回收站")
+	if !ok || mid.X >= x0.X || mid.W <= 0 {
+		t.Errorf("mid-slide the source list is at %v (was %v)", mid, x0)
+	}
+	tt.Advance(time.Second)
+	tt.Frame()
+	if tt.HasText("回收站") {
+		t.Error("the source list stays after sliding out")
+	}
+	if !tt.HasText("显示边栏和列表  ⌘\\") {
+		t.Error("no reveal button")
+	}
+	snapshot(t, tt, "mac-motion-end")
+}
