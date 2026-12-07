@@ -29,10 +29,12 @@ type Prefs struct {
 	Outline          bool     `json:"outline"`
 	WideDoc          bool     `json:"wideDoc"`
 	FoldersCollapsed []string `json:"foldersCollapsed"`
-	LedgerView       string   `json:"ledgerView"`
-	Trip             string   `json:"trip"`
-	RecentCommands   []string `json:"recentCommands"`
-	QuickDraft       string   `json:"quickDraft"`
+	// FoldersH is the console's folder pane dragged to a height (0: auto).
+	FoldersH       float32  `json:"foldersH,omitempty"`
+	LedgerView     string   `json:"ledgerView"`
+	Trip           string   `json:"trip"`
+	RecentCommands []string `json:"recentCommands"`
+	QuickDraft     string   `json:"quickDraft"`
 
 	// Imported is set once the localStorage of the React UI was read in.
 	Imported bool `json:"imported"`

@@ -122,7 +122,11 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(RadiusSm).Disabled(o.Disabled)
 			color := p.Text2
 			if on {
-				b.Background(p.BgMain).Shadow(0, 0, 0, 1, p.Border).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
+				ring := p.Border
+				if p.Dark {
+					ring = p.BorderStrong
+				}
+				b.Background(p.BgMain).Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
 				color = p.Text
 			} else if b.Hovered() {
 				color = p.Text
@@ -200,6 +204,40 @@ func (a *App) ColHeaderCount(c *ui.Context, title, count string, actions func())
 			actions()
 		}
 	})
+}
+
+// PageHeader is a page's header bar (.main-col > .col-header): as tall as
+// the list's, ruled under except in 液态玻璃. With the panels hidden in
+// 备忘录 and 液态玻璃 it starts after the traffic lights and the reveal button.
+func (a *App) PageHeader(c *ui.Context, children func()) ui.Element {
+	h := float32(TabsH)
+	if a.Layout().Mac() {
+		h = a.Layout().Titlebar()
+	}
+	r := ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12+a.revealInset(c)).AlignItems(ui.Center).DragWindow()
+	if a.Layout() != LayoutGlass {
+		r.BorderWidth(0, 0, 1, 0).BorderColor(a.P().Border)
+	}
+	return r.Children(children)
+}
+
+// PageTitle is a page header's title (.col-title; 15px in 液态玻璃).
+func (a *App) PageTitle(c *ui.Context, s string) ui.Element {
+	size := float32(Fs)
+	if a.Layout() == LayoutGlass {
+		size = FsLg
+	}
+	return Txt(c, s, size, a.P().Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
+}
+
+// revealInset is the room the floating reveal button takes at the left of
+// the page's top bar (revealButton), 0 when it is not shown.
+func (a *App) revealInset(c *ui.Context) float32 {
+	l := a.Layout()
+	if !l.Mac() || l == LayoutMail || !a.PanelCollapsed || a.Focus {
+		return 0
+	}
+	return insetLeft(c, 0) + 36
 }
 
 // ListRow is .list-row: a row of a list, hovered and selected in the

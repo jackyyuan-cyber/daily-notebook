@@ -19,23 +19,11 @@ import (
 // its metadata (.lg-count) and the actions on the right, 24pt controls.
 func (a *App) trHead(c *ui.Context, lead func(), title, count string, actions func()) {
 	p := a.P()
-	h := float32(TabsH)
-	size := float32(Fs)
-	switch {
-	case a.Layout() == LayoutGlass:
-		h, size = a.Layout().Titlebar(), FsLg
-	case a.Layout().Mac():
-		h = a.Layout().Titlebar()
-	}
-	row := ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow()
-	if a.Layout() != LayoutGlass {
-		row.BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	}
-	row.Children(func() {
+	a.PageHeader(c, func() {
 		if lead != nil {
 			lead()
 		}
-		Txt(c, title, size, p.Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
+		a.PageTitle(c, title)
 		if count != "" {
 			Money(Txt(c, count, FsSm, p.Text3)).SingleLine().MinWidth(0).Shrink(100)
 		}

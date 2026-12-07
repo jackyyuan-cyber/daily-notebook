@@ -112,6 +112,7 @@ func applyLegacy(p *Prefs, values map[string]string) {
 	flag("dn-outline", func(v bool) { p.Outline = v })
 	flag("dn-wide-doc", func(v bool) { p.WideDoc = v })
 	list("dn-folders-collapsed", func(v []string) { p.FoldersCollapsed = v })
+	num("dn-folders-h", func(v float32) { p.FoldersH = v })
 	str("dn-ledger-view", func(v string) { p.LedgerView = v })
 	str("dn-trip", func(v string) { p.Trip = v })
 	list("dn-recent-commands", func(v []string) { p.RecentCommands = v })

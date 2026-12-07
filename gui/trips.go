@@ -19,6 +19,8 @@ import (
 
 func init() {
 	registerLedgerView(LedgerTrips, func(a *App) SectionView { return &trView{a: a} })
+	// A trip's bill opened from the month list edits in place there.
+	LedgerTripExpensePage = func(a *App, c *ui.Context, txID, tripID string) { a.TripExpenseEditor(c, txID, tripID) }
 }
 
 type trView struct {

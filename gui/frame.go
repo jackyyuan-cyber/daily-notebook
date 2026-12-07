@@ -78,7 +78,11 @@ func (a *App) workspace(c *ui.Context) {
 func (a *App) listCol(c *ui.Context, off, header bool) {
 	p := a.P()
 	sv := a.SectionView(a.Section)
-	col := ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(p.BgList).AlignItems(ui.Stretch).Hidden(off)
+	bg := p.BgList
+	if a.Layout().Mac() {
+		bg = p.BgMain // .app.mac .list-col
+	}
+	col := ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(bg).AlignItems(ui.Stretch).Hidden(off)
 	if a.Layout() != LayoutGlass {
 		col.BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
 	}

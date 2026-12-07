@@ -100,29 +100,11 @@ func (a *App) ledgerTxScope() store.TxScope {
 	return store.ScopeTrip(a.LedgerScope)
 }
 
-// ledgerPageHeader is a page's header bar (.main-col > .col-header): as tall as
-// the list's, ruled under except in 液态玻璃, its title in the layout's size.
 func (a *App) ledgerPageHeader(c *ui.Context, children func()) ui.Element {
-	p := a.P()
-	h := float32(TabsH)
-	if a.Layout().Mac() {
-		h = a.Layout().Titlebar()
-	}
-	r := ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow()
-	if a.Layout() != LayoutGlass {
-		r.BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	}
-	return r.Children(children)
+	return a.PageHeader(c, children)
 }
 
-// ledgerPageTitle is a page header's title (.col-title; 15px in 液态玻璃).
-func (a *App) ledgerPageTitle(c *ui.Context, s string) ui.Element {
-	size := float32(Fs)
-	if a.Layout() == LayoutGlass {
-		size = FsLg
-	}
-	return Txt(c, s, size, a.P().Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
-}
+func (a *App) ledgerPageTitle(c *ui.Context, s string) ui.Element { return a.PageTitle(c, s) }
 
 // ledgerYuan0 is a whole-yuan amount, "¥1,235" (the 6-month table, capped bars).
 func ledgerYuan0(cents int64) string {

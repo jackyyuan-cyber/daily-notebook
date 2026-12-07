@@ -161,38 +161,32 @@ func (a *App) docBar(c *ui.Context) {
 	if a.Focus {
 		return
 	}
+	p := a.P()
 	switch a.Layout() {
 	case LayoutMac:
 		// 备忘录: one toolbar with the tabs, then the document's state and view buttons.
-		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).AlignItems(ui.Center).DragWindow().Children(func() {
+		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, 0, 0, a.revealInset(c)).AlignItems(ui.Center).
+			Background(p.BgMain).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).DragWindow().Children(func() {
 			ui.Row(c).Grow(1).MinWidth(0).AlignItems(ui.Stretch).FillHeight().Children(func() { a.tabBar(c) })
-			ui.Row(c).Gap(4).Padding(0, 8).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(2).Padding(0, 8, 0, 16).AlignItems(ui.Center).Children(func() {
 				a.docState(c)
 				a.docViewButtons(c)
 			})
 		})
 	case LayoutGlass:
 		// 液态玻璃: the tabs and the buttons in capsules over the page.
-		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, 8).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
-			a.capsule(c, func() { a.tabBar(c) }).MinWidth(0).Shrink(1)
+		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, 8, 0, 8+a.revealInset(c)).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
+			if len(a.Tabs) > 0 {
+				a.glassCapsule(c, func() { a.tabBar(c) }).MinWidth(0).Shrink(1)
+			}
 			ui.Spacer(c)
 			a.docState(c)
-			a.capsule(c, func() { a.docViewButtons(c) })
+			a.glassCapsule(c, func() { a.docViewButtons(c) })
 		})
 	default:
 		// The console, and 邮件 whose toolbar sits above the tabs.
 		a.tabBar(c)
 	}
-}
-
-// capsule is a rounded glass-like group of controls in 液态玻璃's bars.
-func (a *App) capsule(c *ui.Context, children func()) ui.Element {
-	p := a.P()
-	fill := ui.Hex("#ffffff").Alpha(0.72)
-	if p.Dark {
-		fill = ui.Hex("#2a2b2f").Alpha(0.70)
-	}
-	return ui.Row(c).Height(Ctl+4).Padding(2).Radius((Ctl+4)/2).Background(fill).Border(1, p.Border).AlignItems(ui.Center).Children(children)
 }
 
 func (a *App) splitDivider(c *ui.Context) {

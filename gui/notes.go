@@ -28,8 +28,6 @@ type notesSection struct {
 	anchor string
 	// opened is set once the list opened its first note on a first visit.
 	opened bool
-	// foldersH is the console's folder pane dragged to a height (0: auto).
-	foldersH float32
 	// reveal is a row to scroll into view in this frame (arrow keys).
 	reveal string
 }
@@ -197,24 +195,24 @@ func (s *notesSection) folderPane(c *ui.Context) {
 	a := s.a
 	p := a.P()
 	pane := ui.Scroll(c.Key("nl-folders")).Shrink(0).Padding(4, 4, 8, 4).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	if s.foldersH > 0 {
-		pane.Height(s.foldersH)
+	if a.Prefs.FoldersH > 0 {
+		pane.Height(a.Prefs.FoldersH)
 	} else {
 		pane.MaxHeightPercent(42)
 	}
 	pane.Children(func() { a.FolderNav(c, true) })
 	h := ui.Box(c.Key("nl-folders-resizer")).Height(5).Margin(-3, 0, -2, 0).ZIndex(2).Cursor(ui.CursorResizeNS).Label("调整高度")
 	if _, dy, ok := h.Dragged(); ok {
-		cur := s.foldersH
+		cur := a.Prefs.FoldersH
 		if cur == 0 {
 			cur = pane.Bounds().H
 		}
 		_, ch := c.Size()
 		room := max(60, ch-a.Layout().Titlebar()-TabsH-120)
-		s.foldersH = min(room, max(60, cur+dy))
+		a.Prefs.FoldersH = min(room, max(60, cur+dy))
 	}
 	if h.DoubleClicked() {
-		s.foldersH = 0
+		a.Prefs.FoldersH = 0
 	}
 	if h.Hovered() || h.Dragging() {
 		h.Children(func() { ui.Box(c).Absolute().Left(0).Right(0).Top(2).Height(1).Background(p.AccentLine) })

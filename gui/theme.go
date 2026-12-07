@@ -33,7 +33,7 @@ const (
 
 	RailW   = 44
 	ListW   = 292 // the list column's default width, dragged at its edge
-	SideW   = 220 // the macOS layouts' source list, dragged too
+	SideW   = 232 // the macOS layouts' source list, dragged too
 	TabsH   = 34
 	StatusH = 24
 	RowH    = 30

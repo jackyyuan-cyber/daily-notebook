@@ -188,21 +188,10 @@ func (s *todosView) Page(c *ui.Context) {
 // their count (the filter list shows the others').
 func (s *todosView) pageHeader(c *ui.Context, title, count string) {
 	a, p := s.a, s.a.P()
-	h, size := float32(TabsH), float32(Fs)
-	if a.Layout().Mac() {
-		h = a.Layout().Titlebar()
-	}
-	if a.Layout() == LayoutGlass {
-		size = FsLg
-	}
-	row := ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow()
-	if a.Layout() != LayoutGlass {
-		row.BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	}
-	row.Children(func() {
-		Txt(c, title, size, p.Text).FontWeight(600).NoWrap()
+	a.PageHeader(c, func() {
+		a.PageTitle(c, title)
 		if count != "" {
-			Txt(c, count, FsSm, p.Text3).FontFeatures("tnum").NoWrap()
+			Money(Txt(c, count, FsSm, p.Text3)).NoWrap()
 		}
 		ui.Spacer(c)
 	})
