@@ -484,7 +484,7 @@ func (q *confirm) show(c *ui.Context) {
 	if !q.open {
 		return
 	}
-	if ui.AlertDialog(c, &q.open, q.title, q.text, "取消", q.ok) == 1 && q.run != nil {
+	if AlertDialog(c, &q.open, q.title, q.text, "取消", q.ok) == 1 && q.run != nil {
 		q.run()
 	}
 }
