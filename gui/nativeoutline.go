@@ -9,7 +9,7 @@ import (
 
 // The outline of a note in the native editor (Outline.tsx): its headings to
 // the right of the text, indented by level, the one being read marked, a
-// click scrolling to it. 显示目录 shows it, among the editor's buttons.
+// click scrolling to it. 显示目录 in the text's context menu shows it.
 
 // outlineHeading is a heading of the outline: its paragraph, from 0.
 type outlineHeading struct {

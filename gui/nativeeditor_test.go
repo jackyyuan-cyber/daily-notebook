@@ -210,9 +210,39 @@ func TestNativeEditorHeader(t *testing.T) {
 	}
 	snapshot(t, tt, "native-header")
 
-	clickAccess(t, tt, "置顶")
+	// The text's context menu: the editing, then the note's settings apart,
+	// each checked while on.
+	textMenu := func() []string {
+		t.Helper()
+		ed, ok := tt.Access("正文")
+		if !ok {
+			t.Fatal("no text")
+		}
+		tt.RightClickAt(ed.Bounds.X+ed.Bounds.W-20, ed.Bounds.Y+12)
+		tt.Frame()
+		return tt.Menu()
+	}
+	m := textMenu()
+	if i, j := slices.Index(m, "Paste"), slices.Index(m, "宽版"); i < 0 || j < i || !slices.Contains(m, "显示目录") || !slices.Contains(m, "置顶") {
+		t.Fatalf("context menu %q", m)
+	}
+	if err := tt.ChooseMenuItem("置顶"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
 	if n, _ := a.Store.GetNote(id); n.Pinned == 0 {
 		t.Error("置顶 left the note unpinned")
+	}
+	textMenu()
+	if err := tt.ChooseMenuItem("宽版"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.WideDoc {
+		t.Error("宽版 left the column narrow")
+	}
+	if tt.HasText("置顶") || tt.HasText("宽版") {
+		t.Errorf("the buttons are still at the top: %q", tt.Texts())
 	}
 
 	clickAccess(t, tt, "移动到文件夹")
@@ -605,10 +635,16 @@ func TestNativeEditorOutline(t *testing.T) {
 			}
 			snapshot(t, tt, "native-outline-scrolled")
 
-			// 隐藏目录 hides it.
-			clickAccess(t, tt, "隐藏目录")
+			// 显示目录, checked, in the text's context menu hides it.
+			ed, _ := tt.Access("正文")
+			tt.RightClickAt(ed.Bounds.X+40, 400) // the editor goes on below the window
+			tt.Frame()
+			if err := tt.ChooseMenuItem("显示目录"); err != nil {
+				t.Fatalf("%v: %q", err, tt.Menu())
+			}
+			tt.Frame()
 			if a.Outline {
-				t.Error("隐藏目录 left the outline on")
+				t.Error("显示目录 left the outline on")
 			}
 			if tt.HasText("排期") {
 				t.Errorf("the outline shows: %q", tt.Texts())

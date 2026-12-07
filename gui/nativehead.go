@@ -15,8 +15,8 @@ import (
 // a journal day's date. Page.tsx's doc-actions, doc-meta and journal-head.
 
 // nativeActions is the row of small buttons at the pane's top right: the
-// width and the outline, then pin, the globe of a note shared, more, and the
-// split's close.
+// globe of a note shared, more, and the split's close. The width, the
+// outline and the pin are in the text's context menu (nativeViewItems).
 func (a *App) nativeActions(c *ui.Context, pane string, nd *nativeDoc, note *store.Note) {
 	primary := pane == "main"
 	exists := nd.id != "" && note != nil
@@ -30,32 +30,6 @@ func (a *App) nativeActions(c *ui.Context, pane string, nd *nativeDoc, note *sto
 	}
 	row := ui.Row(c.Key("native-actions-" + pane)).Absolute().Top(8).Right(8).Gap(2).AlignItems(ui.Center)
 	row.Children(func() {
-		if !nd.journal && exists {
-			// The page's own toolbar has these; the window has no other.
-			icon, tip := "unfold-horizontal", "宽版"
-			if a.WideDoc {
-				icon, tip = "arrows-to-axis-dashed-vertical", "窄版" // lucide's fold-horizontal
-			}
-			if a.IconBtn(c.Key("wide"), icon, tip, CtlSm).Clicked() {
-				a.WideDoc = !a.WideDoc
-			}
-			tip = "显示目录"
-			if a.Outline {
-				tip = "隐藏目录"
-			}
-			if a.IconBtnOn(c.Key("outline"), "table-of-contents", tip, CtlSm, a.Outline).Clicked() {
-				a.Outline = !a.Outline
-			}
-			pinned := note.Pinned != 0
-			tip = "置顶"
-			if pinned {
-				tip = "取消置顶"
-			}
-			if a.IconBtnOn(c.Key("pin"), "pin", tip, CtlSm, pinned).Clicked() {
-				_ = a.Store.SetNotePinned(nd.id, !pinned)
-				a.Rev++
-			}
-		}
 		if shared {
 			if a.IconBtnOn(c.Key("shared"), "globe", "已公开为网页（点击管理）", CtlSm, true).Clicked() {
 				a.nativeShare(nd)

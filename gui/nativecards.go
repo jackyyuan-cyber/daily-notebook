@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"daily-notebook/internal/richdoc"
+	"daily-notebook/internal/store"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
@@ -422,7 +423,7 @@ func caretAttachment(d *richtext.Document) *richtext.Attachment {
 
 // nativeMenu is the editor's context menu: on a picture or a card, open its
 // link and edit it in the page, then cut, copy and paste.
-func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc) {
+func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc, note *store.Note) {
 	if a.tableMenu(c, m, nd) {
 		m.Separator()
 		if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
@@ -446,4 +447,26 @@ func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc) {
 		m.Separator()
 	}
 	m.EditItems()
+	a.nativeViewItems(m, nd, note)
+}
+
+// nativeViewItems are a note's settings, under the editing in the context
+// menu and apart from it, each checked while on: the wide column, the
+// outline and the pin.
+func (a *App) nativeViewItems(m *ui.Menu, nd *nativeDoc, note *store.Note) {
+	if nd.journal || nd.id == "" || note == nil {
+		return
+	}
+	m.Separator()
+	if nlIcon(m.Item("宽版").ID("wide").Checked(a.WideDoc), "unfold-horizontal").Chosen() {
+		a.WideDoc = !a.WideDoc
+	}
+	if nlIcon(m.Item("显示目录").ID("outline").Checked(a.Outline), "table-of-contents").Chosen() {
+		a.Outline = !a.Outline
+	}
+	pinned := note.Pinned != 0
+	if nlIcon(m.Item("置顶").ID("pin").Checked(pinned), "pin").Chosen() {
+		_ = a.Store.SetNotePinned(nd.id, !pinned)
+		a.Rev++
+	}
 }

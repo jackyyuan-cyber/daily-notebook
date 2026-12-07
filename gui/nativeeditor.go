@@ -357,7 +357,7 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				opts.Theme.Padding = [2]float32{side, 0}
 				opts.NoScrollbar = true
 				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
-				opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
+				opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd, note) }
 				svc := c.Services()
 				opts.OnCommand = func(name string) bool { return name == "paste" && a.pasteMarkdown(svc, nd) }
 				slashKey := opts.OnKey
