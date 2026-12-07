@@ -275,7 +275,9 @@ func TestFolderNav(t *testing.T) {
 		t.Errorf("tabs %d → %d, folder %q", tabs, len(a.Tabs), a.FolderID)
 	}
 
-	// Delete asks first, then trashes what is inside.
+	// Delete asks the system first, then trashes what is inside.
+	al := answers(a)
+	al.yes = true
 	a.ShowNotes(f.sub, "")
 	tt.Frame()
 	if err := tt.RightClick("工作"); err != nil {
@@ -284,11 +286,8 @@ func TestFolderNav(t *testing.T) {
 	if err := tt.ChooseMenuItem("删除文件夹"); err != nil {
 		t.Fatal(err)
 	}
-	if !tt.HasText("删除文件夹「工作」，连同其中的1 个子文件夹和1 篇笔记（移到回收站）？") {
-		t.Fatalf("no question: %q", tt.Texts())
-	}
-	if err := tt.Click("删除"); err != nil {
-		t.Fatal(err)
+	if q := al.next(t, tt); q != (asked{"删除文件夹「工作」，连同其中的1 个子文件夹和1 篇笔记（移到回收站）？", "", "删除"}) {
+		t.Errorf("asked %+v", q)
 	}
 	tree, _ = a.Store.ListFolders()
 	if tree.ByID[f.work] != nil || a.FolderID != "" {

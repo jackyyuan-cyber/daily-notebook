@@ -568,10 +568,12 @@ func (a *App) docState(c *ui.Context) {
 	Txt(c, a.docStateText(), FsXs, a.P().Text3).NoWrap().FontFeatures("tnum").Margin(0, 4, 0, 0)
 }
 
-// docViewButtons are split and focus, the console title bar's buttons for
-// documents, in the macOS toolbars (液态玻璃's capsule sizes them).
+// docViewButtons are the assistant, split and focus, the console title
+// bar's buttons for documents, in the macOS toolbars (液态玻璃's capsule
+// sizes them).
 func (a *App) docViewButtons(c *ui.Context) {
 	ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
+		a.assistantBtn(c)
 		a.splitFocusBtns(c, shapeCapsule)
 	})
 }

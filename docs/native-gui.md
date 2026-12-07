@@ -41,10 +41,11 @@ gives exact signatures.
 - `frame.go` composes the four layouts; `chrome*.go` are the title bar, rail,
   status bar, source list, tab strip, toasts and the focus-mode edges;
   `foldernav.go` the folder tree; `search.go` the ⌘K palette; `docarea.go`
-  the editor panes; `widgets.go` the shared controls; `theme.go` the tokens.
+  the editor panes; `assistant.go` the assistant's panel beside them;
+  `widgets.go` the shared controls; `theme.go` the tokens.
 - Services package main provides are interfaces declared here
   (`settings_services.go`: `CloudAPI`, `UpdatesAPI`, `MCPAPI`, `QuickAPI`,
-  `ShareService`; `services.go`: `SyncService`), looked up through
+  `ShareService`, `AssistantAPI`; `services.go`: `SyncService`), looked up through
   `Services.Get`. A nil one shows its page as unavailable, which is how the
   tests run.
 

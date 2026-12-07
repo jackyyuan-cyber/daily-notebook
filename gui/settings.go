@@ -9,9 +9,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The settings dialog (⌘,), Settings.tsx: general preferences, sync, AI
-// access, sharing, updates and the shortcuts, one page each beside a list
-// of the pages. It shows while App.Settings names a page.
+// The settings dialog (⌘,), Settings.tsx: general preferences, sync, the
+// assistant, AI access, sharing, updates and the shortcuts, one page each
+// beside a list of the pages. It shows while App.Settings names a page.
 
 var settingsPages = []struct {
 	id    SettingsPage
@@ -20,6 +20,8 @@ var settingsPages = []struct {
 }{
 	{"general", "通用", "sliders-horizontal"},
 	{"sync", "同步", "cloud"},
+	{"assistant", "AI 助手", "sparkles"},
+	{"history", "对话历史", "clock"},
 	{"ai", "AI 接入", "bot"},
 	{"share", "分享", "globe"},
 	{"update", "版本与更新", "circle-arrow-up"},
@@ -29,18 +31,18 @@ var settingsPages = []struct {
 // settingsUI is what the dialog keeps across frames. A page's own state
 // starts afresh each time the page is shown, as the React panes remounted.
 type settingsUI struct {
-	page    SettingsPage
-	confirm confirm
+	page SettingsPage
 
 	pickColor bool
 	color     ui.Color
 	quickBusy bool
 	quickErr  string
 
-	sync  *syncPane
-	mcp   *mcpPane
-	share *sharePane
-	upd   *updatePane
+	sync      *syncPane
+	assistant *assistantPane
+	mcp       *mcpPane
+	share     *sharePane
+	upd       *updatePane
 }
 
 func (a *App) settingsUI() *settingsUI {
@@ -78,7 +80,7 @@ func (a *App) settingsDialog(c *ui.Context) {
 	}
 	if st.page != page {
 		st.page = page
-		st.sync, st.mcp, st.share, st.upd = nil, nil, nil, nil
+		st.sync, st.assistant, st.mcp, st.share, st.upd = nil, nil, nil, nil, nil
 		st.pickColor, st.quickErr = false, ""
 	}
 	s := a.stx(c)
@@ -106,6 +108,10 @@ func (a *App) settingsDialog(c *ui.Context) {
 						a.generalPane(s, st)
 					case "sync":
 						a.syncPane(s, st)
+					case "assistant":
+						a.assistantPane(s, st)
+					case "history":
+						a.historyPane(s, st)
 					case "ai":
 						a.mcpPane(s, st)
 					case "share":
@@ -119,7 +125,6 @@ func (a *App) settingsDialog(c *ui.Context) {
 			})
 		})
 	})
-	st.confirm.show(c)
 	if !open {
 		a.Settings = ""
 	}

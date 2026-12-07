@@ -347,9 +347,13 @@ func TestSyncConnect(t *testing.T) {
 	if f.sync.restarts != 1 || f.sync.runs != 1 {
 		t.Errorf("restarts %d runs %d", f.sync.restarts, f.sync.runs)
 	}
-	// 断开 asks first; Enter answers with the default button.
+	// 断开 asks the system first.
+	al := answers(a)
+	al.yes = true
 	click(t, tt, "断开")
-	tt.Key(0, ui.KeyEnter)
+	if q := al.next(t, tt); q != (asked{"停止同步并从钥匙串删除密钥？", "本机和云端的数据都会保留。", "断开"}) {
+		t.Errorf("asked %+v", q)
+	}
 	waitFor(t, tt, "the form again", func() bool { return tt.HasText("连接并同步") })
 	if f.cloud.s.Provider != "" || f.sync.restarts != 2 {
 		t.Errorf("after disconnect: %+v, restarts %d", f.cloud.s, f.sync.restarts)
@@ -374,10 +378,12 @@ func TestEncryptWizard(t *testing.T) {
 	click(t, tt, "开始加密")
 	waitFor(t, tt, "verified", func() bool { return tt.HasText("删除明文副本") })
 	snapshot(t, tt, "settings-encrypt-verified")
+	al := answers(a)
+	al.yes = true
 	click(t, tt, "删除明文副本")
-	tt.Frame()
-	snapshot(t, tt, "settings-encrypt-confirm")
-	tt.Key(0, ui.KeyEnter)
+	if q := al.next(t, tt); q.detail != "此操作不可撤销。" || q.ok != "删除明文副本" || !strings.HasSuffix(q.question, "里的全部明文数据？") {
+		t.Errorf("asked %+v", q)
+	}
 	waitFor(t, tt, "done", func() bool { return tt.HasText("已删除 42 个明文对象，云端现在只有密文") })
 	if !f.cloud.purged {
 		t.Error("not purged")

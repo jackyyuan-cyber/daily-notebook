@@ -71,3 +71,36 @@ func TestSectionsRender(t *testing.T) {
 		}
 	}
 }
+
+// asked is a question put to the system's alert.
+type asked struct{ question, detail, ok string }
+
+// alert stands in for the system's alert: it answers each question at
+// once with what yes holds, and keeps the questions.
+type alert struct {
+	yes   bool
+	asked []asked
+}
+
+func answers(a *App) *alert {
+	al := &alert{}
+	a.Svc.Confirm = func(question, detail, ok string, yes func()) {
+		al.asked = append(al.asked, asked{question, detail, ok})
+		if al.yes {
+			yes()
+		}
+	}
+	return al
+}
+
+// next is the question the app has asked and the test has not yet seen.
+func (al *alert) next(t *testing.T, tt *ui.Tester) asked {
+	t.Helper()
+	tt.Frame()
+	if len(al.asked) == 0 {
+		t.Fatalf("the system was not asked; texts %q", tt.Texts())
+	}
+	q := al.asked[0]
+	al.asked = al.asked[1:]
+	return q
+}

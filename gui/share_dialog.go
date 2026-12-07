@@ -13,10 +13,9 @@ import (
 // shows while App.ShareNoteID names the note.
 
 type shareDialog struct {
-	noteID  string
-	err     string
-	acting  bool
-	confirm confirm
+	noteID string
+	err    string
+	acting bool
 }
 
 func init() {
@@ -40,7 +39,6 @@ func (a *App) shareDialog(c *ui.Context) {
 		s.modalHead("分享到网页", close)
 		ui.Scroll(c).Shrink(1).MinHeight(0).Children(func() { a.shareDialogBody(s, sd, close) })
 	})
-	sd.confirm.show(c)
 	if !open {
 		close()
 	}
@@ -203,7 +201,7 @@ func (a *App) shareDialogBody(s stx, sd *shareDialog, close func()) {
 		s.actions(func() {
 			if share != nil && share.Slug != "" {
 				if s.button("更换链接", "", btnOpt{kind: btnGhost, disabled: busy, tip: "旧链接永久失效，换成一个新链接"}) {
-					sd.confirm.ask("换一个新链接？旧链接将永久失效，发给别人的旧链接都打不开了。", "更换链接", func() {
+					a.sure("换一个新链接？", "旧链接将永久失效，发给别人的旧链接都打不开了。", "更换链接", func() {
 						run(func() (string, error) { return svc.Rotate(id) }, func(link string) {
 							if link != "" {
 								ws.WriteClipboard(link)

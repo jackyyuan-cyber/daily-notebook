@@ -71,13 +71,22 @@ func main() {
 	}
 	share := &Share{}
 	var sharing *sharer.Service
-	views := guiServices(cloud, media, func() sharer.ShareService { return sharing })
+	views := guiServices(cloud, media, func() sharer.ShareService { return sharing },
+		&Assistant{store: st, Pages: readPage})
 	app = gui.New(st, gui.Services{
 		DataDir:         currentEnv.DataDir,
 		SetTheme:        Shell{}.SetTheme,
 		ShowQuickPanel:  showQuick,
 		CheckForUpdates: func() { go Updates{}.Check() },
-		Get:             func(name string) any { return views[name] },
+		// The alert waits for its answer: off the window's thread.
+		Confirm: func(question, detail, ok string, yes func()) {
+			go func() {
+				if confirmGone(question, detail, ok) {
+					app.Update(yes)
+				}
+			}()
+		},
+		Get: func(name string) any { return views[name] },
 	})
 	sharing = startSharing(app, st, share, media)
 	bindEditorPage(app, cloud, media)
@@ -115,6 +124,26 @@ func main() {
 		log.Fatal(err)
 	}
 	st.Close()
+}
+
+// confirmGone asks with the system's alert, on the main window, before
+// what cannot be undone: ok goes ahead, and is marked as what destroys;
+// Escape and Enter cancel.
+func confirmGone(question, detail, ok string) bool {
+	winMu.Lock()
+	w := mainWin
+	winMu.Unlock()
+	got, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Parent:             w,
+		Type:               mygo.MessageWarning,
+		Message:            question,
+		Detail:             detail,
+		Buttons:            []string{ok, "取消"},
+		DefaultButton:      1,
+		CancelButton:       1,
+		DestructiveButtons: []int{0},
+	})
+	return err == nil && got.Button == 0
 }
 
 // bindEditorPage binds what the editor page calls: Store and Editor, and
@@ -158,6 +187,7 @@ func buildMenu() *mygo.Menu {
 			{Label: "显示/隐藏列表", Accelerator: "CmdOrCtrl+\\", Click: command("toggle-sidebar")},
 			{Label: "专注模式", Accelerator: "CmdOrCtrl+.", Click: command("focus")},
 			{Label: "在右侧打开 / 关闭分屏", Accelerator: "CmdOrCtrl+Alt+\\", Click: command("split")},
+			{Label: "AI 助手", Accelerator: "CmdOrCtrl+L", Click: command("assistant")},
 			{Label: "切换浅色/深色", Accelerator: "CmdOrCtrl+Shift+D", Click: command("toggle-theme")},
 			mygo.Separator(),
 			{Role: mygo.RoleReload},
@@ -202,8 +232,8 @@ func openWindow() {
 		// the sidebar card floats 6pt in from the window's edges, which this clears.
 		TrafficLightPosition: &mygo.Point{X: 20, Y: 19},
 		BackgroundColor:      "light-dark(#f6f6f7, #212123)", // BgList in gui/theme.go
-		StateKey:    "main",
-		Content:     ui.View(app.View),
+		StateKey:             "main",
+		Content:              ui.View(app.View),
 	})
 	app.Attach(w)
 	w.OnFocus(syncFocused)
@@ -219,4 +249,3 @@ func openWindow() {
 		winMu.Unlock()
 	})
 }
-

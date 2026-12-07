@@ -3,6 +3,8 @@ package gui
 import (
 	"context"
 	"time"
+
+	"daily-notebook/internal/assistant"
 )
 
 // The services the settings dialog and the share dialog call in package
@@ -145,6 +147,103 @@ type ShareService interface {
 	Busy(noteID string) bool
 }
 
+// AssistantStatus is the note assistant's settings, without the keys.
+type AssistantStatus struct {
+	// Ready is false until the settings were read: the Keychain may ask first.
+	Ready bool
+	// Configured: the provider in use has what a question needs.
+	Configured bool
+	// Provider is the service in use, an id of assistant.Providers.
+	Provider string
+	// Effort is "" for the service's own, or one of assistant.Efforts.
+	Effort string
+	// Instructions are the person's own for the answers.
+	Instructions string
+	// Saved is what each provider has saved, by id.
+	Saved map[string]AssistantSaved
+}
+
+// AssistantSaved is one provider's saved settings. Model and BaseURL are ""
+// for the provider's own.
+type AssistantSaved struct {
+	HasKey         bool
+	Model, BaseURL string
+}
+
+// AssistantSetup is the settings form. An empty APIKey is the saved one of
+// its provider.
+type AssistantSetup struct {
+	Provider               string
+	APIKey, Model, BaseURL string
+	Effort, Instructions   string
+}
+
+// AssistantDoc is the document a question is about.
+type AssistantDoc struct {
+	Kind string `json:"kind"` // "note" or "journal"
+	ID   string `json:"id,omitempty"`
+	Date string `json:"date,omitempty"`
+}
+
+// AssistantSession is a conversation as kept on this Mac: what the panel
+// showed of it, which is also what a model is told of it when it goes on.
+type AssistantSession struct {
+	ID  string       `json:"id"`
+	Doc AssistantDoc `json:"doc"`
+	// Title is the document's when the conversation was last saved, for a
+	// document that has since gone.
+	Title string `json:"title"`
+	// Updated is when its last turn ended, in milliseconds.
+	Updated int64           `json:"updated"`
+	Turns   []AssistantTurn `json:"turns"`
+}
+
+// AssistantTurn is a question and the reply to it.
+type AssistantTurn struct {
+	Ask   string          `json:"ask"`
+	Parts []AssistantPart `json:"parts,omitempty"`
+	// State is "done", "stopped" or "failed"; Note says why it failed.
+	State string `json:"state"`
+	Note  string `json:"note,omitempty"`
+}
+
+// AssistantPart is a stretch of a reply's text, or the line of a tool call
+// between two: Tool is the tool's name, Line what the panel showed for it.
+type AssistantPart struct {
+	Text     string `json:"text,omitempty"`
+	Tool     string `json:"tool,omitempty"`
+	Line     string `json:"line,omitempty"`
+	Failed   bool   `json:"failed,omitempty"`
+	Declined bool   `json:"declined,omitempty"`
+}
+
+// AssistantAPI is main.Assistant (assistant.go), Services.Get("assistant"):
+// the note assistant's settings and its turns (internal/assistant).
+type AssistantAPI interface {
+	// Status never waits: views call it every frame.
+	Status() AssistantStatus
+	// Configure saves the form and makes its provider the one in use.
+	Configure(AssistantSetup) (AssistantStatus, error)
+	// RemoveKey deletes a provider's key from the Keychain.
+	RemoveKey(provider string) (AssistantStatus, error)
+	// Check asks the form's model for one word, saved or not, and Models
+	// lists what its service offers. Both wait for the service.
+	Check(ctx context.Context, in AssistantSetup) (assistant.Checked, error)
+	Models(ctx context.Context, in AssistantSetup) ([]string, error)
+	// Ask runs one turn about doc and returns the thread for the next one;
+	// it blocks until the reply ends or ctx is cancelled, calling emit from
+	// its own goroutine. A tool call that needs the person's yes waits in
+	// confirm for it, under the call's id.
+	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) assistant.Answer) (assistant.Thread, assistant.Outcome, error)
+	// Sessions reads the conversations kept on this Mac, in no order.
+	// SaveSession keeps one under its id, and DeleteSessions removes some.
+	// They read and write files: not for the window's thread to wait on,
+	// but for the first read.
+	Sessions() ([]AssistantSession, error)
+	SaveSession(AssistantSession) error
+	DeleteSessions(ids []string) error
+}
+
 func svcOf[T any](a *App, name string) T {
 	var zero T
 	if a.Svc.Get == nil {
@@ -154,11 +253,12 @@ func svcOf[T any](a *App, name string) T {
 	return v
 }
 
-func (a *App) cloudAPI() CloudAPI     { return svcOf[CloudAPI](a, "cloud") }
-func (a *App) updatesAPI() UpdatesAPI { return svcOf[UpdatesAPI](a, "updates") }
-func (a *App) mcpAPI() MCPAPI         { return svcOf[MCPAPI](a, "mcp") }
-func (a *App) quickAPI() QuickAPI     { return svcOf[QuickAPI](a, "quick") }
-func (a *App) shareSvc() ShareService { return svcOf[ShareService](a, "shares") }
+func (a *App) cloudAPI() CloudAPI         { return svcOf[CloudAPI](a, "cloud") }
+func (a *App) updatesAPI() UpdatesAPI     { return svcOf[UpdatesAPI](a, "updates") }
+func (a *App) mcpAPI() MCPAPI             { return svcOf[MCPAPI](a, "mcp") }
+func (a *App) quickAPI() QuickAPI         { return svcOf[QuickAPI](a, "quick") }
+func (a *App) shareSvc() ShareService     { return svcOf[ShareService](a, "shares") }
+func (a *App) assistantAPI() AssistantAPI { return svcOf[AssistantAPI](a, "assistant") }
 
 // waitSync starts a sync and waits until it ran: the cloud settings
 // changed (connect, encryption, a new passphrase), so the engine restarts

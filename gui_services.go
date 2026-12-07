@@ -12,15 +12,16 @@ import (
 )
 
 // guiServices are the services the views ask Services.Get for.
-func guiServices(cloud *Cloud, media *Media, shares func() sharer.ShareService) map[string]any {
+func guiServices(cloud *Cloud, media *Media, shares func() sharer.ShareService, assistant *Assistant) map[string]any {
 	return map[string]any{
-		"cloud":   cloudAPI{cloud},
-		"files":   media,
-		"images":  Images{},
-		"updates": updatesAPI{},
-		"mcp":     mcpAPI{},
-		"quick":   quickAPI{},
-		"shares":  shareAPI{shares},
+		"cloud":     cloudAPI{cloud},
+		"files":     media,
+		"images":    Images{},
+		"updates":   updatesAPI{},
+		"mcp":       mcpAPI{},
+		"quick":     quickAPI{},
+		"shares":    shareAPI{shares},
+		"assistant": assistant,
 	}
 }
 

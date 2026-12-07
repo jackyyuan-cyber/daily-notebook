@@ -352,6 +352,66 @@ func (s stx) field(value *string, o fieldOpt) ui.Element {
 	return in
 }
 
+// suggestField is .field with options below it: all of them on a click or
+// Down, those matching while the person types. The text may be anything;
+// an option is a way to write it.
+func (s stx) suggestField(key string, value *string, options []string, o fieldOpt) ui.Element {
+	c, p := s.c, s.p
+	cb := ui.ComboboxBase(c.Key(key), value)
+	in := cb.Input.FillWidth().Height(CtlLg).Padding(0, 8).Radius(Radius).
+		Border(1, p.BorderStrong).Background(p.BgMain).FontSize(Fs).TextColor(p.Text).FocusRing(false).
+		AutoComplete(ui.AutoCompleteList)
+	if o.mono {
+		in.Font("SF Mono").FontSize(FsSm)
+	}
+	if o.placeholder != "" {
+		in.Placeholder(o.placeholder).PlaceholderColor(p.Text4)
+	}
+	if o.label != "" {
+		in.Label(o.label)
+	}
+	if in.Focused() {
+		in.Border(1, p.Accent).Shadow(0, 0, 0, 2, p.AccentLine)
+	}
+	shown := options
+	if q := strings.ToLower(strings.TrimSpace(*value)); q != "" && cb.Filtering() {
+		var starts, contains []string
+		for _, opt := range options {
+			switch l := strings.ToLower(opt); {
+			case l == q:
+			case strings.HasPrefix(l, q):
+				starts = append(starts, opt)
+			case strings.Contains(l, q):
+				contains = append(contains, opt)
+			}
+		}
+		shown = append(starts, contains...)
+	}
+	cb.Popup(func(panel ui.Element) {
+		panel.Padding(4).Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong).AlignItems(ui.Stretch).
+			Margin(4, 0, 0, 0).MaxHeight(232)
+		p.Shadow.Apply(panel)
+		ui.Scroll(c).Shrink(1).Children(func() {
+			for _, opt := range shown {
+				item := cb.Item(opt).Height(28).Padding(0, 8).Radius(RadiusSm).AlignItems(ui.Center)
+				if item.Highlighted() || item.Hovered() {
+					item.Background(p.Hover)
+				}
+				item.Children(func() {
+					t := Txt(c, opt, Fs, p.Text).NoWrap()
+					if o.mono {
+						t.Font("SF Mono").FontSize(FsSm)
+					}
+				})
+			}
+		})
+	})
+	if v, ok := cb.Chosen(); ok {
+		*value = v
+	}
+	return in
+}
+
 // segOpt is one segment of seg.
 type segOpt struct {
 	value, label, icon, tip string
@@ -423,33 +483,6 @@ func (s stx) backLink() bool {
 		clicked = s.button("返回", "arrow-left", btnOpt{kind: btnGhost, small: true})
 	})
 	return clicked
-}
-
-// confirm is a question the dialogs ask before what cannot be undone:
-// window.confirm in the React UI.
-type confirm struct {
-	open        bool
-	title, text string
-	ok          string
-	run         func()
-}
-
-// ask opens the question; text after the first ？ goes to the message.
-func (q *confirm) ask(question, ok string, run func()) {
-	title, text := question, ""
-	if i := strings.Index(question, "？"); i >= 0 && i+len("？") < len(question) {
-		title, text = question[:i+len("？")], question[i+len("？"):]
-	}
-	*q = confirm{open: true, title: title, text: text, ok: ok, run: run}
-}
-
-func (q *confirm) show(c *ui.Context) {
-	if !q.open {
-		return
-	}
-	if AlertDialog(c, &q.open, q.title, q.text, "取消", q.ok) == 1 && q.run != nil {
-		q.run()
-	}
 }
 
 // relTime is relativeTime of src/lib/date.ts: 刚刚 / 5 分钟前 / 14:32 / 昨天 / 11月3日.

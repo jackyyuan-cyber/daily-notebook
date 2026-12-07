@@ -174,7 +174,7 @@ func (a *App) syncSettingsStatus(s stx, st *settingsUI, sp *syncPane) {
 		s.hint("编辑后约 15 秒、每 5 分钟和切回窗口时自动同步")
 		s.actions(func() {
 			if s.button("断开", "", btnOpt{kind: btnDanger}) {
-				st.confirm.ask("停止同步并从钥匙串删除密钥？本机和云端的数据都会保留。", "断开", func() { a.disconnectCloud(sp) })
+				a.sure("停止同步并从钥匙串删除密钥？", "本机和云端的数据都会保留。", "断开", func() { a.disconnectCloud(sp) })
 			}
 		}, func() {
 			if s.button("修改设置", "", btnOpt{}) {

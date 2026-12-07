@@ -70,6 +70,11 @@ type Services struct {
 	ShowQuickPanel  func()
 	SyncNow         func()
 	CheckForUpdates func()
+	// Confirm asks with the system's alert before what cannot be undone:
+	// ok names the button that goes ahead, and yes runs on the window's
+	// thread when it is pressed. nil where there is no system alert, and
+	// nothing that asks first goes ahead.
+	Confirm func(question, detail, ok string, yes func())
 	// Bind returns the Go value for a name the views need from package main
 	// (the Cloud, Media, Share and other services), so this package needs no
 	// import of main. Views type-assert it to the interface they use.

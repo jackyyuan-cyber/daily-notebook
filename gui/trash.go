@@ -18,23 +18,9 @@ import (
 
 func init() {
 	registerSection(SecTrash, func(a *App) SectionView { return &trashSection{a: a} })
-	registerOverlay(40, trashConfirmDialog)
 }
 
 type trashSection struct{ a *App }
-
-// trashConfirm is the confirmation before deleting for good: one note
-// (id), or the whole trash (all).
-type trashConfirm struct {
-	open bool
-	all  bool
-	id   string
-	n    int
-}
-
-func trashConfirmOf(a *App) *trashConfirm {
-	return Local(a, "tr-confirm", func() *trashConfirm { return &trashConfirm{} })
-}
 
 func (s *trashSection) items() []store.NoteSummary {
 	a := s.a
@@ -58,7 +44,7 @@ func (s *trashSection) ListActions(c *ui.Context) {
 	a := s.a
 	if n := len(s.items()); n > 0 {
 		if nlGhostBtn(a, c.Key("tr-empty"), "清空", "", true).Clicked() {
-			*trashConfirmOf(a) = trashConfirm{open: true, all: true, n: n}
+			a.sure(fmt.Sprintf("永久删除回收站中的 %d 篇内容？", n), "此操作无法撤销。", "清空", func() { a.purged(a.Store.EmptyTrash()) })
 		}
 	}
 }
@@ -131,7 +117,8 @@ func (s *trashSection) Page(c *ui.Context) {
 			}
 		}
 		if nlGhostBtn(a, c.Key("tr-purge"), "永久删除", "", true).Clicked() {
-			*trashConfirmOf(a) = trashConfirm{open: true, id: note.ID}
+			id := note.ID
+			a.sure("永久删除这篇内容？", "此操作无法撤销。", "永久删除", func() { a.purged(a.Store.PurgeNote(id)) })
 		}
 	})
 	title := nlTitle(note.Title)
@@ -156,41 +143,13 @@ func trHeader(a *App, c *ui.Context, children func()) {
 	}
 }
 
-// trashConfirmDialog asks before deleting for good (confirm() in Trash.tsx).
-func trashConfirmDialog(a *App, c *ui.Context) {
-	st := trashConfirmOf(a)
-	if !st.open || a.Store == nil {
-		return
+// purged shows the trash after a deleting for good that ended in err.
+func (a *App) purged(err error) {
+	if err != nil {
+		a.Toast("删除失败")
 	}
-	msg := "永久删除这篇内容？此操作无法撤销。"
-	action := "永久删除"
-	if st.all {
-		msg = fmt.Sprintf("永久删除回收站中的 %d 篇内容？此操作无法撤销。", st.n)
-		action = "清空"
-	}
-	p := a.P()
-	a.Dialog(c, &st.open, "", 360, func() {
-		Txt(c, msg, Fs, p.Text).LineHeight(1.5)
-	}, func() {
-		if a.Btn(c.Key("tr-cancel"), "取消", "").Clicked() {
-			st.open = false
-		}
-		danger := a.DangerBtn(c.Key("tr-ok"), action).AutoFocus()
-		if danger.Clicked() {
-			var err error
-			if st.all {
-				err = a.Store.EmptyTrash()
-			} else {
-				err = a.Store.PurgeNote(st.id)
-			}
-			if err != nil {
-				c.Toast("删除失败")
-			}
-			st.open = false
-			a.TrashID = ""
-			a.Rev++
-		}
-	})
+	a.TrashID = ""
+	a.Rev++
 }
 
 // trMarkdownOptions are the markdown view's options in the editor's look
