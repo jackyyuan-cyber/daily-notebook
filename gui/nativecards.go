@@ -430,6 +430,12 @@ func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc, note *store.N
 			a.toPage(nd)
 		}
 		m.Separator()
+	} else if a.pictureMenu(c, m, nd) {
+		m.Separator()
+		if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
+			a.toPage(nd)
+		}
+		m.Separator()
 	} else if cd, typ, ok := cardAt(nd.rt); ok {
 		if typ == "htmlBlock" {
 			if att := caretAttachment(nd.rt); att != nil && nlIcon(m.Item("编辑 HTML").ID("html"), "code-xml").Chosen() {

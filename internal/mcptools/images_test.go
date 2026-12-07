@@ -84,12 +84,12 @@ func TestKeepImagesNone(t *testing.T) {
 
 func TestPrepareImage(t *testing.T) {
 	small := testPNG(10, 20)
-	a, err := prepareImage("image/png", small)
+	a, err := PrepareImage("image/png", small)
 	if err != nil || a.Width != 10 || a.Height != 20 || a.Mime != "image/png" || len(a.Data) != len(small) {
 		t.Errorf("small: %v %+v", err, a)
 	}
 	big := testPNG(4000, 1000) // oversized: scaled to 2000 wide
-	a, err = prepareImage("image/png", big)
+	a, err = PrepareImage("image/png", big)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestPrepareImage(t *testing.T) {
 		t.Errorf("kept the original but said %dx%d", a.Width, a.Height)
 	}
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"></svg>`)
-	if a, _ := prepareImage("image/svg+xml", svg); a.Width != 24 || a.Height != 12 || len(a.Data) != len(svg) {
+	if a, _ := PrepareImage("image/svg+xml", svg); a.Width != 24 || a.Height != 12 || len(a.Data) != len(svg) {
 		t.Errorf("svg: %+v", a)
 	}
 }

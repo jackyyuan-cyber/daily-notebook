@@ -40,7 +40,11 @@ type nativeDoc struct {
 	journal  bool
 	doc      *richdoc.Doc
 	rt       *richtext.Document
-	images   []*nativeImage
+	images   []*nativeImage                        // the pictures of the text, in its order
+	pics     map[*richtext.Attachment]*nativeImage // every picture the document had, which an undo brings back
+	picsAt   uint64                                // the version the pictures were looked for in
+	pic      picTools                              // the tools of the picture under the pointer
+	colW     float32                               // the text's column as the pane has it
 	// stored and storedTitle are what the store held when last read or
 	// written: a change from elsewhere (sync, the MCP server) shows when
 	// the store holds something else.
@@ -155,7 +159,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		}
 		nd = &nativeDoc{id: d.ID, date: d.Date, journal: d.Kind == "journal", doc: doc, rt: richtext.NewDocument(doc.Text),
 			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
-		nd.images = a.nativeImages(doc.Text, textW)
+		a.nativeImages(nd, doc.Text, textW)
 		a.nativeCards(nd, doc.Text, textW)
 		a.nativeTables(nd, doc.Text, textW)
 		// It opens at its top: a new Document has its caret at the end,
@@ -175,7 +179,11 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 			return false
 		}
 		nd.doc, nd.stored = doc, content
-		nd.images = a.nativeImages(doc.Text, textW)
+		// The pictures read go on with the blocks that still show them.
+		was := nd.images
+		nd.pics, nd.pic = nil, picTools{}
+		a.nativeImages(nd, doc.Text, textW)
+		keepBitmaps(was, nd.images)
 		a.nativeCards(nd, doc.Text, textW)
 		nd.tables, nd.cell, nd.spots, nd.html = nil, nil, nil, nil
 		a.nativeTables(nd, doc.Text, textW)
@@ -194,7 +202,6 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 	if v := nd.rt.Version(); v != nd.wordsAt || nd.wordsAt == 0 {
 		nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()+tablesText(nd)), v
 	}
-	a.loadImages(c, nd.images)
 	a.nativeView(c, pane, d, nd, note)
 	a.flushNative(c.Now(), false)
 	if pane == "main" {
@@ -327,6 +334,18 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 			if !nd.journal && note != nil {
 				page.ContextMenu(func(m *ui.Menu) { a.nativeViewItems(m, nd, note) })
 			}
+			// Pictures dropped from Finder go in at the caret.
+			if files := page.DroppedFiles(); files != nil {
+				a.dropFiles(nd, files)
+			}
+			// The text's column as the pane has it, which the pictures are
+			// sized to: those an edit of the app's put in, as one picked or
+			// dropped, are known before the text is laid out.
+			nd.colW = nativeTextW(d.Wide)
+			if w := col.LayoutBounds().W; w > 0 {
+				nd.colW = min(nd.colW, w-2*side)
+			}
+			a.refreshImages(c, nd)
 			page.Children(func() {
 				head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
 				head.Children(func() {
@@ -364,11 +383,13 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
 				opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd, note) }
 				svc := c.Services()
-				opts.OnCommand = func(name string) bool { return name == "paste" && a.pasteMarkdown(svc, nd) }
+				opts.OnCommand = func(name string) bool {
+					return name == "paste" && (a.pasteImage(svc, nd) || a.pasteMarkdown(svc, nd))
+				}
 				slashKey := opts.OnKey
 				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
 					nd.keyed = true // the caret moves by the keys: the page follows it
-					if key == ui.KeyV && mods == ui.Cmd && a.pasteMarkdown(svc, nd) {
+					if key == ui.KeyV && mods == ui.Cmd && (a.pasteImage(svc, nd) || a.pasteMarkdown(svc, nd)) {
 						return true
 					}
 					return slashKey(key, mods)
@@ -414,6 +435,12 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 						nd.slash.picked = false
 						a.nativeChanged(c, nd, false)
 					}
+					if nd.slash.image {
+						nd.slash.image = false
+						a.pickImages(nd)
+					}
+					// Pictures come with edits too, as a paste or an undo.
+					a.refreshImages(c, nd)
 					// Tables come with edits too, as a paste or the / menu's.
 					if v := nd.rt.Version(); v != nd.tablesAt {
 						nd.tablesAt = v
@@ -429,6 +456,7 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 						}
 					}
 					a.nativeBlockInput(c, nd, ed)
+					a.nativePictureTools(c, nd, box, ed, shownTop, nd.colW)
 					a.nativeCellEditor(c, nd, box, ed.Focused())
 					a.nativeHTMLDialog(c, nd)
 					a.nativePasteToast(c, nd)

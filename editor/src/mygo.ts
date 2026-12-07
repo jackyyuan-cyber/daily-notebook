@@ -188,16 +188,6 @@ export interface NoteContentPatch {
 export type NoteKind = string;
 
 /**
- * RemoteBody is an object as Get returns it. One value, because Cloud is
- * bound to the editor page (bindEditorPage), and a bound method returns at
- * most a value and an error.
- */
-export interface RemoteBody {
-  body: string;
-  etag: string;
-}
-
-/**
  * RemoteListing is every synced object, with the id of the remote's
  * sync.json: a wiped and re-created remote has a new id, which tells devices
  * to upload again rather than treat every missing object as deleted.
@@ -382,8 +372,6 @@ export const Cloud = {
    * kept until PurgePlaintext deletes it.
    */
   enableEncryption: bind<[string], CloudSettings>("Cloud.EnableEncryption", (passphrase: string) => [passphrase]),
-  /** Get downloads and decrypts an object, and returns its ETag with it. */
-  get: bind<[string], RemoteBody>("Cloud.Get", (key: string) => [key]),
   /**
    * List returns every synced object and the remote's id. It fails when
    * sync.json is gone, so a wiped bucket never reads as "everything deleted".

@@ -480,30 +480,25 @@ func (c *Cloud) checkMoved(ctx context.Context, be backend) error {
 	return movedError{to: to}
 }
 
-// RemoteBody is an object as Get returns it. One value, because Cloud is
-// bound to the editor page (bindEditorPage), and a bound method returns at
-// most a value and an error.
-type RemoteBody struct {
-	Body string `json:"body"`
-	ETag string `json:"etag"`
-}
-
-// Get downloads and decrypts an object, and returns its ETag with it.
-func (c *Cloud) Get(ctx context.Context, key string) (RemoteBody, error) {
+// getTagged downloads and decrypts an object, and returns its ETag with
+// it. It is not exported: the page, which the exported methods are bound
+// for (mygo.Bind), no longer syncs, and a bound method returns at most a
+// value and an error.
+func (c *Cloud) getTagged(ctx context.Context, key string) (body, etag string, err error) {
 	be, k, err := c.active()
 	if err != nil {
-		return RemoteBody{}, err
+		return "", "", err
 	}
 	data, etag, err := be.getTagged(ctx, dataDir+key)
 	if err != nil {
-		return RemoteBody{}, friendly(err)
+		return "", "", friendly(err)
 	}
 	if k != nil {
 		if data, err = open(k, data); err != nil {
-			return RemoteBody{}, fmt.Errorf("解密 %s 失败：%w", key, err)
+			return "", "", fmt.Errorf("解密 %s 失败：%w", key, err)
 		}
 	}
-	return RemoteBody{Body: string(data), ETag: etag}, nil
+	return string(data), etag, nil
 }
 
 // Put encrypts and uploads an object, returning its new ETag.

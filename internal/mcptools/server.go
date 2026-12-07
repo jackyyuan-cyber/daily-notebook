@@ -351,7 +351,7 @@ func (s *Server) storeWebImage(url string) (storedImage, error) {
 	if err != nil {
 		return storedImage{}, err
 	}
-	img, err := prepareImage(mime, data)
+	img, err := PrepareImage(mime, data)
 	if err != nil {
 		return storedImage{}, err
 	}

@@ -548,6 +548,7 @@ var defaults = map[string][][2]any{
 	"codeBlock":   {{"language", nil}},
 	"orderedList": {{"start", 1.0}, {"type", nil}},
 	"taskItem":    {{"checked", false}},
+	"image":       {{"attachment", nil}, {"src", nil}, {"alt", ""}, {"width", 0.0}, {"height", 0.0}, {"widthPct", nil}},
 	"link":        {{"href", nil}, {"target", "_blank"}, {"rel", "noopener noreferrer nofollow"}, {"class", nil}, {"title", nil}},
 }
 

@@ -62,7 +62,7 @@ func (a *App) pasteMarkdown(svc ui.Services, nd *nativeDoc) bool {
 		return false // code stays verbatim
 	}
 	t := markdownPictures(richtext.ParseMarkdown(s))
-	nd.images = append(nd.images, a.nativeImages(t, nativeTextW(a.WideDoc))...)
+	a.adoptImages(nd, t, nd.colW) // sized before the text is laid out
 	nd.rt.Edit(func(e *richtext.Edit) {
 		e.Replace(start, end, t)
 		e.Select(start+t.Len(), start+t.Len())
