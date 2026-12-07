@@ -34,8 +34,8 @@ type monthView struct {
 	stats    ledgerStats
 }
 
-// ListTitle is empty: the month switcher is the header (ListActions).
-func (m *monthView) ListTitle() string { return "" }
+// ListTitle is the month shown, the column's title as every list has one.
+func (m *monthView) ListTitle() string { return store.MonthLabel(m.a.LedgerMonth) }
 
 func isCurrentMonth(month string) bool { return month == monthOf(today()) }
 
@@ -65,84 +65,41 @@ func (m *monthView) scopeLabel() string {
 
 var planeMenuIcon *mygo.MenuIcon
 
-// ListActions is the header: ‹ month ›, 本月, the scope filter and 记一笔.
-// The header folds as the list narrows: first 本月 goes (the month label
-// still returns to this month), then the add button keeps only its +.
+// ListActions are the header's tools beside the month: 本月 (away from
+// this month, where there is room), ‹ ›, the scope filter and 记一笔, all
+// quiet icon buttons as the other lists' are.
 func (m *monthView) ListActions(c *ui.Context) {
 	a := m.a
 	p := a.P()
-	cur := isCurrentMonth(a.LedgerMonth)
-	glass := a.Layout() == LayoutGlass
-	w := a.Prefs.ListW
-	showNow := !cur && (w >= 290 && !glass || w >= 320)
-	addLabel := w >= 244 && !(glass && w < 320) // the 18px month label needs the room
-	tight := w < 244
-	// ColHeader puts a spacer before the actions; this row takes the room.
-	ui.Row(c).Grow(10000).MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-		nav := ui.Row(c).Shrink(0).Gap(2).AlignItems(ui.Center)
-		if tight {
-			nav.Gap(0).Margin(0, 0, 0, -4)
+	if !isCurrentMonth(a.LedgerMonth) && a.Prefs.ListW >= 290 {
+		b := ui.ButtonBase(c).Height(CtlSm).Padding(0, 8).Radius(Radius).Shrink(0).Label("本月").Tooltip("回到本月")
+		color := p.Text2
+		switch {
+		case b.Pressed():
+			b.Background(p.Active)
+			color = p.Text
+		case b.Hovered():
+			b.Background(p.Hover)
+			color = p.Text
 		}
-		nav.Children(func() {
-			if a.IconBtn(c, "chevron-left", "上个月", CtlSm).Clicked() {
-				a.SetLedgerMonth(store.AddMonths(a.LedgerMonth, -1))
-			}
-			size := float32(Fs)
-			if glass && !tight {
-				size = FsH3
-			}
-			b := ui.ButtonBase(c).Height(CtlSm).MinWidth(76).Padding(0, 4).Radius(RadiusSm).Label(store.MonthLabel(a.LedgerMonth))
-			if !cur {
-				b.Tooltip("回到本月")
-				if b.Hovered() {
-					b.Background(p.Hover)
-				}
-			}
-			b.Children(func() {
-				Money(Txt(c, store.MonthLabel(a.LedgerMonth), size, p.Text).FontWeight(600).NoWrap())
-			})
-			if b.Clicked() && !cur {
-				a.SetLedgerMonth(monthOf(today()))
-			}
-			if a.IconBtn(c, "chevron-right", "下个月", CtlSm).Clicked() {
-				a.SetLedgerMonth(store.AddMonths(a.LedgerMonth, 1))
-			}
-		})
-		if showNow {
-			b := ui.ButtonBase(c).Height(CtlSm).Padding(0, 8).Radius(Radius).Shrink(0)
-			color := p.Text2
-			if b.Hovered() {
-				b.Background(p.Hover)
-				color = p.Text
-			}
-			if b.Pressed() {
-				b.Background(p.Active)
-			}
-			b.Children(func() { Txt(c, "本月", FsSm, color).FontWeight(500).NoWrap() })
-			if b.Clicked() {
-				a.SetLedgerMonth(monthOf(today()))
-			}
+		a.fadeHover(b)
+		b.Children(func() { Txt(c, "本月", FsSm, a.fadeColor(b, "fg", color)).NoWrap() })
+		if b.Clicked() {
+			a.SetLedgerMonth(monthOf(today()))
 		}
-		ui.Spacer(c)
-		m.scopeFilter(c)
-		add := ui.ButtonBase(c).Height(CtlSm).Padding(0, 8).Gap(4).Radius(Radius).Background(p.Accent).Shrink(0).
-			Tooltip("记一笔  ⌘⇧L").Label("记一笔")
-		if !addLabel {
-			add.Width(CtlSm).Padding(0)
+	}
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
+		if a.IconBtn(c, "chevron-left", "上个月", CtlSm).Clicked() {
+			a.SetLedgerMonth(store.AddMonths(a.LedgerMonth, -1))
 		}
-		if add.Hovered() || add.Pressed() {
-			add.Background(p.AccentHover)
-		}
-		add.Children(func() {
-			ui.Icon(c, Icon("plus")).Size(14, 14).TextColor(p.AccentText)
-			if addLabel {
-				Txt(c, "记一笔", FsSm, p.AccentText).FontWeight(500).NoWrap()
-			}
-		})
-		if add.Clicked() {
-			a.QuickTxOpen = true
+		if a.IconBtn(c, "chevron-right", "下个月", CtlSm).Clicked() {
+			a.SetLedgerMonth(store.AddMonths(a.LedgerMonth, 1))
 		}
 	})
+	m.scopeFilter(c)
+	if a.IconBtn(c, "plus", "记一笔  ⌘⇧L", CtlSm).Shrink(0).Clicked() {
+		a.QuickTxOpen = true
+	}
 }
 
 // scopeFilter is the filter button: 全部 / 不含事项 / one of the month's trips.
@@ -215,23 +172,21 @@ func (m *monthView) List(c *ui.Context) {
 		}
 	}
 	m.listKeys(c, txs)
-	ui.Scroll(c.Key("ledger-month-list")).Grow(1).Padding(4, 4, 16, 4).Children(func() {
+	ui.Scroll(c.Key("ledger-month-list")).Grow(1).Padding(0, 4, 16, 4).Children(func() {
 		ui.Column(c).AlignItems(ui.Stretch).Children(func() {
-			// The totals live in the stats pane; this row brings it back. Its
-			// box lines up with the switch above (8 in from the column).
-			ui.Column(c).Padding(0, 4, 8, 4).AlignItems(ui.Stretch).Children(func() {
-				ov := a.ListRow(c.Key("overview"), a.TxID == "", func() {
-					ui.Row(c).Grow(1).Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Size(24, 24).Shrink(0).Radius(Radius).Background(p.Surface2).Center().Children(func() {
-							ui.Icon(c, Icon("chart-column")).Size(14, 14).TextColor(p.Text2)
-						})
-						Txt(c, "概览", Fs, p.Text).FixedLineHeight(18).NoWrap()
+			// The totals live in the stats pane; this row brings it back, a
+			// row as the records are, its tile in the neutral gray.
+			ov := a.ListRow(c.Key("overview"), a.TxID == "", func() {
+				ui.Row(c).Grow(1).Gap(10).AlignItems(ui.Center).Children(func() {
+					ui.Box(c).Size(24, 24).Shrink(0).Radius(Radius).Background(p.Text3.Alpha(0.14)).Center().Children(func() {
+						ui.Icon(c, Icon("chart-column")).Size(14, 14).TextColor(p.Text2)
 					})
-				}).Padding(8, 4).Label("概览")
-				if ov.Clicked() {
-					a.TxID = ""
-				}
-			})
+					Txt(c, "概览", Fs, p.Text).FixedLineHeight(18).NoWrap()
+				})
+			}).Label("概览")
+			if ov.Clicked() {
+				a.TxID = ""
+			}
 			if label := m.scopeLabel(); label != "" {
 				icon := ""
 				if a.LedgerScope != "daily" {
@@ -266,7 +221,7 @@ func (m *monthView) List(c *ui.Context) {
 func (m *monthView) filterChip(c *ui.Context, icon func(), label string, clear func()) {
 	a := m.a
 	p := a.P()
-	ui.Row(c).Height(Ctl).Gap(6).Padding(0, 4, 0, 8).Margin(0, 0, 8, 0).Radius(Radius).Background(p.Selected).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).Height(Ctl).Gap(6).Padding(0, 4, 0, 8).Margin(8, 0, 0, 0).Radius(Radius).Background(p.Selected).AlignItems(ui.Center).Children(func() {
 		icon()
 		Txt(c, label, FsSm, p.Text).SingleLine().MinWidth(0).Grow(1)
 		if a.IconBtn(c, "x", "清除筛选", CtlSm).Clicked() {
@@ -281,15 +236,15 @@ func (m *monthView) day(c *ui.Context, date string, items []store.Transaction) {
 	p := a.P()
 	c = c.Key("day-" + date)
 	income, expense := dayTotals(items)
-	ui.Row(c).Padding(16, 8, 4, 8).Gap(8).AlignItems(ui.Baseline).Children(func() {
-		Txt(c, store.FriendlyDate(date)+" · "+store.Weekday(date), FsSm, p.Text3).FontWeight(500).NoWrap().Shrink(0)
+	ui.Row(c).Padding(18, 8, 4, 8).Gap(8).AlignItems(ui.Baseline).Children(func() {
+		Txt(c, store.FriendlyDate(date)+" "+store.Weekday(date), FsSm, p.Text3).FontWeight(500).NoWrap().Shrink(0)
 		ui.Spacer(c)
 		ui.Row(c).Wrap().Justify(ui.End).MinWidth(0).GapX(10).Children(func() {
-			if expense > 0 {
-				Money(Txt(c, "支 "+store.FormatMoney(expense, false), FsSm, p.Text3).FontWeight(500).NoWrap())
-			}
 			if income > 0 {
-				Money(Txt(c, "收 "+store.FormatMoney(income, false), FsSm, p.Text3).FontWeight(500).NoWrap())
+				Money(Txt(c, "+"+store.FormatMoney(income, false), FsSm, p.Text3).NoWrap())
+			}
+			if expense > 0 {
+				Money(Txt(c, "-"+store.FormatMoney(expense, false), FsSm, p.Text3).NoWrap())
 			}
 		})
 	})
@@ -298,37 +253,36 @@ func (m *monthView) day(c *ui.Context, date string, items []store.Transaction) {
 	}
 }
 
-// txRow is a record: its category, note, trip or 订阅 tag, and amount.
+// txRow is a record: its category, note, trip or 订阅 mark, and amount.
 func (m *monthView) txRow(c *ui.Context, t store.Transaction) {
 	a := m.a
 	p := a.P()
 	cat := categories.Get(t.Category)
 	row := a.ListRow(c, t.ID == a.TxID, func() {
-		ui.Row(c).Grow(1).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Grow(1).Gap(10).AlignItems(ui.Center).Children(func() {
 			a.CatIcon(c, t.Category, "md", false)
-			ui.Row(c).Grow(1).MinWidth(0).Gap(8).AlignItems(ui.Baseline).Clip().Children(func() {
+			ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Clip().Children(func() {
 				Txt(c, cat.Label, Fs, p.Text).FixedLineHeight(18).NoWrap().Shrink(0)
 				if t.Note != "" {
-					Txt(c, t.Note, Fs, p.Text3).SingleLine().Grow(1).Basis(0).MinWidth(0)
-				} else {
-					ui.Spacer(c)
+					Txt(c, t.Note, Fs, p.Text3).SingleLine().Shrink(1).MinWidth(0)
 				}
 				if t.TripName != nil {
-					m.tag(c, *t.TripName, "事项："+*t.TripName+"（我的份额）")
+					m.tag(c, "plane", *t.TripName, "事项："+*t.TripName+"（我的份额）")
 				}
 				if t.SubID != nil {
 					tip := "订阅自动扣款"
 					if t.SubName != nil && *t.SubName != "" {
 						tip += "：" + *t.SubName
 					}
-					m.tag(c, "订阅", tip)
+					m.tag(c, "repeat", "", tip)
 				}
+				ui.Spacer(c)
 			})
 			sign, color := "-", p.Text
 			if t.Type == "income" {
 				sign, color = "+", p.Green
 			}
-			Money(Txt(c, sign+store.FormatMoney(t.Amount, false), Fs, color).FontWeight(500).NoWrap().Shrink(0))
+			Money(Txt(c, sign+store.FormatMoney(t.Amount, false), Fs, color).NoWrap().Shrink(0))
 		})
 	}).Label(cat.Label)
 	if m.scrollTo == t.ID {
@@ -340,11 +294,16 @@ func (m *monthView) txRow(c *ui.Context, t store.Transaction) {
 	}
 }
 
-// tag is .tx-trip: a record's trip or 订阅, a small bordered label.
-func (m *monthView) tag(c *ui.Context, label, tip string) {
+// tag marks a record as a trip's share or a subscription's charge: a small
+// gray icon, with the trip's name where it has one. No box: the note and
+// the amount stay what the eye reads.
+func (m *monthView) tag(c *ui.Context, icon, label, tip string) {
 	p := m.a.P()
-	ui.Row(c).Shrink(1).MinWidth(0).MaxWidth(76).Padding(0, 4).Radius(RadiusSm).Border(1, p.BorderStrong).Tooltip(tip).Children(func() {
-		Txt(c, label, FsXs, p.Text3).FixedLineHeight(16).SingleLine().MinWidth(0)
+	ui.Row(c).Shrink(1).MinWidth(0).MaxWidth(96).Gap(3).AlignItems(ui.Center).Tooltip(tip).Children(func() {
+		ui.Icon(c, Icon(icon)).Size(11, 11).TextColor(p.Text3).Shrink(0)
+		if label != "" {
+			Txt(c, label, FsXs, p.Text3).FixedLineHeight(16).SingleLine().MinWidth(0)
+		}
 	})
 }
 

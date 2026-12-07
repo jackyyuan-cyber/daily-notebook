@@ -59,11 +59,8 @@ func (a *App) showLedgerView(v LedgerView) { a.LedgerView, a.TripItem = v, nil }
 // header (.lg-views): a segmented control in equal thirds.
 func (a *App) ledgerViewSwitch(c *ui.Context) {
 	opts := []SegOption[LedgerView]{{Value: LedgerMonth, Label: "月度"}, {Value: LedgerTrips, Label: "事项预算"}, {Value: LedgerSubs, Label: "订阅"}}
-	row := ui.Row(c).Padding(8, 8, 0, 8).Shrink(0).AlignItems(ui.Stretch)
-	if a.Layout() == LayoutGlass {
-		row.Padding(4, 8, 4, 8)
-	}
-	row.Children(func() {
+	// Its edges line up with the rows' boxes under it.
+	ui.Row(c).Padding(2, 4, 8, 4).Shrink(0).AlignItems(ui.Stretch).Children(func() {
 		if v, ok := segControl(a, c, "ledger-views", a.LedgerView, opts, true, nil); ok {
 			a.showLedgerView(v)
 		}
