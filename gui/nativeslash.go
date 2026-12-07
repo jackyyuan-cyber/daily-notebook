@@ -13,7 +13,8 @@ import (
 // of a line or after a space opens a list of blocks under the caret, which
 // what is typed after it filters; the arrows move in it, Enter or Tab
 // turns the paragraph into the block, Escape closes it. The blocks are
-// those the native editor edits; pictures, files and tables stay the page's.
+// those the native editor edits, tables among them; pictures and files stay
+// the page's.
 
 // slashItem is a block of the menu: its title, the Markdown that types it,
 // the words (and pinyin) it is found by, and what it does to the paragraph.
@@ -44,6 +45,7 @@ var slashItems = []slashItem{
 	{"有序列表", "1.", "ordered number list ol liebiao", "list-ordered", slashBlock(func(p *richtext.ParagraphStyle) { p.List = richtext.Numbers })},
 	{"引用", ">", "quote blockquote yinyong", "quote", slashBlock(func(p *richtext.ParagraphStyle) { p.Quote = true })},
 	{"代码块", "```", "code block daima", "code", slashBlock(func(p *richtext.ParagraphStyle) { p.CodeBlock = true })},
+	{"表格", "", "table biaoge grid", "table-2", nil}, // insertTable
 	{"今天日期", "", "date today riqi jintian", "calendar-days", func(d *richtext.Document) { d.InsertText(longDate(time.Now()) + " ") }},
 	{"当前时间", "", "time now shijian", "clock", func(d *richtext.Document) { d.InsertText(time.Now().Format("15:04") + " ") }},
 }
@@ -77,6 +79,7 @@ type slashState struct {
 	closed    int    // the "/" Escape closed the menu of, else -1
 	scroll    bool   // the item picked moved: scroll it into view
 	picked    bool   // an item changed the document, which Changed doesn't report
+	table     int    // a table the menu put in, where it is plus 1, to edit its first cell
 }
 
 // slashAt finds the "/" the caret is typing after: in the caret's
@@ -132,7 +135,11 @@ func (s *slashState) pick(d *richtext.Document, it slashItem) {
 		e.ReplaceString(s.at, s.caret, "", richtext.Attributes{})
 		e.Select(s.at, s.at)
 	})
-	it.run(d)
+	if it.run == nil {
+		s.table = insertTable(d) + 1
+	} else {
+		it.run(d)
+	}
 	s.closed, s.picked = -1, true
 }
 

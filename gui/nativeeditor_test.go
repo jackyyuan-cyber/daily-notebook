@@ -148,19 +148,20 @@ func TestNativeEditorJournal(t *testing.T) {
 	}
 }
 
-// TestNativeEditorLeavesBlocks: a note with a table stays with the page.
+// TestNativeEditorLeavesBlocks: a note with a table of merged cells stays
+// with the page.
 func TestNativeEditorLeavesBlocks(t *testing.T) {
 	nativeOn(t)
 	a := newTestApp(t, LayoutConsole, "light")
 	id, _ := a.Store.CreateNote(store.NewNote{Title: "带表格"})
-	doc := `{"type":"doc","content":[{"type":"table","content":[{"type":"tableRow","content":[{"type":"tableCell","attrs":{"colspan":1,"rowspan":1,"colwidth":null,"align":null},"content":[{"type":"paragraph","content":[{"type":"text","text":"格"}]}]}]}]}]}`
+	doc := `{"type":"doc","content":[{"type":"table","content":[{"type":"tableRow","content":[{"type":"tableCell","attrs":{"colspan":2,"rowspan":1,"colwidth":null,"align":null},"content":[{"type":"paragraph","content":[{"type":"text","text":"格"}]}]}]}]}]}`
 	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "格", OpenTasks: []string{}})
 	a.Go(SecNotes)
 	a.OpenNote(id, false)
 	tt := newTester(a)
 	tt.Frame()
 	if a.nativeDocs()["note:"+id] != nil {
-		t.Error("a note with a table opened in the native editor")
+		t.Error("a note with merged cells opened in the native editor")
 	}
 }
 
@@ -690,5 +691,221 @@ func TestLooksLikeMarkdown(t *testing.T) {
 		if got := looksLikeMarkdown(s); got != want {
 			t.Errorf("looksLikeMarkdown(%q) = %v", s, got)
 		}
+	}
+}
+
+// tableDoc is a note's JSON of a table, 2 by 2 with a header row, and a line.
+func tableDoc() string {
+	cell := func(typ, text string) string {
+		content := `{"type":"paragraph"}`
+		if text != "" {
+			content = `{"type":"paragraph","content":[{"type":"text","text":"` + text + `"}]}`
+		}
+		return `{"type":"` + typ + `","attrs":{"colspan":1,"rowspan":1,"colwidth":null,"align":null},"content":[` + content + `]}`
+	}
+	return `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"开头"}]},{"type":"table","content":[` +
+		`{"type":"tableRow","content":[` + cell("tableHeader", "名称") + `,` + cell("tableHeader", "数量") + `]},` +
+		`{"type":"tableRow","content":[` + cell("tableCell", "苹果") + `,` + cell("tableCell", "") + `]}]},` +
+		`{"type":"paragraph","content":[{"type":"text","text":"结尾"}]}]}`
+}
+
+// TestNativeEditorTable: a table shows in the native editor; a click in a
+// cell edits it in place, Tab goes on and adds a row from the last, the
+// bar and the context menu add and take away rows and columns, and undo
+// takes a change back; the / menu puts a table in.
+func TestNativeEditorTable(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "清单"})
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: tableDoc(), Plain: "开头", OpenTasks: []string{}})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	nd := a.nativeDocs()["note:"+id]
+	if nd == nil || len(nd.tables) != 1 {
+		t.Fatalf("not in the native editor: %v", nd)
+	}
+	tt.Image() // drawn: the tables know where they are
+	var nt *nativeTable
+	for _, v := range nd.tables {
+		nt = v
+	}
+	if !nt.shown || nt.rect.W < 500 {
+		t.Fatalf("table at %+v", nt.rect)
+	}
+	snapshot(t, tt, "native-table")
+	cellAt := func(row, col int) (float32, float32) {
+		r := nt.cellRect(row, col)
+		return r.X + r.W/2, r.Y + r.H/2
+	}
+	tt.ClickAt(cellAt(1, 1))
+	tt.Frame()
+	if nd.cell == nil || nd.cell.row != 1 || nd.cell.col != 1 {
+		t.Fatalf("no cell editing: %+v", nd.cell)
+	}
+	tt.Frame()
+	tt.Type("3 个")
+	tt.Frame()
+	tt.Image()
+	snapshot(t, tt, "native-table-edit")
+	if !tt.HasText("+ 行") {
+		t.Errorf("no bar: %q", tt.Texts())
+	}
+	// Tab from the last cell: a row more, its first cell.
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if nd.cell == nil || nd.cell.row != 2 || nd.cell.col != 0 {
+		t.Fatalf("after Tab %+v", nd.cell)
+	}
+	tt.Type("梨")
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if nd.cell != nil {
+		t.Fatal("Escape left the cell open")
+	}
+	pause(tt)
+	n, _ := a.Store.GetNote(id)
+	for _, want := range []string{`{"type":"text","text":"3 个"}`, `{"type":"text","text":"梨"}`, `"text":"结尾"`} {
+		if !strings.Contains(n.Content, want) {
+			t.Errorf("no %s in %s", want, n.Content)
+		}
+	}
+	if c := strings.Count(n.Content, `"type":"tableRow"`); c != 3 {
+		t.Errorf("%d rows: %s", c, n.Content)
+	}
+	if !strings.Contains(n.Plain, "3 个") {
+		t.Errorf("plain %q", n.Plain)
+	}
+
+	// The context menu: a column to the right of the first.
+	tt.Image()
+	for att, v := range nd.tables {
+		if attachmentAt(nd.rt.Text(), att) >= 0 {
+			nt = v
+		}
+	}
+	tt.RightClickAt(cellAt(0, 0))
+	tt.Frame()
+	if err := tt.ChooseMenuItem("在右侧插入列"); err != nil {
+		t.Fatalf("%v: %q", err, tt.Menu())
+	}
+	tt.Frame()
+	pause(tt)
+	n, _ = a.Store.GetNote(id)
+	if c := strings.Count(n.Content, `"type":"tableHeader"`); c != 3 {
+		t.Errorf("%d headers: %s", c, n.Content)
+	}
+	// Undo takes it back.
+	clickAccess(t, tt, "正文")
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Frame()
+	pause(tt)
+	n, _ = a.Store.GetNote(id)
+	if c := strings.Count(n.Content, `"type":"tableHeader"`); c != 2 {
+		t.Errorf("after undo %d headers: %s", c, n.Content)
+	}
+
+	// The / menu puts a table in, its first cell edited.
+	nd.rt.SetSelection(2, 2)
+	tt.Frame()
+	nd.rt.Edit(func(e *richtext.Edit) { e.ReplaceString(2, 2, "\n", richtext.Attributes{}); e.Select(3, 3) })
+	tt.Frame()
+	tt.Type("/biaoge")
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	tt.Frame()
+	if nd.cell == nil || nd.cell.row != 0 || nd.cell.col != 0 {
+		t.Fatalf("new table's cell %+v", nd.cell)
+	}
+	tt.Type("标题")
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	pause(tt)
+	n, _ = a.Store.GetNote(id)
+	if c := strings.Count(n.Content, `{"type":"table"`); c != 2 || !strings.Contains(n.Content, `"text":"标题"`) {
+		t.Errorf("after / %s", n.Content)
+	}
+}
+
+// TestNativeEditorHTML: a click on an HTML block's card opens its code in
+// a dialog; 完成 writes it back, 取消 leaves it; the card's menu opens it.
+func TestNativeEditorHTML(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "网页"})
+	doc := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"上面"}]},` +
+		`{"type":"htmlBlock","attrs":{"code":"<b>hi</b>","editing":false,"collapsed":false}},{"type":"paragraph"}]}`
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "上面", OpenTasks: []string{}})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	nd := a.nativeDocs()["note:"+id]
+	if nd == nil || len(nd.spots) != 1 {
+		t.Fatalf("no HTML card: %v", nd)
+	}
+	tt.Image()
+	var spot *cardSpot
+	for _, s := range nd.spots {
+		spot = s
+	}
+	tt.ClickAt(spot.rect.X+spot.rect.W/2, spot.rect.Y+spot.rect.H/2)
+	tt.Frame()
+	tt.Frame()
+	if nd.html == nil || !tt.HasText("完成") {
+		t.Fatalf("no dialog: %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("<i>新</i>")
+	tt.Frame()
+	snapshot(t, tt, "native-html")
+	if err := tt.Click("完成"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if nd.html != nil {
+		t.Fatal("the dialog stayed")
+	}
+	pause(tt)
+	n, _ := a.Store.GetNote(id)
+	if want := `{"type":"htmlBlock","attrs":{"code":"<i>新</i>","editing":false,"collapsed":false}}`; !strings.Contains(n.Content, want) {
+		t.Errorf("no %s in %s", want, n.Content)
+	}
+
+	// The menu opens it too; 取消 leaves the code.
+	tt.Image()
+	for _, s := range nd.spots {
+		spot = s
+	}
+	tt.RightClickAt(spot.rect.X+spot.rect.W/2, spot.rect.Y+spot.rect.H/2)
+	tt.Frame()
+	if err := tt.ChooseMenuItem("编辑 HTML"); err != nil {
+		t.Fatalf("%v: %q", err, tt.Menu())
+	}
+	tt.Frame()
+	tt.Frame()
+	if nd.html == nil {
+		t.Fatal("no dialog from the menu")
+	}
+	tt.Type("x")
+	tt.Frame()
+	if err := tt.Click("取消"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	pause(tt)
+	if n, _ := a.Store.GetNote(id); !strings.Contains(n.Content, `"code":"<i>新</i>"`) {
+		t.Errorf("取消 wrote %s", n.Content)
+	}
+}
+
+func TestHTMLFrame(t *testing.T) {
+	f := htmlFrame(`<script>alert("&")</script>`)
+	if !strings.Contains(f, `<iframe sandbox="allow-scripts" srcdoc="`) || strings.Contains(f, "allow-same-origin") ||
+		!strings.Contains(f, "&lt;script&gt;alert(&#34;&amp;&#34;)") {
+		t.Errorf("frame %s", f)
 	}
 }

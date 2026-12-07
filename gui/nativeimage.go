@@ -49,11 +49,14 @@ func blockType(raw json.RawMessage) string {
 }
 
 // pageOnly reports whether t holds a block only the page shows: one carried
-// whole that is no picture, card or rule (nativecards.go).
+// whole that is no picture, card or rule (nativecards.go), nor a table the
+// editor edits (nativetable.go).
 func pageOnly(t richtext.Text) bool {
 	for _, p := range t.Paragraphs() {
 		if raw, ok := richdoc.Carried(p); ok && !nativeShows(blockType(raw)) {
-			return true
+			if _, ok := tableOf(raw); !ok {
+				return true
+			}
 		}
 	}
 	return false

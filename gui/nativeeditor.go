@@ -19,9 +19,9 @@ import (
 // The native editor: a note or a journal day edited in MyGo's own rich
 // text editor, drawn with the rest of the window, instead of the Tiptap page
 // in a web view. It opens the documents whose every block it edits or shows
-// (internal/richdoc: text, headings, lists, tasks, quotes, code; pictures
-// and cards carried whole) and leaves the others, as those with a table, to
-// the page, which also takes a document the user hands it, to edit what
+// (internal/richdoc: text, headings, lists, tasks, quotes, code; tables,
+// pictures and cards carried whole) and leaves the others, as those with
+// merged cells, to the page, which also takes a document the user hands it, to edit what
 // only it edits. What it saves is the page's JSON, with the text, tags and
 // open tasks the page derives (mcptools.DocPatch), so sync, search, the todo
 // overview and the iOS app see no difference.
@@ -60,6 +60,12 @@ type nativeDoc struct {
 	langsAt             uint64
 	spansGen            int
 	pasted              *nativePasted // the last paste as Markdown, which the toast takes back
+	tables              map[*richtext.Attachment]*nativeTable
+	tablesAt            uint64                             // the version the tables were looked for in
+	cell                *cellEdit                          // the cell being edited
+	hover               *tableCell                         // the cell under the pointer
+	spots               map[*richtext.Attachment]*cardSpot // the HTML blocks' cards, which a click opens
+	html                *htmlEdit                          // the HTML block being edited
 }
 
 // codeLanguage is the language of paragraph i, a line of code: read for
@@ -146,7 +152,8 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		nd = &nativeDoc{id: d.ID, date: d.Date, journal: d.Kind == "journal", doc: doc, rt: richtext.NewDocument(doc.Text),
 			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
 		nd.images = a.nativeImages(doc.Text, textW)
-		a.nativeCards(doc.Text, textW)
+		a.nativeCards(nd, doc.Text, textW)
+		a.nativeTables(nd, doc.Text, textW)
 		// It opens at its top: a new Document has its caret at the end,
 		// which the editor would scroll to.
 		nd.rt.SetSelection(0, 0)
@@ -165,7 +172,9 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		}
 		nd.doc, nd.stored = doc, content
 		nd.images = a.nativeImages(doc.Text, textW)
-		a.nativeCards(doc.Text, textW)
+		a.nativeCards(nd, doc.Text, textW)
+		nd.tables, nd.cell, nd.spots, nd.html = nil, nil, nil, nil
+		a.nativeTables(nd, doc.Text, textW)
 		nd.rt.SetText(doc.Text)
 	}
 	if nd.journal && !nd.dirty {
@@ -179,7 +188,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		nd.title, nd.storedTitle = title, title
 	}
 	if v := nd.rt.Version(); v != nd.wordsAt || nd.wordsAt == 0 {
-		nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()), v
+		nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()+tablesText(nd)), v
 	}
 	a.loadImages(c, nd.images)
 	a.nativeView(c, pane, d, nd, note)
@@ -384,6 +393,23 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				nd.slash.picked = false
 				a.nativeChanged(c, nd, false)
 			}
+			// Tables come with edits too, as a paste or the / menu's.
+			if v := nd.rt.Version(); v != nd.tablesAt {
+				nd.tablesAt = v
+				a.nativeTables(nd, nd.rt.Text(), nativeTextW(d.Wide))
+				a.nativeCards(nd, nd.rt.Text(), nativeTextW(d.Wide))
+			}
+			if at := nd.slash.table; at > 0 {
+				nd.slash.table = 0
+				if t := nd.rt.Text(); at-1 < t.Len() {
+					if att := t.AttributesAt(at - 1).Attachment; att != nil {
+						a.editCell(nd, att, 0, 0)
+					}
+				}
+			}
+			a.nativeBlockInput(c, nd, ed)
+			a.nativeCellEditor(c, nd, box, ed.Focused())
+			a.nativeHTMLDialog(c, nd)
 			a.nativePasteToast(c, nd)
 		})
 	})

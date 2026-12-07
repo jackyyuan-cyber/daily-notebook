@@ -139,6 +139,12 @@ func cardOf(raw json.RawMessage) card {
 	return card{icon: "file", title: n.Type}
 }
 
+// cardSpot is where a card was drawn last, in window DIPs.
+type cardSpot struct {
+	rect  ui.Rect
+	shown bool
+}
+
 // fileSize is 2 KB, 1.5 MB.
 func fileSize(n float64) string {
 	switch {
@@ -154,19 +160,32 @@ func fileSize(n float64) string {
 // the border.
 const nativeCardH = 50
 
-// nativeCards gives the cards and rules of t their look, as wide as the
-// text's column of textW.
-func (a *App) nativeCards(t richtext.Text, textW float32) {
+// nativeCards gives the cards and rules of t not drawn yet their look, as
+// wide as the text's column of textW, and forgets the HTML blocks t no
+// longer holds.
+func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
+	present := map[*richtext.Attachment]bool{}
+	defer func() {
+		for att := range nd.spots {
+			if !present[att] {
+				delete(nd.spots, att)
+			}
+		}
+	}()
 	for _, p := range t.Paragraphs() {
 		raw, ok := richdoc.Carried(p)
 		if !ok {
 			continue
 		}
 		typ := blockType(raw)
-		if !nativeCardTypes[typ] {
+		att := p.Runs[0].Attributes.Attachment
+		if typ == "htmlBlock" && nd.spots[att] != nil {
+			present[att] = true
 			continue
 		}
-		att := p.Runs[0].Attributes.Attachment
+		if !nativeCardTypes[typ] || att.Draw != nil && typ != "htmlBlock" {
+			continue
+		}
 		if typ == "horizontalRule" {
 			// .prose hr: a line with 1.6em of room around it.
 			att.Name, att.Width, att.Height = "分割线", textW, 2*1.6*FsLg
@@ -177,7 +196,20 @@ func (a *App) nativeCards(t richtext.Text, textW float32) {
 		}
 		cd := cardOf(raw)
 		att.Name, att.Width, att.Height = cd.title, textW, nativeCardH
-		att.Draw = func(pt *ui.Painter, r ui.Rect) { a.drawCard(pt, r, cd) }
+		if typ != "htmlBlock" {
+			att.Draw = func(pt *ui.Painter, r ui.Rect) { a.drawCard(pt, r, cd) }
+			continue
+		}
+		// An HTML block's card opens its code where a click lands.
+		spot := &cardSpot{}
+		if nd.spots == nil {
+			nd.spots = map[*richtext.Attachment]*cardSpot{}
+		}
+		nd.spots[att], present[att] = spot, true
+		att.Draw = func(pt *ui.Painter, r ui.Rect) {
+			spot.rect, spot.shown = r, true
+			a.drawCard(pt, r, cd)
+		}
 	}
 }
 
@@ -236,10 +268,38 @@ func cardAt(d *richtext.Document) (card, string, bool) {
 	return card{}, "", false
 }
 
+// caretAttachment is the attachment of the block carried whole the caret
+// is at.
+func caretAttachment(d *richtext.Document) *richtext.Attachment {
+	_, caret := d.Selection()
+	t := d.Text()
+	start, _ := t.ParagraphRange(caret)
+	for at, p := range t.Paragraphs() {
+		if at == start {
+			if _, ok := richdoc.Carried(p); ok {
+				return p.Runs[0].Attributes.Attachment
+			}
+			break
+		}
+	}
+	return nil
+}
+
 // nativeMenu is the editor's context menu: on a picture or a card, open its
 // link and edit it in the page, then cut, copy and paste.
 func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc) {
-	if cd, _, ok := cardAt(nd.rt); ok {
+	if a.tableMenu(c, m, nd) {
+		m.Separator()
+		if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
+			a.toPage(nd)
+		}
+		m.Separator()
+	} else if cd, typ, ok := cardAt(nd.rt); ok {
+		if typ == "htmlBlock" {
+			if att := caretAttachment(nd.rt); att != nil && nlIcon(m.Item("编辑 HTML").ID("html"), "code-xml").Chosen() {
+				a.editHTML(nd, att)
+			}
+		}
 		if cd.link != "" {
 			if nlIcon(m.Item("打开链接").ID("open"), "external-link").Chosen() {
 				c.OpenURL(cd.link)
