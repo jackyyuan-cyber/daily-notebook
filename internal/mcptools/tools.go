@@ -47,9 +47,12 @@ type tool struct {
 	name, title, description string
 	inputSchema              obj
 	annotations              obj
-	readOnly                 bool
 	run                      func(c *call) (any, error)
 }
+
+// reads reports a tool that changes nothing: its readOnlyHint, the one
+// place that says so.
+func (t *tool) reads() bool { return t.annotations.get("readOnlyHint") == true }
 
 // ---------- JSON Schema shorthands ----------
 

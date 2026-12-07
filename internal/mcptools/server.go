@@ -10,6 +10,7 @@
 package mcptools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -220,22 +221,36 @@ func (s *Server) dispatch(method string, params json.RawMessage) (any, error) {
 	return nil, &rpcError{-32601, "Method not found: " + method}
 }
 
-func (s *Server) callTool(name string, argsRaw json.RawMessage) (any, error) {
-	var t *tool
-	for _, x := range s.tools {
-		if x.name == name {
-			t = x
+func (s *Server) tool(name string) *tool {
+	for _, t := range s.tools {
+		if t.name == name {
+			return t
 		}
 	}
+	return nil
+}
+
+func (s *Server) callTool(name string, argsRaw json.RawMessage) (any, error) {
+	t := s.tool(name)
 	if t == nil {
 		return nil, &rpcError{-32602, "Unknown tool: " + name}
 	}
 	if jsonKind(argsRaw) != 'o' {
 		return nil, &rpcError{-32602, "arguments must be an object"}
 	}
+	text, isError := s.runTool(t, argsRaw)
+	result := obj{{"content", []any{obj{{"type", "text"}, {"text", text}}}}}
+	if isError {
+		result = append(result, kv{"isError", true})
+	}
+	return result, nil
+}
+
+// runTool runs t on its arguments, an object, and returns the text of its
+// result: the JSON it answered, or what went wrong.
+func (s *Server) runTool(t *tool, argsRaw json.RawMessage) (text string, isError bool) {
 	a, _ := parseArgs(argsRaw)
-	readOnly := t.annotations.get("readOnlyHint") == true
-	if !readOnly {
+	if !t.reads() {
 		s.writing.Lock()
 		defer s.writing.Unlock()
 		if s.opts.BeforeWrite != nil {
@@ -255,9 +270,49 @@ func (s *Server) callTool(name string, argsRaw json.RawMessage) (any, error) {
 		if errors.As(err, &te) {
 			msg = te.msg
 		}
-		return obj{{"content", []any{obj{{"type", "text"}, {"text", msg}}}}, {"isError", true}}, nil
+		return msg, true
 	}
-	return obj{{"content", []any{obj{{"type", "text"}, {"text", stringify2(result)}}}}}, nil
+	return stringify2(result), false
+}
+
+// ToolInfo is a tool as a caller inside the app sees it.
+type ToolInfo struct {
+	Name, Title, Description string
+	// InputSchema is the JSON Schema of its arguments.
+	InputSchema json.RawMessage
+}
+
+// ReadOnlyTools lists the tools that change nothing, in the order MCP
+// clients get them.
+func (s *Server) ReadOnlyTools() []ToolInfo {
+	var out []ToolInfo
+	for _, t := range s.tools {
+		if t.reads() {
+			out = append(out, ToolInfo{t.name, t.title, t.description, json.RawMessage(stringify(t.inputSchema))})
+		}
+	}
+	return out
+}
+
+// CallReadOnly runs a tool that changes nothing, for a caller inside the
+// app, and returns what an MCP client would read. A tool that writes, or
+// one there is not, is an error result and does not run.
+func (s *Server) CallReadOnly(name string, args json.RawMessage) (text string, isError bool) {
+	t := s.tool(name)
+	if t == nil {
+		return "Unknown tool: " + name, true
+	}
+	if !t.reads() {
+		return "这个工具会修改笔记本，不能在这里调用：" + name, true
+	}
+	args = bytes.TrimSpace(args)
+	if len(args) == 0 || jsonKind(args) == 'n' {
+		args = json.RawMessage("{}")
+	}
+	if jsonKind(args) != 'o' {
+		return "arguments must be an object", true
+	}
+	return s.runTool(t, args)
 }
 
 // run runs a tool; a panic in it is reported as an error, as a thrown
