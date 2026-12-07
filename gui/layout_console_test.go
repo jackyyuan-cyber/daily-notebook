@@ -92,9 +92,20 @@ func TestConsoleSnapshots(t *testing.T) {
 		shot("focus")
 		a.SetFocus(false)
 
-		_, nt := consoleApp(t, theme, 900, 560)
+		a.Go(SecTrash)
+		settle(tt)
+		if err := tt.Click("清空"); err != nil {
+			t.Fatal(err)
+		}
+		shot("dialog")
+		tt.Key(0, ui.KeyEscape)
+
+		na, nt := consoleApp(t, theme, 900, 560)
 		settle(nt)
 		snapshot(t, nt, "console-"+theme+"-narrow-notes")
+		na.Go(SecLedger)
+		settle(nt)
+		snapshot(t, nt, "console-"+theme+"-narrow-ledger")
 	}
 }
 
