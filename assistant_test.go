@@ -424,6 +424,11 @@ func TestPageTool(t *testing.T) {
 	if len(opened) != 1 {
 		t.Errorf("opened %q", opened)
 	}
+	// Written without the scheme, it is still theirs.
+	tools.given = "example.com/b 写了什么"
+	if _, isError := call("https://example.com/b/"); isError || len(asked) != 1 {
+		t.Errorf("an address written bare: error %v, asked %+v", isError, asked)
+	}
 	allow = true
 	if text, isError := call("https://example.com/long"); isError || !strings.Contains(text, "只读了前") || len([]rune(text)) > maxPageText+100 {
 		t.Errorf("a long page after a yes: error %v, %d characters", isError, len([]rune(text)))

@@ -72,7 +72,7 @@ func main() {
 	share := &Share{}
 	var sharing *sharer.Service
 	views := guiServices(cloud, media, func() sharer.ShareService { return sharing },
-		&Assistant{store: st})
+		&Assistant{store: st, Pages: readPage})
 	app = gui.New(st, gui.Services{
 		DataDir:         currentEnv.DataDir,
 		SetTheme:        Shell{}.SetTheme,

@@ -66,7 +66,9 @@ func (t assistantTools) Call(ctx context.Context, name string, input json.RawMes
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return "不是网页地址：" + in.URL, true
 	}
-	if !strings.Contains(t.given, address) && !confirm(assistant.Ask{Kind: assistant.Open, Detail: address}) {
+	// Theirs however they wrote it: example.com is https://example.com/.
+	bare := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(address, "https://"), "http://"), "/")
+	if !strings.Contains(t.given, bare) && !confirm(assistant.Ask{Kind: assistant.Open, Detail: address}) {
 		return "用户没有允许打开这个网页。不要重试，告诉用户没有打开。", true
 	}
 	page, err := t.pages(ctx, address)
