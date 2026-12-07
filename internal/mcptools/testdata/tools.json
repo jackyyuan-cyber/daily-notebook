@@ -1,0 +1,985 @@
+{
+ "today": "2026-12-06",
+ "steps": [
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"daily-notebook\",\"title\":\"Daily Notebook\",\"version\":\"1.0.0\"},\"instructions\":\"Daily Notebook 是一个本地优先的个人笔记应用，包含：笔记（多层文件夹、#标签、置顶、回收站）、日记（一天一篇）、待办、记账（收支流水、两级分类、月度统计）和事项预算（旅行等：计划、AA 分摊、结算）。\\n\\n约定：\\n- 金额用十进制数字，单位为元（事项里的外币按其币种）；日期为 YYYY-MM-DD，月份为 YYYY-MM，均为本地时间。不确定今天是哪天时先调用 get_overview。\\n- 笔记和日记的正文读写都用 Markdown；#标签 写在正文里即可。替换正文前先读取原文，追加内容用 append_markdown 或 write_journal。\\n- 记账的分类可以填 key 或中文名（如「午餐」「餐饮」「工资」），不确定时用 list_categories。事项里的支出用 save_trip_expense。\\n- 删除笔记只是移到回收站，可以恢复；其他删除在应用里可见。\\n- 你做的修改会立即出现在用户的应用里，并随同步上传。\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":\"s\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"1999-01-01\"}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":\"s\",\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"daily-notebook\",\"title\":\"Daily Notebook\",\"version\":\"1.0.0\"},\"instructions\":\"Daily Notebook 是一个本地优先的个人笔记应用，包含：笔记（多层文件夹、#标签、置顶、回收站）、日记（一天一篇）、待办、记账（收支流水、两级分类、月度统计）和事项预算（旅行等：计划、AA 分摊、结算）。\\n\\n约定：\\n- 金额用十进制数字，单位为元（事项里的外币按其币种）；日期为 YYYY-MM-DD，月份为 YYYY-MM，均为本地时间。不确定今天是哪天时先调用 get_overview。\\n- 笔记和日记的正文读写都用 Markdown；#标签 写在正文里即可。替换正文前先读取原文，追加内容用 append_markdown 或 write_journal。\\n- 记账的分类可以填 key 或中文名（如「午餐」「餐饮」「工资」），不确定时用 list_categories。事项里的支出用 save_trip_expense。\\n- 删除笔记只是移到回收站，可以恢复；其他删除在应用里可见。\\n- 你做的修改会立即出现在用户的应用里，并随同步上传。\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"tools\":[{\"name\":\"get_overview\",\"title\":\"概览\",\"description\":\"今天的日期，以及笔记、日记、待办、本月收支、进行中事项的概况。适合在开始时调用一次。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"概览\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"search\",\"title\":\"搜索\",\"description\":\"在笔记、日记、待办和账目里搜索文字（账目也按分类名匹配）。返回 type、id、标题、片段和日期。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\",\"description\":\"要搜索的文字\"}},\"required\":[\"query\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"搜索\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"list_notes\",\"title\":\"列出笔记\",\"description\":\"列出笔记（不含日记），置顶在前、最近修改在前。可按文件夹、标签筛选，或查看回收站。返回摘要；正文用 get_note 读取。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"folder_id\":{\"type\":\"string\",\"description\":\"只看这个文件夹里的笔记\"},\"include_subfolders\":{\"type\":\"boolean\",\"description\":\"与 folder_id 一起用：包括子文件夹里的笔记，默认 false\"},\"tag\":{\"type\":\"string\",\"description\":\"只看带这个标签的笔记（不含 #）\"},\"trash\":{\"type\":\"boolean\",\"description\":\"true 时列出回收站（含被删除的日记）\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":500,\"description\":\"最多返回多少条，默认 50\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"跳过前多少条，用于翻页\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出笔记\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"get_note\",\"title\":\"读取笔记\",\"description\":\"按 id 读取一篇笔记或日记的全部内容，正文为 Markdown。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"笔记 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"读取笔记\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"create_note\",\"title\":\"新建笔记\",\"description\":\"新建一篇笔记。正文用 Markdown：标题、列表、任务清单（- [ ] 事项）、表格、代码块、链接都会变成对应格式；图片 ![说明](https://…) 会嵌入成图片块（默认引用网络地址，download_images=true 则下载保存进笔记）；正文里的 #标签 会被识别为标签。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"标题\"},\"markdown\":{\"type\":\"string\",\"description\":\"正文（Markdown）\"},\"folder_id\":{\"type\":\"string\",\"description\":\"放进这个文件夹，不填则不放进文件夹\"},\"pinned\":{\"type\":\"boolean\",\"description\":\"是否置顶\"},\"download_images\":{\"type\":\"boolean\",\"description\":\"是否把这次写入的网络图片下载保存进笔记（离线可看、随笔记同步），默认 false 只引用网络地址。下载失败的保持网络图片，并在结果的 images.failed 里列出\"}},\"required\":[\"title\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"新建笔记\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"update_note\",\"title\":\"修改笔记\",\"description\":\"修改笔记或日记：改标题、用 markdown 替换全部正文、用 append_markdown 在末尾追加、移动文件夹、置顶。只传要改的字段。替换正文前先用 get_note 读取，以免丢掉原有内容；读到的 ![…](attachment:…) 是笔记里已有的图片，原样写回即可保留。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"笔记 id\"},\"title\":{\"type\":\"string\",\"description\":\"新标题\"},\"markdown\":{\"type\":\"string\",\"description\":\"新的全部正文（Markdown），会替换原正文\"},\"append_markdown\":{\"type\":\"string\",\"description\":\"追加到正文末尾的内容（Markdown）\"},\"folder_id\":{\"type\":[\"string\",\"null\"],\"description\":\"移到这个文件夹；null 表示移出文件夹（日记不能移动）\"},\"pinned\":{\"type\":\"boolean\",\"description\":\"是否置顶\"},\"download_images\":{\"type\":\"boolean\",\"description\":\"是否把这次写入的网络图片下载保存进笔记（离线可看、随笔记同步），默认 false 只引用网络地址。下载失败的保持网络图片，并在结果的 images.failed 里列出\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"修改笔记\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_note\",\"title\":\"删除笔记\",\"description\":\"把笔记或日记移到回收站（可以用 restore_note 或在应用的回收站里恢复）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"笔记 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除笔记\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"restore_note\",\"title\":\"恢复笔记\",\"description\":\"把回收站里的笔记或日记恢复回来。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"笔记 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"恢复笔记\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false,\"idempotentHint\":true}},{\"name\":\"list_folders\",\"title\":\"列出文件夹\",\"description\":\"列出所有笔记文件夹（可多层），含路径和笔记数。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出文件夹\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"save_folder\",\"title\":\"新建或修改文件夹\",\"description\":\"不传 id 时新建文件夹；传 id 时重命名或移动它（parent_id 为 null 表示移到顶层）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的文件夹 id；不传则新建\"},\"name\":{\"type\":\"string\",\"description\":\"名称（新建时必填）\"},\"parent_id\":{\"type\":[\"string\",\"null\"],\"description\":\"上级文件夹 id；null 或不传表示顶层\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"新建或修改文件夹\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_folder\",\"title\":\"删除文件夹\",\"description\":\"删除文件夹及其所有子文件夹；里面的笔记全部移到回收站（笔记可恢复，文件夹不能）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"文件夹 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除文件夹\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"list_tags\",\"title\":\"列出标签\",\"description\":\"列出笔记和日记里用到的所有 #标签 及使用次数。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出标签\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"list_journal\",\"title\":\"列出日记\",\"description\":\"按日期列出日记（一天一篇），最新在前，返回摘要；全文用 get_journal 读取。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"从这天起（含）\"},\"to\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"到这天为止（含）\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":366,\"description\":\"最多返回多少篇，默认 31\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出日记\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"get_journal\",\"title\":\"读取日记\",\"description\":\"读取某一天的日记全文（Markdown），默认今天。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"日期，默认今天\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"读取日记\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"write_journal\",\"title\":\"写日记\",\"description\":\"写某一天的日记（默认今天，没有就新建）。mode=append（默认）追加到末尾，像速记一样默认在开头加上当前时间（如「14:32 …」）；mode=replace 替换整篇。内容为 Markdown。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"markdown\":{\"type\":\"string\",\"description\":\"内容（Markdown）\"},\"date\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"日期，默认今天\"},\"mode\":{\"type\":\"string\",\"enum\":[\"append\",\"replace\"],\"description\":\"append 追加（默认），replace 替换整篇\"},\"timestamp\":{\"type\":\"boolean\",\"description\":\"追加时是否在开头加上当前时间，默认 true\"},\"download_images\":{\"type\":\"boolean\",\"description\":\"是否把这次写入的网络图片下载保存进笔记（离线可看、随笔记同步），默认 false 只引用网络地址。下载失败的保持网络图片，并在结果的 images.failed 里列出\"}},\"required\":[\"markdown\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"写日记\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"list_todos\",\"title\":\"列出待办\",\"description\":\"列出待办。filter：today 今天及已过期未完成的，upcoming 以后到期的，all 全部未完成（默认），done 已完成（最近 200 条）。include_note_tasks 同时返回笔记里未勾选的任务清单项（只读，在笔记里修改）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"type\":\"string\",\"enum\":[\"today\",\"upcoming\",\"all\",\"done\"],\"description\":\"默认 all\"},\"include_note_tasks\":{\"type\":\"boolean\",\"description\":\"同时返回笔记和日记里未勾选的 - [ ] 项\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出待办\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"save_todo\",\"title\":\"新建或修改待办\",\"description\":\"不传 id 时新建待办（需要 title）；传 id 时只修改给出的字段，done=true 标记完成。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的待办 id；不传则新建\"},\"title\":{\"type\":\"string\",\"description\":\"标题\"},\"note\":{\"type\":\"string\",\"description\":\"备注\"},\"due_date\":{\"type\":[\"string\",\"null\"],\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"截止日期 YYYY-MM-DD；null 清除\"},\"priority\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3,\"description\":\"优先级：0 无，1 低，2 中，3 高\"},\"done\":{\"type\":\"boolean\",\"description\":\"是否已完成\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"新建或修改待办\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_todo\",\"title\":\"删除待办\",\"description\":\"删除一条待办。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"待办 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除待办\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"list_categories\",\"title\":\"列出记账分类\",\"description\":\"列出记账分类：两级（大类和子类），每个都有 key 和名称。记账时 category 可以填 key 或名称。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"expense\",\"income\"],\"description\":\"只看支出或收入的分类\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出记账分类\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"list_transactions\",\"title\":\"查询账目\",\"description\":\"查询记账流水，最新在前。金额单位为元。不给日期范围时默认本月。事项（旅行等）里的支出 amount 是我的份额，bill_total 是整单金额。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}$\",\"description\":\"月份 YYYY-MM\"},\"from\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"开始日期（含）\"},\"to\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"结束日期（含）\"},\"type\":{\"type\":\"string\",\"enum\":[\"expense\",\"income\"],\"description\":\"只看支出或收入\"},\"category\":{\"type\":\"string\",\"description\":\"分类 key 或名称；大类包含其子类\"},\"trip_id\":{\"type\":\"string\",\"description\":\"只看这个事项的\"},\"exclude_trips\":{\"type\":\"boolean\",\"description\":\"只看日常账目（不含事项）\"},\"query\":{\"type\":\"string\",\"description\":\"在备注里搜索\"},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2000,\"description\":\"最多返回多少条，默认 200\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"查询账目\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"ledger_summary\",\"title\":\"月度收支统计\",\"description\":\"某个月（默认本月）的收入、支出、结余、日均支出、与上月对比、按分类的支出构成，以及近几个月的收支趋势。金额单位为元。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}$\",\"description\":\"月份 YYYY-MM，默认本月\"},\"trend_months\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":36,\"description\":\"趋势包含最近几个月，默认 6\"},\"exclude_trips\":{\"type\":\"boolean\",\"description\":\"只统计日常账目（不含事项）\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"月度收支统计\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"save_transaction\",\"title\":\"记一笔 / 修改账目\",\"description\":\"不传 id 时记一笔新的收入或支出；传 id 时修改它（只传要改的字段）。amount 单位为元。category 填分类 key 或名称（如「午餐」「餐饮」「工资」）。事项里的支出请用 save_trip_expense。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的账目 id；不传则新建\"},\"type\":{\"type\":\"string\",\"enum\":[\"expense\",\"income\"],\"description\":\"支出或收入（新建时必填）\"},\"amount\":{\"type\":\"number\",\"description\":\"金额（元），正数\"},\"category\":{\"type\":\"string\",\"description\":\"分类 key 或名称（新建时必填）\"},\"note\":{\"type\":\"string\",\"description\":\"备注\"},\"date\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"日期，默认今天\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"记一笔 / 修改账目\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_transaction\",\"title\":\"删除账目\",\"description\":\"删除一笔账目（包括事项里的支出）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"账目 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除账目\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"list_subscriptions\",\"title\":\"列出订阅\",\"description\":\"列出订阅（会员、软件、云服务等定期扣款）：金额、周期、折合每月/每年、下次扣款日、已记录的扣款合计。到期的扣款会自动记成支出。金额单位为人民币元；外币订阅另给 original_amount、currency 和 rate。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"include_stopped\":{\"type\":\"boolean\",\"description\":\"包括已停用的，默认 true\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出订阅\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"save_subscription\",\"title\":\"新建或修改订阅\",\"description\":\"不传 id 时新建订阅（需要 name 和 amount）；传 id 时只修改给出的字段。到扣款日会自动记一笔支出，计入月度记账。周期用 unit（week / month / year）和 every 表示：每月 month×1，每季度 month×3，每半年 month×6，每年 year×1。start_date 是首次扣款日，之后按周期顺延（默认今天；今天就扣的会立刻记一笔）。新建时 start_date 在过去的，默认只从下次扣款开始记，backfill=true 才补记过去的扣款。外币订阅（如美元付费的软件）给 currency 和 rate（1 单位外币 = 多少人民币），amount 按外币填，扣款按汇率折成人民币记账；改汇率只影响以后的扣款。停用：stopped_on 填停用日期（这天及之后不再记账；早于今天时，那之后已自动记的扣款会删掉）；恢复：stopped_on 传 null，从今天起继续记，停用期间的不补。改周期或首次扣款日不会改动已记的扣款，从今天起按新日程记。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的订阅 id；不传则新建\"},\"name\":{\"type\":\"string\",\"description\":\"名称，如 Netflix、iCloud+\"},\"amount\":{\"type\":\"number\",\"description\":\"每次扣款金额（currency 的单位，默认人民币元）\"},\"currency\":{\"type\":\"string\",\"description\":\"币种，默认 CNY。可用：JPY USD EUR HKD MOP TWD KRW THB SGD MYR VND GBP AUD CAD CHF\"},\"rate\":{\"type\":\"number\",\"description\":\"汇率：1 单位外币 = 多少人民币（用外币时必填）\"},\"unit\":{\"type\":\"string\",\"enum\":[\"week\",\"month\",\"year\"],\"description\":\"周期单位，新建默认 month\"},\"every\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":120,\"description\":\"每几个 unit 扣一次，默认 1\"},\"category\":{\"type\":\"string\",\"description\":\"记到哪个支出分类（key 或名称），新建默认「软件订阅」\"},\"start_date\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"首次扣款日，新建默认今天\"},\"backfill\":{\"type\":\"boolean\",\"description\":\"新建时补记 start_date 到昨天之间的扣款，默认 false\"},\"stopped_on\":{\"type\":[\"string\",\"null\"],\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"停用日期；null 表示恢复\"},\"note\":{\"type\":\"string\",\"description\":\"备注\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"新建或修改订阅\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_subscription\",\"title\":\"删除订阅\",\"description\":\"删除订阅，连同它已记的所有扣款（在应用里删除可撤销，这里删除后需在应用中处理）。只是不再续费、想保留扣款记录的，用 save_subscription 的 stopped_on 停用。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"订阅 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除订阅\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"list_trips\",\"title\":\"列出事项\",\"description\":\"列出事项预算（旅行、装修等）：日期、预算、已花（全组）、我的份额、计划合计、外币与汇率、成员。金额单位为人民币元。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"include_archived\":{\"type\":\"boolean\",\"description\":\"包括已归档的，默认 true\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"列出事项\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"get_trip\",\"title\":\"读取事项\",\"description\":\"读取一个事项的全部内容：计划（及每条的实际花费）、支出（谁付、怎么分）、结算记录、每人余额和建议的结算转账。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"事项 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"读取事项\",\"readOnlyHint\":true,\"openWorldHint\":false}},{\"name\":\"save_trip\",\"title\":\"新建或修改事项\",\"description\":\"不传 id 时新建事项（需要 name）；传 id 时只修改给出的字段。budget 为全组总预算（人民币元）。可设一种外币 currency（如 JPY）和汇率 rate（1 单位外币 = 多少人民币），改汇率会重算所有外币账目。members 是同行的人的名字（不含「我」），修改时给出完整名单。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的事项 id；不传则新建\"},\"name\":{\"type\":\"string\",\"description\":\"名称\"},\"start_date\":{\"type\":[\"string\",\"null\"],\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"开始日期\"},\"end_date\":{\"type\":[\"string\",\"null\"],\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"结束日期\"},\"budget\":{\"type\":\"number\",\"description\":\"全组总预算（人民币元），0 表示不设\"},\"currency\":{\"type\":\"string\",\"description\":\"外币代码，\\\"\\\" 或 CNY 表示不用外币。可用：JPY USD EUR HKD MOP TWD KRW THB SGD MYR VND GBP AUD CAD CHF\"},\"rate\":{\"type\":\"number\",\"description\":\"汇率：1 单位外币 = 多少人民币\"},\"members\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"同行的人（不含「我」）\"},\"note\":{\"type\":\"string\",\"description\":\"备注\"},\"archived\":{\"type\":\"boolean\",\"description\":\"是否归档\"}},\"required\":[],\"additionalProperties\":false},\"annotations\":{\"title\":\"新建或修改事项\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_trip\",\"title\":\"删除事项\",\"description\":\"删除事项，连同它的计划、支出和结算（在应用里删除后可撤销，这里删除后需在应用中处理）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"事项 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除事项\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"save_trip_expense\",\"title\":\"记事项支出\",\"description\":\"在事项里记一笔支出（或传 id 修改）。amount 是整单金额，单位为 currency（默认事项的外币，没有外币则人民币）。payer 是谁付的（默认「我」），默认在所有成员中均分；split_among 指定在哪些人中均分，split_amounts 逐人指定金额（合计须等于 amount）。我的份额会自动计入月度账目。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的支出 id；不传则新建\"},\"trip_id\":{\"type\":\"string\",\"description\":\"事项 id\"},\"amount\":{\"type\":\"number\",\"description\":\"整单金额\"},\"currency\":{\"type\":\"string\",\"description\":\"CNY 或事项的外币代码\"},\"category\":{\"type\":\"string\",\"description\":\"支出分类 key 或名称\"},\"note\":{\"type\":\"string\",\"description\":\"备注\"},\"date\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"日期，默认今天\"},\"plan_id\":{\"type\":[\"string\",\"null\"],\"description\":\"对应的计划 id（「记实际」），null 表示计划外\"},\"payer\":{\"type\":\"string\",\"description\":\"付款人名字，「我」表示自己\"},\"split_among\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"在这些人中均分（名字，「我」表示自己）\"},\"split_amounts\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"number\"},\"description\":\"逐人金额，如 {\\\"我\\\": 100, \\\"小王\\\": 50}\"}},\"required\":[\"trip_id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"记事项支出\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"save_trip_plan\",\"title\":\"新建或修改事项计划\",\"description\":\"在事项的计划里加一条预计花费（或传 id 修改）。amount 单位为 currency（默认人民币；事项有外币时可用外币）。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"要修改的计划 id；不传则新建\"},\"trip_id\":{\"type\":\"string\",\"description\":\"事项 id\"},\"title\":{\"type\":\"string\",\"description\":\"计划内容，如「东京酒店 3 晚」\"},\"category\":{\"type\":\"string\",\"description\":\"支出分类 key 或名称\"},\"amount\":{\"type\":\"number\",\"description\":\"预计金额\"},\"currency\":{\"type\":\"string\",\"description\":\"CNY 或事项的外币代码\"}},\"required\":[\"trip_id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"新建或修改事项计划\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_trip_plan\",\"title\":\"删除事项计划\",\"description\":\"删除事项里的一条计划；对应它记的支出会变成计划外。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"计划 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除事项计划\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}},{\"name\":\"record_trip_settlement\",\"title\":\"记录结算\",\"description\":\"记下事项成员之间的一次转账结清（不算支出），amount 为人民币元。get_trip 的 suggested_transfers 给出建议的转账。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"trip_id\":{\"type\":\"string\",\"description\":\"事项 id\"},\"from\":{\"type\":\"string\",\"description\":\"付钱的人（名字，「我」表示自己）\"},\"to\":{\"type\":\"string\",\"description\":\"收钱的人\"},\"amount\":{\"type\":\"number\",\"description\":\"金额（人民币元）\"},\"date\":{\"type\":\"string\",\"pattern\":\"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\"description\":\"日期，默认今天\"}},\"required\":[\"trip_id\",\"from\",\"to\",\"amount\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"记录结算\",\"readOnlyHint\":false,\"destructiveHint\":false,\"openWorldHint\":false}},{\"name\":\"delete_trip_settlement\",\"title\":\"删除结算记录\",\"description\":\"删除事项里的一条结算记录。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"结算记录 id\"}},\"required\":[\"id\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"删除结算记录\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":false}}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/list\"}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32601,\"message\":\"Method not found: resources/list\"}}",
+   "toast": null
+  },
+  {
+   "line": "not json",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+   "toast": null
+  },
+  {
+   "line": "[{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"ping\"},{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\"},{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"nope\"}]",
+   "reply": "[{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{}},{\"jsonrpc\":\"2.0\",\"id\":6,\"error\":{\"code\":-32601,\"message\":\"Method not found: nope\"}}]",
+   "toast": null
+  },
+  {
+   "line": "[{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}]",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":7}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{}}",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"no_such_tool\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":9,\"error\":{\"code\":-32602,\"message\":\"Unknown tool: no_such_tool\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":[1]}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":10,\"error\":{\"code\":-32602,\"message\":\"arguments must be an object\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\"}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 0,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": []\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "0",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "null",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "false",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "\"x\"",
+   "reply": "<threw req is not an Object. (evaluating '\"id\" in req')>",
+   "toast": null
+  },
+  {
+   "line": "[1]",
+   "reply": "<threw req is not an Object. (evaluating '\"id\" in req')>",
+   "toast": null
+  },
+  {
+   "line": "[null, 0]",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "[]",
+   "reply": "",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":5}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":12,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":7}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":13,\"error\":{\"code\":-32602,\"message\":\"Unknown tool: 7\"}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":14.0,\"method\":\"ping\",\"params\":null}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":14,\"result\":{}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"title\":\"通知里建的\"}}}",
+   "reply": "",
+   "toast": "AI 助手新建了待办「通知里建的」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":101,\"method\":\"tools/call\",\"params\":{\"name\":\"get_overview\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":101,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"today\\\": \\\"2026-12-06\\\",\\n  \\\"weekday\\\": \\\"周日\\\",\\n  \\\"notes\\\": 0,\\n  \\\"folders\\\": 0,\\n  \\\"trash\\\": 0,\\n  \\\"journal_days_this_month\\\": 0,\\n  \\\"journal_today\\\": false,\\n  \\\"todos\\\": {\\n    \\\"due_today_or_overdue\\\": 0,\\n    \\\"upcoming\\\": 0,\\n    \\\"open\\\": 1,\\n    \\\"done\\\": 0\\n  },\\n  \\\"this_month\\\": {\\n    \\\"month\\\": \\\"2026-12\\\",\\n    \\\"income\\\": 0,\\n    \\\"expense\\\": 0,\\n    \\\"balance\\\": 0\\n  },\\n  \\\"active_trips\\\": []\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":102,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"name\":\" 工作 \"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":102,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbz6u0r64424r3i2a\\\",\\n  \\\"name\\\": \\\"工作\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了文件夹「工作」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":103,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"name\":\"项目\",\"parent_id\":\"0mxcrbz6u0r64424r3i2a\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":103,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n  \\\"name\\\": \\\"项目\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了文件夹「项目」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":104,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"name\":\"生活\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":104,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbza95103181x4s53\\\",\\n  \\\"name\\\": \\\"生活\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了文件夹「生活」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":105,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":105,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"新建文件夹需要 name\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":106,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"id\":\"0mxcrbz8j3j58336p0826\",\"name\":\"项目 A\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":106,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n  \\\"name\\\": \\\"项目 A\\\"\\n}\"}]}}",
+   "toast": "AI 助手修改了文件夹「项目 A」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":107,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"id\":\"0mxcrbz6u0r64424r3i2a\",\"parent_id\":\"0mxcrbz8j3j58336p0826\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":107,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"不能把文件夹移到它自己或它的子文件夹里\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":108,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"id\":\"0mxcrbza95103181x4s53\",\"parent_id\":\"0mxcrbz6u0r64424r3i2a\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":108,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbza95103181x4s53\\\",\\n  \\\"name\\\": \\\"生活\\\"\\n}\"}]}}",
+   "toast": "AI 助手修改了文件夹「生活」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":109,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"id\":\"0mxcrbza95103181x4s53\",\"parent_id\":null}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":109,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbza95103181x4s53\\\",\\n  \\\"name\\\": \\\"生活\\\"\\n}\"}]}}",
+   "toast": "AI 助手修改了文件夹「生活」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":110,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"id\":\"nope\",\"name\":\"x\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":110,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的文件夹\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":111,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"name\":\"x\",\"parent_id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":111,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的文件夹，用 list_folders 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":112,\"method\":\"tools/call\",\"params\":{\"name\":\"save_folder\",\"arguments\":{\"id\":\"0mxcrbza95103181x4s53\",\"name\":\"  \"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":112,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"名称不能为空\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":113,\"method\":\"tools/call\",\"params\":{\"name\":\"list_folders\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":113,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"folders\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbz6u0r64424r3i2a\\\",\\n      \\\"name\\\": \\\"工作\\\",\\n      \\\"parent_id\\\": null,\\n      \\\"path\\\": \\\"工作\\\",\\n      \\\"notes\\\": 0\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n      \\\"name\\\": \\\"项目 A\\\",\\n      \\\"parent_id\\\": \\\"0mxcrbz6u0r64424r3i2a\\\",\\n      \\\"path\\\": \\\"工作 / 项目 A\\\",\\n      \\\"notes\\\": 0\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrbza95103181x4s53\\\",\\n      \\\"name\\\": \\\"生活\\\",\\n      \\\"parent_id\\\": null,\\n      \\\"path\\\": \\\"生活\\\",\\n      \\\"notes\\\": 0\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":114,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":\"周报\",\"markdown\":\"# 本周\\n\\n- [ ] 写周报 #work\\n- [x] 开会\\n\\n| 项目 | 进度 |\\n|---|---|\\n| A | 50% |\\n\\n**重点**：上线 #release\",\"folder_id\":\"0mxcrbz8j3j58336p0826\",\"pinned\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":114,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n  \\\"title\\\": \\\"周报\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了笔记「周报」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":115,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":\"读书笔记\",\"markdown\":\"> 好句子\\n\\n1. 第一\\n2. 第二\\n\\n```js\\nconst a = 1;\\n```\\n\\n#reading #work\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":115,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"title\\\": \\\"读书笔记\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了笔记「读书笔记」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":116,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":\"空白\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":116,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbztv173o081x2u0h\\\",\\n  \\\"title\\\": \\\"空白\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了笔记「空白」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":117,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":\"坏的\",\"markdown\":\"**`a`**\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":117,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"出错了：Invalid collection of marks for node text: bold,code\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":118,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":\"x\",\"folder_id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":118,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的文件夹，用 list_folders 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":119,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"markdown\":\"x\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":119,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"缺少参数 title\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":120,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":5}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":120,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"title 应为字符串\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":121,\"method\":\"tools/call\",\"params\":{\"name\":\"create_note\",\"arguments\":{\"title\":\"图片\",\"markdown\":\"![ok](https://img.example/ok.png)\\n\\n![gone](https://img.example/gone.png)\\n\\n![ok again](https://img.example/ok.png)\",\"download_images\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":121,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc02l3m0h082d1h02\\\",\\n  \\\"title\\\": \\\"图片\\\",\\n  \\\"images\\\": {\\n    \\\"downloaded\\\": 2,\\n    \\\"failed\\\": [\\n      {\\n        \\\"url\\\": \\\"https://img.example/gone.png\\\",\\n        \\\"error\\\": \\\"网站返回 404 Not Found\\\"\\n      }\\n    ]\\n  }\\n}\"}]}}",
+   "toast": "AI 助手新建了笔记「图片」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":122,\"method\":\"tools/call\",\"params\":{\"name\":\"get_note\",\"arguments\":{\"id\":\"0mxcrc02l3m0h082d1h02\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":122,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc02l3m0h082d1h02\\\",\\n  \\\"kind\\\": \\\"note\\\",\\n  \\\"title\\\": \\\"图片\\\",\\n  \\\"folder_id\\\": null,\\n  \\\"folder\\\": null,\\n  \\\"tags\\\": [],\\n  \\\"pinned\\\": false,\\n  \\\"chars\\\": 0,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"updated\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"in_trash\\\": false,\\n  \\\"markdown\\\": \\\"![ok](attachment:0mxcrc02l6h376h1g493k)\\\\n\\\\n![gone](https://img.example/gone.png)\\\\n\\\\n![ok again](attachment:0mxcrc02l6h376h1g493k)\\\"\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":123,\"method\":\"tools/call\",\"params\":{\"name\":\"get_note\",\"arguments\":{\"id\":\"0mxcrbzq9112w1d5u3k5i\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":123,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n  \\\"kind\\\": \\\"note\\\",\\n  \\\"title\\\": \\\"周报\\\",\\n  \\\"folder_id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n  \\\"folder\\\": \\\"工作 / 项目 A\\\",\\n  \\\"tags\\\": [\\n    \\\"work\\\",\\n    \\\"release\\\"\\n  ],\\n  \\\"pinned\\\": true,\\n  \\\"chars\\\": 42,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"updated\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"in_trash\\\": false,\\n  \\\"markdown\\\": \\\"# 本周\\\\n\\\\n- [ ] 写周报 #work\\\\n- [x] 开会\\\\n\\\\n\\\\n| 项目  | 进度  |\\\\n| --- | --- |\\\\n| A   | 50% |\\\\n\\\\n\\\\n**重点**：上线 #release\\\"\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":124,\"method\":\"tools/call\",\"params\":{\"name\":\"get_note\",\"arguments\":{\"id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":124,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的笔记\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":125,\"method\":\"tools/call\",\"params\":{\"name\":\"get_note\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":125,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"缺少参数 id\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":126,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":126,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 4,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"周报\\\",\\n      \\\"folder_id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n      \\\"folder\\\": \\\"工作 / 项目 A\\\",\\n      \\\"tags\\\": [\\n        \\\"work\\\",\\n        \\\"release\\\"\\n      ],\\n      \\\"pinned\\\": true,\\n      \\\"snippet\\\": \\\"本周\\\\n写周报 #work\\\\n开会\\\\n项目\\\\n进度\\\\nA\\\\n50%\\\\n重点：上线 #release\\\",\\n      \\\"chars\\\": 42,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc02l3m0h082d1h02\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"图片\\\",\\n      \\\"folder_id\\\": null,\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [],\\n      \\\"pinned\\\": false,\\n      \\\"snippet\\\": \\\"\\\",\\n      \\\"chars\\\": 0,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrbztv173o081x2u0h\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"空白\\\",\\n      \\\"folder_id\\\": null,\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [],\\n      \\\"pinned\\\": false,\\n      \\\"snippet\\\": \\\"\\\",\\n      \\\"chars\\\": 0,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"读书笔记\\\",\\n      \\\"folder_id\\\": null,\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [\\n        \\\"reading\\\",\\n        \\\"work\\\"\\n      ],\\n      \\\"pinned\\\": false,\\n      \\\"snippet\\\": \\\"好句子\\\\n第一\\\\n第二\\\\nconst a = 1;\\\\n#reading #work\\\",\\n      \\\"chars\\\": 37,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":127,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"folder_id\":\"0mxcrbz6u0r64424r3i2a\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":127,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 0,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": []\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":128,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"folder_id\":\"0mxcrbz6u0r64424r3i2a\",\"include_subfolders\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":128,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 1,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"周报\\\",\\n      \\\"folder_id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n      \\\"folder\\\": \\\"工作 / 项目 A\\\",\\n      \\\"tags\\\": [\\n        \\\"work\\\",\\n        \\\"release\\\"\\n      ],\\n      \\\"pinned\\\": true,\\n      \\\"snippet\\\": \\\"本周\\\\n写周报 #work\\\\n开会\\\\n项目\\\\n进度\\\\nA\\\\n50%\\\\n重点：上线 #release\\\",\\n      \\\"chars\\\": 42,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":129,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"tag\":\"#work\",\"limit\":1,\"offset\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":129,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 2,\\n  \\\"offset\\\": 1,\\n  \\\"notes\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"读书笔记\\\",\\n      \\\"folder_id\\\": null,\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [\\n        \\\"reading\\\",\\n        \\\"work\\\"\\n      ],\\n      \\\"pinned\\\": false,\\n      \\\"snippet\\\": \\\"好句子\\\\n第一\\\\n第二\\\\nconst a = 1;\\\\n#reading #work\\\",\\n      \\\"chars\\\": 37,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":130,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"limit\":\"abc\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":130,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"limit 应为数字\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":131,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"limit\":\"2\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":131,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 4,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"周报\\\",\\n      \\\"folder_id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n      \\\"folder\\\": \\\"工作 / 项目 A\\\",\\n      \\\"tags\\\": [\\n        \\\"work\\\",\\n        \\\"release\\\"\\n      ],\\n      \\\"pinned\\\": true,\\n      \\\"snippet\\\": \\\"本周\\\\n写周报 #work\\\\n开会\\\\n项目\\\\n进度\\\\nA\\\\n50%\\\\n重点：上线 #release\\\",\\n      \\\"chars\\\": 42,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc02l3m0h082d1h02\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"图片\\\",\\n      \\\"folder_id\\\": null,\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [],\\n      \\\"pinned\\\": false,\\n      \\\"snippet\\\": \\\"\\\",\\n      \\\"chars\\\": 0,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":132,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"trash\":\"yes\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":132,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"trash 应为 true 或 false\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":133,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"title\":\"读书\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":133,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"changed\\\": [\\n    \\\"标题\\\"\\n  ]\\n}\"}]}}",
+   "toast": "AI 助手修改了笔记「读书」（标题）"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":134,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"markdown\":\"a\",\"append_markdown\":\"b\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":134,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"markdown 和 append_markdown 只能选一个\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":135,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"append_markdown\":\"追加一段 #more\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":135,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"changed\\\": [\\n    \\\"追加内容\\\"\\n  ]\\n}\"}]}}",
+   "toast": "AI 助手修改了笔记「读书」（追加内容）"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":136,\"method\":\"tools/call\",\"params\":{\"name\":\"get_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":136,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"kind\\\": \\\"note\\\",\\n  \\\"title\\\": \\\"读书\\\",\\n  \\\"folder_id\\\": null,\\n  \\\"folder\\\": null,\\n  \\\"tags\\\": [\\n    \\\"reading\\\",\\n    \\\"work\\\",\\n    \\\"more\\\"\\n  ],\\n  \\\"pinned\\\": false,\\n  \\\"chars\\\": 48,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"updated\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"in_trash\\\": false,\\n  \\\"markdown\\\": \\\"> 好句子\\\\n\\\\n1. 第一\\\\n2. 第二\\\\n\\\\n```js\\\\nconst a = 1;\\\\n```\\\\n\\\\n#reading #work\\\\n\\\\n追加一段 #more\\\"\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":137,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"markdown\":\"全新的正文\\n\\n- a\\n- b\",\"title\":\"读书 2\",\"folder_id\":\"0mxcrbza95103181x4s53\",\"pinned\":false}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":137,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"changed\\\": [\\n    \\\"标题\\\",\\n    \\\"正文\\\",\\n    \\\"文件夹\\\",\\n    \\\"取消置顶\\\"\\n  ]\\n}\"}]}}",
+   "toast": "AI 助手修改了笔记「读书 2」（标题、正文、文件夹、取消置顶）"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":138,\"method\":\"tools/call\",\"params\":{\"name\":\"get_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":138,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"kind\\\": \\\"note\\\",\\n  \\\"title\\\": \\\"读书 2\\\",\\n  \\\"folder_id\\\": \\\"0mxcrbza95103181x4s53\\\",\\n  \\\"folder\\\": \\\"生活\\\",\\n  \\\"tags\\\": [],\\n  \\\"pinned\\\": false,\\n  \\\"chars\\\": 9,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"updated\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"in_trash\\\": false,\\n  \\\"markdown\\\": \\\"全新的正文\\\\n\\\\n- a\\\\n- b\\\"\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":139,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"folder_id\":null}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":139,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbzs32k111m6y6g65\\\",\\n  \\\"changed\\\": [\\n    \\\"文件夹\\\"\\n  ]\\n}\"}]}}",
+   "toast": "AI 助手修改了笔记「读书 2」（文件夹）"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":140,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"folder_id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":140,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的文件夹，用 list_folders 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":141,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":141,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有要修改的内容\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":142,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbzs32k111m6y6g65\",\"markdown\":\">\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":142,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"出错了：Invalid content for node blockquote: <>\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":143,\"method\":\"tools/call\",\"params\":{\"name\":\"list_tags\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":143,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"tags\\\": [\\n    {\\n      \\\"tag\\\": \\\"release\\\",\\n      \\\"count\\\": 1\\n    },\\n    {\\n      \\\"tag\\\": \\\"work\\\",\\n      \\\"count\\\": 1\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":144,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_note\",\"arguments\":{\"id\":\"0mxcrbztv173o081x2u0h\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":144,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbztv173o081x2u0h\\\",\\n  \\\"in_trash\\\": true\\n}\"}]}}",
+   "toast": "AI 助手把笔记「空白」移到了回收站"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":145,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"trash\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":145,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 1,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbztv173o081x2u0h\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"空白\\\",\\n      \\\"folder_id\\\": null,\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [],\\n      \\\"pinned\\\": false,\\n      \\\"snippet\\\": \\\"\\\",\\n      \\\"chars\\\": 0,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":146,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"0mxcrbztv173o081x2u0h\",\"title\":\"x\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":146,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"这篇笔记在回收站里，先用 restore_note 恢复\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":147,\"method\":\"tools/call\",\"params\":{\"name\":\"restore_note\",\"arguments\":{\"id\":\"0mxcrbztv173o081x2u0h\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":147,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbztv173o081x2u0h\\\",\\n  \\\"in_trash\\\": false\\n}\"}]}}",
+   "toast": "AI 助手恢复了笔记「空白」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":148,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_note\",\"arguments\":{\"id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":148,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的笔记\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":149,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-02\",\"mode\":\"replace\",\"markdown\":\"今天去了公园 #walk\\n\\n- [ ] 买菜\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":149,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-02\\\",\\n  \\\"date\\\": \\\"2025-01-02\\\",\\n  \\\"mode\\\": \\\"replace\\\"\\n}\"}]}}",
+   "toast": "AI 助手改写了 2025-01-02 的日记"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":150,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-02\",\"markdown\":\"晚上看书\",\"timestamp\":false}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":150,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-02\\\",\\n  \\\"date\\\": \\\"2025-01-02\\\",\\n  \\\"mode\\\": \\\"append\\\"\\n}\"}]}}",
+   "toast": "AI 助手写入了 2025-01-02 的日记"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":151,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-02\",\"markdown\":\"- 列表开头\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":151,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-02\\\",\\n  \\\"date\\\": \\\"2025-01-02\\\",\\n  \\\"mode\\\": \\\"append\\\"\\n}\"}]}}",
+   "toast": "AI 助手写入了 2025-01-02 的日记"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":152,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-02\",\"markdown\":\"带时间的一段\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":152,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-02\\\",\\n  \\\"date\\\": \\\"2025-01-02\\\",\\n  \\\"mode\\\": \\\"append\\\"\\n}\"}]}}",
+   "toast": "AI 助手写入了 2025-01-02 的日记"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":153,\"method\":\"tools/call\",\"params\":{\"name\":\"get_journal\",\"arguments\":{\"date\":\"2025-01-02\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":153,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-02\\\",\\n  \\\"date\\\": \\\"2025-01-02\\\",\\n  \\\"weekday\\\": \\\"周四\\\",\\n  \\\"exists\\\": true,\\n  \\\"markdown\\\": \\\"今天去了公园 #walk\\\\n\\\\n- [ ] 买菜\\\\n\\\\n晚上看书\\\\n\\\\n20:15\\\\n\\\\n- 列表开头\\\\n\\\\n20:15 带时间的一段\\\",\\n  \\\"tags\\\": [\\n    \\\"walk\\\"\\n  ],\\n  \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":154,\"method\":\"tools/call\",\"params\":{\"name\":\"get_journal\",\"arguments\":{\"date\":\"2025-01-03\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":154,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"date\\\": \\\"2025-01-03\\\",\\n  \\\"weekday\\\": \\\"周五\\\",\\n  \\\"exists\\\": false,\\n  \\\"markdown\\\": \\\"\\\"\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":155,\"method\":\"tools/call\",\"params\":{\"name\":\"get_journal\",\"arguments\":{\"date\":\"2025/01/03\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":155,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"date 应为 YYYY-MM-DD 格式的日期\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":156,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-05\",\"markdown\":\"  \"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":156,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有要写的内容\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":157,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-05\",\"markdown\":\"x\",\"mode\":\"prepend\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":157,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"mode 只能是 append 或 replace\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":158,\"method\":\"tools/call\",\"params\":{\"name\":\"write_journal\",\"arguments\":{\"date\":\"2025-01-05\",\"markdown\":\"第二篇\",\"mode\":\"replace\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":158,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-05\\\",\\n  \\\"date\\\": \\\"2025-01-05\\\",\\n  \\\"mode\\\": \\\"replace\\\"\\n}\"}]}}",
+   "toast": "AI 助手改写了 2025-01-05 的日记"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":159,\"method\":\"tools/call\",\"params\":{\"name\":\"list_journal\",\"arguments\":{\"from\":\"2025-01-01\",\"to\":\"2025-01-31\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":159,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"entries\\\": [\\n    {\\n      \\\"id\\\": \\\"j-2025-01-05\\\",\\n      \\\"date\\\": \\\"2025-01-05\\\",\\n      \\\"weekday\\\": \\\"周日\\\",\\n      \\\"snippet\\\": \\\"第二篇\\\",\\n      \\\"chars\\\": 3,\\n      \\\"tags\\\": [],\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"j-2025-01-02\\\",\\n      \\\"date\\\": \\\"2025-01-02\\\",\\n      \\\"weekday\\\": \\\"周四\\\",\\n      \\\"snippet\\\": \\\"今天去了公园 #walk\\\\n买菜\\\\n晚上看书\\\\n20:15\\\\n列表开头\\\\n20:15 带时间的一段\\\",\\n      \\\"chars\\\": 44,\\n      \\\"tags\\\": [\\n        \\\"walk\\\"\\n      ],\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":160,\"method\":\"tools/call\",\"params\":{\"name\":\"list_journal\",\"arguments\":{\"from\":\"2025-01-01\",\"to\":\"2025-01-31\",\"limit\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":160,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"entries\\\": [\\n    {\\n      \\\"id\\\": \\\"j-2025-01-05\\\",\\n      \\\"date\\\": \\\"2025-01-05\\\",\\n      \\\"weekday\\\": \\\"周日\\\",\\n      \\\"snippet\\\": \\\"第二篇\\\",\\n      \\\"chars\\\": 3,\\n      \\\"tags\\\": [],\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":161,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"j-2025-01-02\",\"title\":\"x\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":161,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"日记没有标题\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":162,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"j-2025-01-02\",\"folder_id\":\"0mxcrbz6u0r64424r3i2a\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":162,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"日记不能放进文件夹\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":163,\"method\":\"tools/call\",\"params\":{\"name\":\"update_note\",\"arguments\":{\"id\":\"j-2025-01-02\",\"append_markdown\":\"补一句\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":163,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-02\\\",\\n  \\\"changed\\\": [\\n    \\\"追加内容\\\"\\n  ]\\n}\"}]}}",
+   "toast": "AI 助手修改了2025-01-02 的日记（追加内容）"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":164,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_note\",\"arguments\":{\"id\":\"j-2025-01-05\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":164,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-05\\\",\\n  \\\"in_trash\\\": true\\n}\"}]}}",
+   "toast": "AI 助手把2025-01-05 的日记移到了回收站"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":165,\"method\":\"tools/call\",\"params\":{\"name\":\"restore_note\",\"arguments\":{\"id\":\"j-2025-01-05\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":165,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"j-2025-01-05\\\",\\n  \\\"in_trash\\\": false\\n}\"}]}}",
+   "toast": "AI 助手恢复了2025-01-05 的日记"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":166,\"method\":\"tools/call\",\"params\":{\"name\":\"restore_note\",\"arguments\":{\"id\":\"j-2025-01-05\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":166,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"2025-01-05 已经有一篇日记了\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":167,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"title\":\"  交房租 \",\"due_date\":\"2025-02-01\",\"priority\":2,\"note\":\"转账\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":167,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1c50n0a021q2s5s\\\",\\n  \\\"title\\\": \\\"交房租\\\",\\n  \\\"note\\\": \\\"转账\\\",\\n  \\\"done\\\": false,\\n  \\\"due_date\\\": \\\"2025-02-01\\\",\\n  \\\"priority\\\": 2,\\n  \\\"priority_label\\\": \\\"中\\\",\\n  \\\"completed\\\": null,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了待办「交房租」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":168,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"title\":\"买牛奶\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":168,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1dx151s3t3g552z\\\",\\n  \\\"title\\\": \\\"买牛奶\\\",\\n  \\\"note\\\": \\\"\\\",\\n  \\\"done\\\": false,\\n  \\\"due_date\\\": null,\\n  \\\"priority\\\": 0,\\n  \\\"priority_label\\\": \\\"无\\\",\\n  \\\"completed\\\": null,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了待办「买牛奶」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":169,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"note\":\"x\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":169,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"新建待办需要 title\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":170,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"title\":\"x\",\"priority\":5}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":170,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"priority 只能是 0（无）、1（低）、2（中）、3（高）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":171,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"title\":\"x\",\"due_date\":\"明天\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":171,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"due_date 应为 YYYY-MM-DD 格式的日期\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":172,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"id\":\"0mxcrc1dx151s3t3g552z\",\"done\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":172,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1dx151s3t3g552z\\\",\\n  \\\"title\\\": \\\"买牛奶\\\",\\n  \\\"note\\\": \\\"\\\",\\n  \\\"done\\\": true,\\n  \\\"due_date\\\": null,\\n  \\\"priority\\\": 0,\\n  \\\"priority_label\\\": \\\"无\\\",\\n  \\\"completed\\\": \\\"2026-12-06 20:15\\\",\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n}\"}]}}",
+   "toast": "AI 助手完成了待办「买牛奶」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":173,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"id\":\"0mxcrc1c50n0a021q2s5s\",\"title\":\"交房租（3 月）\",\"due_date\":null,\"priority\":3}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":173,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1c50n0a021q2s5s\\\",\\n  \\\"title\\\": \\\"交房租（3 月）\\\",\\n  \\\"note\\\": \\\"转账\\\",\\n  \\\"done\\\": false,\\n  \\\"due_date\\\": null,\\n  \\\"priority\\\": 3,\\n  \\\"priority_label\\\": \\\"高\\\",\\n  \\\"completed\\\": null,\\n  \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n}\"}]}}",
+   "toast": "AI 助手修改了待办「交房租（3 月）」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":174,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"id\":\"0mxcrc1c50n0a021q2s5s\",\"title\":\" \"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":174,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"标题不能为空\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":175,\"method\":\"tools/call\",\"params\":{\"name\":\"save_todo\",\"arguments\":{\"id\":\"nope\",\"title\":\"x\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":175,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的待办\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":176,\"method\":\"tools/call\",\"params\":{\"name\":\"list_todos\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":176,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"today\\\": \\\"2026-12-06\\\",\\n  \\\"todos\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1c50n0a021q2s5s\\\",\\n      \\\"title\\\": \\\"交房租（3 月）\\\",\\n      \\\"note\\\": \\\"转账\\\",\\n      \\\"done\\\": false,\\n      \\\"due_date\\\": null,\\n      \\\"priority\\\": 3,\\n      \\\"priority_label\\\": \\\"高\\\",\\n      \\\"completed\\\": null,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrbz50433u1l664w2h\\\",\\n      \\\"title\\\": \\\"通知里建的\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"done\\\": false,\\n      \\\"due_date\\\": null,\\n      \\\"priority\\\": 0,\\n      \\\"priority_label\\\": \\\"无\\\",\\n      \\\"completed\\\": null,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":177,\"method\":\"tools/call\",\"params\":{\"name\":\"list_todos\",\"arguments\":{\"filter\":\"done\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":177,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"today\\\": \\\"2026-12-06\\\",\\n  \\\"todos\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1dx151s3t3g552z\\\",\\n      \\\"title\\\": \\\"买牛奶\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"done\\\": true,\\n      \\\"due_date\\\": null,\\n      \\\"priority\\\": 0,\\n      \\\"priority_label\\\": \\\"无\\\",\\n      \\\"completed\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":178,\"method\":\"tools/call\",\"params\":{\"name\":\"list_todos\",\"arguments\":{\"filter\":\"all\",\"include_note_tasks\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":178,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"today\\\": \\\"2026-12-06\\\",\\n  \\\"todos\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1c50n0a021q2s5s\\\",\\n      \\\"title\\\": \\\"交房租（3 月）\\\",\\n      \\\"note\\\": \\\"转账\\\",\\n      \\\"done\\\": false,\\n      \\\"due_date\\\": null,\\n      \\\"priority\\\": 3,\\n      \\\"priority_label\\\": \\\"高\\\",\\n      \\\"completed\\\": null,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrbz50433u1l664w2h\\\",\\n      \\\"title\\\": \\\"通知里建的\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"done\\\": false,\\n      \\\"due_date\\\": null,\\n      \\\"priority\\\": 0,\\n      \\\"priority_label\\\": \\\"无\\\",\\n      \\\"completed\\\": null,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ],\\n  \\\"note_tasks\\\": [\\n    {\\n      \\\"note_id\\\": \\\"j-2025-01-02\\\",\\n      \\\"note_title\\\": \\\"\\\",\\n      \\\"journal_date\\\": \\\"2025-01-02\\\",\\n      \\\"text\\\": \\\"买菜\\\"\\n    },\\n    {\\n      \\\"note_id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n      \\\"note_title\\\": \\\"周报\\\",\\n      \\\"journal_date\\\": null,\\n      \\\"text\\\": \\\"写周报 #work\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":179,\"method\":\"tools/call\",\"params\":{\"name\":\"list_todos\",\"arguments\":{\"filter\":\"later\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":179,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"filter 只能是 today、upcoming、all、done\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":180,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_todo\",\"arguments\":{\"id\":\"0mxcrc1c50n0a021q2s5s\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":180,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1c50n0a021q2s5s\\\",\\n  \\\"deleted\\\": true\\n}\"}]}}",
+   "toast": "AI 助手删除了待办「交房租（3 月）」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":181,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_todo\",\"arguments\":{\"id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":181,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的待办\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":182,\"method\":\"tools/call\",\"params\":{\"name\":\"list_categories\",\"arguments\":{\"type\":\"income\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":182,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"income\\\": [\\n    {\\n      \\\"key\\\": \\\"work\\\",\\n      \\\"label\\\": \\\"工作\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"salary\\\",\\n          \\\"label\\\": \\\"工资\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"bonus\\\",\\n          \\\"label\\\": \\\"奖金\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"overtime\\\",\\n          \\\"label\\\": \\\"加班费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"allowance\\\",\\n          \\\"label\\\": \\\"补贴\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"reimburse\\\",\\n          \\\"label\\\": \\\"报销\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"invest\\\",\\n      \\\"label\\\": \\\"理财\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"interest-in\\\",\\n          \\\"label\\\": \\\"利息\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"stock\\\",\\n          \\\"label\\\": \\\"股票基金\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"dividend\\\",\\n          \\\"label\\\": \\\"分红\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"rent-in\\\",\\n          \\\"label\\\": \\\"租金\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"side\\\",\\n      \\\"label\\\": \\\"副业\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"parttime\\\",\\n          \\\"label\\\": \\\"兼职\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"royalty\\\",\\n          \\\"label\\\": \\\"稿费版税\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"resale\\\",\\n          \\\"label\\\": \\\"二手转卖\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"gift-in\\\",\\n      \\\"label\\\": \\\"人情\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"redpacket-in\\\",\\n          \\\"label\\\": \\\"红包\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"cashgift-in\\\",\\n          \\\"label\\\": \\\"礼金\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"other-in\\\",\\n      \\\"label\\\": \\\"其他\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"refund\\\",\\n          \\\"label\\\": \\\"退款\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"prize\\\",\\n          \\\"label\\\": \\\"中奖\\\"\\n        }\\n      ]\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":183,\"method\":\"tools/call\",\"params\":{\"name\":\"list_categories\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":183,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"expense\\\": [\\n    {\\n      \\\"key\\\": \\\"food\\\",\\n      \\\"label\\\": \\\"餐饮\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"breakfast\\\",\\n          \\\"label\\\": \\\"早餐\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"lunch\\\",\\n          \\\"label\\\": \\\"午餐\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"dinner\\\",\\n          \\\"label\\\": \\\"晚餐\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"latenight\\\",\\n          \\\"label\\\": \\\"夜宵\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"takeout\\\",\\n          \\\"label\\\": \\\"外卖\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"feast\\\",\\n          \\\"label\\\": \\\"聚餐\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"snack\\\",\\n          \\\"label\\\": \\\"零食\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"drink\\\",\\n          \\\"label\\\": \\\"饮品咖啡\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"fruit\\\",\\n          \\\"label\\\": \\\"水果\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"grocery\\\",\\n          \\\"label\\\": \\\"买菜\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"alcohol\\\",\\n          \\\"label\\\": \\\"酒水\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"transport\\\",\\n      \\\"label\\\": \\\"交通\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"metro\\\",\\n          \\\"label\\\": \\\"公交地铁\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"taxi\\\",\\n          \\\"label\\\": \\\"打车\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"bike\\\",\\n          \\\"label\\\": \\\"共享单车\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"fuel\\\",\\n          \\\"label\\\": \\\"加油充电\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"parking\\\",\\n          \\\"label\\\": \\\"停车\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"toll\\\",\\n          \\\"label\\\": \\\"过路费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"train\\\",\\n          \\\"label\\\": \\\"火车高铁\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"flight\\\",\\n          \\\"label\\\": \\\"机票\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"carcare\\\",\\n          \\\"label\\\": \\\"车辆保养\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"shopping\\\",\\n      \\\"label\\\": \\\"购物\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"clothes\\\",\\n          \\\"label\\\": \\\"服饰鞋包\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"daily\\\",\\n          \\\"label\\\": \\\"日用品\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"digital\\\",\\n          \\\"label\\\": \\\"数码电器\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"homegoods\\\",\\n          \\\"label\\\": \\\"家居家纺\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"accessory\\\",\\n          \\\"label\\\": \\\"饰品配件\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"outdoor\\\",\\n          \\\"label\\\": \\\"运动户外\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"housing\\\",\\n      \\\"label\\\": \\\"居住\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"rent\\\",\\n          \\\"label\\\": \\\"房租\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"mortgage\\\",\\n          \\\"label\\\": \\\"房贷\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"property\\\",\\n          \\\"label\\\": \\\"物业费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"utilities\\\",\\n          \\\"label\\\": \\\"水电燃气\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"repair\\\",\\n          \\\"label\\\": \\\"维修\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"cleaning\\\",\\n          \\\"label\\\": \\\"家政保洁\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"renovation\\\",\\n          \\\"label\\\": \\\"装修\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"phone\\\",\\n      \\\"label\\\": \\\"通讯\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"mobile\\\",\\n          \\\"label\\\": \\\"话费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"broadband\\\",\\n          \\\"label\\\": \\\"宽带\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"software\\\",\\n          \\\"label\\\": \\\"软件订阅\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"cloud\\\",\\n          \\\"label\\\": \\\"云存储\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"fun\\\",\\n      \\\"label\\\": \\\"娱乐\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"movie\\\",\\n          \\\"label\\\": \\\"电影演出\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"game\\\",\\n          \\\"label\\\": \\\"游戏\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"vip\\\",\\n          \\\"label\\\": \\\"影音会员\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"sports\\\",\\n          \\\"label\\\": \\\"运动健身\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"bar\\\",\\n          \\\"label\\\": \\\"KTV酒吧\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"party\\\",\\n          \\\"label\\\": \\\"聚会\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"hobby\\\",\\n          \\\"label\\\": \\\"兴趣爱好\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"travel\\\",\\n      \\\"label\\\": \\\"旅行\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"hotel\\\",\\n          \\\"label\\\": \\\"酒店住宿\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"ticket\\\",\\n          \\\"label\\\": \\\"景点门票\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"tour\\\",\\n          \\\"label\\\": \\\"跟团游\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"visa\\\",\\n          \\\"label\\\": \\\"签证证件\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"souvenir\\\",\\n          \\\"label\\\": \\\"纪念品\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"health\\\",\\n      \\\"label\\\": \\\"医疗\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"clinic\\\",\\n          \\\"label\\\": \\\"挂号门诊\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"medicine\\\",\\n          \\\"label\\\": \\\"药品\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"hospital\\\",\\n          \\\"label\\\": \\\"住院\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"checkup\\\",\\n          \\\"label\\\": \\\"体检\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"dental\\\",\\n          \\\"label\\\": \\\"牙科\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"supplement\\\",\\n          \\\"label\\\": \\\"保健品\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"glasses\\\",\\n          \\\"label\\\": \\\"眼镜\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"learning\\\",\\n      \\\"label\\\": \\\"学习\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"books\\\",\\n          \\\"label\\\": \\\"书籍\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"course\\\",\\n          \\\"label\\\": \\\"课程培训\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"exam\\\",\\n          \\\"label\\\": \\\"考试报名\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"tuition\\\",\\n          \\\"label\\\": \\\"学费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"stationery\\\",\\n          \\\"label\\\": \\\"文具\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"care\\\",\\n      \\\"label\\\": \\\"个护\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"haircut\\\",\\n          \\\"label\\\": \\\"理发\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"beauty\\\",\\n          \\\"label\\\": \\\"美妆护肤\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"salon\\\",\\n          \\\"label\\\": \\\"美容美甲\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"spa\\\",\\n          \\\"label\\\": \\\"洗浴按摩\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"kids\\\",\\n      \\\"label\\\": \\\"育儿\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"formula\\\",\\n          \\\"label\\\": \\\"奶粉辅食\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"diaper\\\",\\n          \\\"label\\\": \\\"尿布用品\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"toys\\\",\\n          \\\"label\\\": \\\"玩具\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"kidclothes\\\",\\n          \\\"label\\\": \\\"童装\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"kidclass\\\",\\n          \\\"label\\\": \\\"早教兴趣\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"childcare\\\",\\n          \\\"label\\\": \\\"托育学费\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"pet\\\",\\n      \\\"label\\\": \\\"宠物\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"petfood\\\",\\n          \\\"label\\\": \\\"宠物食品\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"petgoods\\\",\\n          \\\"label\\\": \\\"宠物用品\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"petvet\\\",\\n          \\\"label\\\": \\\"宠物医疗\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"petgroom\\\",\\n          \\\"label\\\": \\\"洗护美容\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"gift\\\",\\n      \\\"label\\\": \\\"人情\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"present\\\",\\n          \\\"label\\\": \\\"送礼\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"redpacket\\\",\\n          \\\"label\\\": \\\"红包礼金\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"treat\\\",\\n          \\\"label\\\": \\\"请客\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"parents\\\",\\n          \\\"label\\\": \\\"孝敬长辈\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"charity\\\",\\n          \\\"label\\\": \\\"慈善捐赠\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"finance\\\",\\n      \\\"label\\\": \\\"金融\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"insurance\\\",\\n          \\\"label\\\": \\\"保险\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"interest\\\",\\n          \\\"label\\\": \\\"贷款利息\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"fee\\\",\\n          \\\"label\\\": \\\"手续费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"tax\\\",\\n          \\\"label\\\": \\\"税费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"fine\\\",\\n          \\\"label\\\": \\\"罚款\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"other\\\",\\n      \\\"label\\\": \\\"其他\\\",\\n      \\\"subs\\\": []\\n    }\\n  ],\\n  \\\"income\\\": [\\n    {\\n      \\\"key\\\": \\\"work\\\",\\n      \\\"label\\\": \\\"工作\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"salary\\\",\\n          \\\"label\\\": \\\"工资\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"bonus\\\",\\n          \\\"label\\\": \\\"奖金\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"overtime\\\",\\n          \\\"label\\\": \\\"加班费\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"allowance\\\",\\n          \\\"label\\\": \\\"补贴\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"reimburse\\\",\\n          \\\"label\\\": \\\"报销\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"invest\\\",\\n      \\\"label\\\": \\\"理财\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"interest-in\\\",\\n          \\\"label\\\": \\\"利息\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"stock\\\",\\n          \\\"label\\\": \\\"股票基金\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"dividend\\\",\\n          \\\"label\\\": \\\"分红\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"rent-in\\\",\\n          \\\"label\\\": \\\"租金\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"side\\\",\\n      \\\"label\\\": \\\"副业\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"parttime\\\",\\n          \\\"label\\\": \\\"兼职\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"royalty\\\",\\n          \\\"label\\\": \\\"稿费版税\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"resale\\\",\\n          \\\"label\\\": \\\"二手转卖\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"gift-in\\\",\\n      \\\"label\\\": \\\"人情\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"redpacket-in\\\",\\n          \\\"label\\\": \\\"红包\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"cashgift-in\\\",\\n          \\\"label\\\": \\\"礼金\\\"\\n        }\\n      ]\\n    },\\n    {\\n      \\\"key\\\": \\\"other-in\\\",\\n      \\\"label\\\": \\\"其他\\\",\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"refund\\\",\\n          \\\"label\\\": \\\"退款\\\"\\n        },\\n        {\\n          \\\"key\\\": \\\"prize\\\",\\n          \\\"label\\\": \\\"中奖\\\"\\n        }\\n      ]\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":184,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"amount\":\"1,234.5\",\"category\":\"午餐\",\"note\":\"团建\",\"date\":\"2025-03-05\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":184,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1vd005l04392d5v\\\",\\n  \\\"type\\\": \\\"expense\\\",\\n  \\\"amount\\\": 1234.5,\\n  \\\"category\\\": \\\"lunch\\\",\\n  \\\"category_label\\\": \\\"餐饮 · 午餐\\\",\\n  \\\"note\\\": \\\"团建\\\",\\n  \\\"date\\\": \\\"2025-03-05\\\"\\n}\"}]}}",
+   "toast": "AI 助手记了一笔支出：餐饮 · 午餐 ¥1234.50"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":185,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"income\",\"amount\":8000,\"category\":\"工资\",\"date\":\"2025-03-10\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":185,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1x4685m1n4o0m2i\\\",\\n  \\\"type\\\": \\\"income\\\",\\n  \\\"amount\\\": 8000,\\n  \\\"category\\\": \\\"salary\\\",\\n  \\\"category_label\\\": \\\"工作 · 工资\\\",\\n  \\\"note\\\": \\\"\\\",\\n  \\\"date\\\": \\\"2025-03-10\\\"\\n}\"}]}}",
+   "toast": "AI 助手记了一笔收入：工作 · 工资 ¥8000.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":186,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"amount\":30,\"category\":\"餐饮\",\"date\":\"2025-03-11\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":186,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1yv061r6q0k304x\\\",\\n  \\\"type\\\": \\\"expense\\\",\\n  \\\"amount\\\": 30,\\n  \\\"category\\\": \\\"food\\\",\\n  \\\"category_label\\\": \\\"餐饮\\\",\\n  \\\"note\\\": \\\"\\\",\\n  \\\"date\\\": \\\"2025-03-11\\\"\\n}\"}]}}",
+   "toast": "AI 助手记了一笔支出：餐饮 ¥30.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":187,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"amount\":12.34,\"category\":\"餐饮 / 晚餐\",\"date\":\"2025-02-11\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":187,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc20m6s1n4j32085r\\\",\\n  \\\"type\\\": \\\"expense\\\",\\n  \\\"amount\\\": 12.34,\\n  \\\"category\\\": \\\"dinner\\\",\\n  \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n  \\\"note\\\": \\\"\\\",\\n  \\\"date\\\": \\\"2025-02-11\\\"\\n}\"}]}}",
+   "toast": "AI 助手记了一笔支出：餐饮 · 晚餐 ¥12.34"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":188,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"amount\":5,\"category\":\"不存在的分类\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":188,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有叫「不存在的分类」的支出分类，用 list_categories 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":189,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"amount\":5,\"category\":\"住宿\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":189,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2432t4766581n0n\\\",\\n  \\\"type\\\": \\\"expense\\\",\\n  \\\"amount\\\": 5,\\n  \\\"category\\\": \\\"hotel\\\",\\n  \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n  \\\"note\\\": \\\"\\\",\\n  \\\"date\\\": \\\"2026-12-06\\\"\\n}\"}]}}",
+   "toast": "AI 助手记了一笔支出：旅行 · 酒店住宿 ¥5.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":190,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"amount\":-5,\"category\":\"午餐\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":190,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"amount 不能为负数\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":191,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"expense\",\"category\":\"午餐\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":191,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"需要大于 0 的 amount\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":192,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"type\":\"gift\",\"amount\":1,\"category\":\"午餐\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":192,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"type 只能是 expense（支出）或 income（收入）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":193,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"id\":\"0mxcrc1vd005l04392d5v\",\"amount\":100}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":193,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1vd005l04392d5v\\\",\\n  \\\"type\\\": \\\"expense\\\",\\n  \\\"amount\\\": 100,\\n  \\\"category\\\": \\\"lunch\\\",\\n  \\\"category_label\\\": \\\"餐饮 · 午餐\\\",\\n  \\\"note\\\": \\\"团建\\\",\\n  \\\"date\\\": \\\"2025-03-05\\\"\\n}\"}]}}",
+   "toast": "AI 助手修改了一笔支出：餐饮 · 午餐 ¥100.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":194,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"id\":\"0mxcrc1vd005l04392d5v\",\"type\":\"income\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":194,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"改了收支类型，也请给出新的 category\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":195,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"id\":\"nope\",\"amount\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":195,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的账目\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":196,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"month\":\"2025-03\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":196,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"from\\\": \\\"2025-03-01\\\",\\n  \\\"to\\\": \\\"2025-03-31\\\",\\n  \\\"count\\\": 3,\\n  \\\"income\\\": 8000,\\n  \\\"expense\\\": 130,\\n  \\\"transactions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1yv061r6q0k304x\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 30,\\n      \\\"category\\\": \\\"food\\\",\\n      \\\"category_label\\\": \\\"餐饮\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-03-11\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc1x4685m1n4o0m2i\\\",\\n      \\\"type\\\": \\\"income\\\",\\n      \\\"amount\\\": 8000,\\n      \\\"category\\\": \\\"salary\\\",\\n      \\\"category_label\\\": \\\"工作 · 工资\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-03-10\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc1vd005l04392d5v\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 100,\\n      \\\"category\\\": \\\"lunch\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 午餐\\\",\\n      \\\"note\\\": \\\"团建\\\",\\n      \\\"date\\\": \\\"2025-03-05\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":197,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"from\":\"2025-02-01\",\"to\":\"2025-03-31\",\"category\":\"餐饮\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":197,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"from\\\": \\\"2025-02-01\\\",\\n  \\\"to\\\": \\\"2025-03-31\\\",\\n  \\\"count\\\": 3,\\n  \\\"income\\\": 0,\\n  \\\"expense\\\": 142.34,\\n  \\\"transactions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1yv061r6q0k304x\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 30,\\n      \\\"category\\\": \\\"food\\\",\\n      \\\"category_label\\\": \\\"餐饮\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-03-11\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc1vd005l04392d5v\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 100,\\n      \\\"category\\\": \\\"lunch\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 午餐\\\",\\n      \\\"note\\\": \\\"团建\\\",\\n      \\\"date\\\": \\\"2025-03-05\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc20m6s1n4j32085r\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 12.34,\\n      \\\"category\\\": \\\"dinner\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-02-11\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":198,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"from\":\"2025-02-01\",\"type\":\"income\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":198,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"from\\\": \\\"2025-02-01\\\",\\n  \\\"to\\\": null,\\n  \\\"count\\\": 1,\\n  \\\"income\\\": 8000,\\n  \\\"expense\\\": 0,\\n  \\\"transactions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1x4685m1n4o0m2i\\\",\\n      \\\"type\\\": \\\"income\\\",\\n      \\\"amount\\\": 8000,\\n      \\\"category\\\": \\\"salary\\\",\\n      \\\"category_label\\\": \\\"工作 · 工资\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-03-10\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":199,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"month\":\"2025-03\",\"query\":\"团建\",\"exclude_trips\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":199,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"from\\\": \\\"2025-03-01\\\",\\n  \\\"to\\\": \\\"2025-03-31\\\",\\n  \\\"count\\\": 1,\\n  \\\"income\\\": 0,\\n  \\\"expense\\\": 100,\\n  \\\"transactions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc1vd005l04392d5v\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 100,\\n      \\\"category\\\": \\\"lunch\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 午餐\\\",\\n      \\\"note\\\": \\\"团建\\\",\\n      \\\"date\\\": \\\"2025-03-05\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":200,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"month\":\"2025-3\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":200,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"month 应为 YYYY-MM 格式的月份\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":201,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"month\":\"2025-03\",\"category\":\"火星\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":201,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有叫「火星」的分类，用 list_categories 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":202,\"method\":\"tools/call\",\"params\":{\"name\":\"ledger_summary\",\"arguments\":{\"month\":\"2025-03\",\"trend_months\":3}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":202,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"month\\\": \\\"2025-03\\\",\\n  \\\"income\\\": 8000,\\n  \\\"expense\\\": 130,\\n  \\\"balance\\\": 7870,\\n  \\\"daily_average_expense\\\": 4.19,\\n  \\\"previous_month\\\": {\\n    \\\"month\\\": \\\"2025-02\\\",\\n    \\\"income\\\": 0,\\n    \\\"expense\\\": 12.34\\n  },\\n  \\\"by_category\\\": [\\n    {\\n      \\\"key\\\": \\\"food\\\",\\n      \\\"label\\\": \\\"餐饮\\\",\\n      \\\"amount\\\": 130,\\n      \\\"count\\\": 2,\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"lunch\\\",\\n          \\\"label\\\": \\\"午餐\\\",\\n          \\\"amount\\\": 100,\\n          \\\"count\\\": 1\\n        },\\n        {\\n          \\\"key\\\": \\\"food\\\",\\n          \\\"label\\\": \\\"未细分\\\",\\n          \\\"amount\\\": 30,\\n          \\\"count\\\": 1\\n        }\\n      ],\\n      \\\"share\\\": 100\\n    }\\n  ],\\n  \\\"trips\\\": [],\\n  \\\"trend\\\": [\\n    {\\n      \\\"month\\\": \\\"2025-02\\\",\\n      \\\"income\\\": 0,\\n      \\\"expense\\\": 12.34\\n    },\\n    {\\n      \\\"month\\\": \\\"2025-03\\\",\\n      \\\"income\\\": 8000,\\n      \\\"expense\\\": 130\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":203,\"method\":\"tools/call\",\"params\":{\"name\":\"ledger_summary\",\"arguments\":{\"month\":\"2025-03\",\"exclude_trips\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":203,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"month\\\": \\\"2025-03\\\",\\n  \\\"income\\\": 8000,\\n  \\\"expense\\\": 130,\\n  \\\"balance\\\": 7870,\\n  \\\"daily_average_expense\\\": 4.19,\\n  \\\"previous_month\\\": {\\n    \\\"month\\\": \\\"2025-02\\\",\\n    \\\"income\\\": 0,\\n    \\\"expense\\\": 12.34\\n  },\\n  \\\"by_category\\\": [\\n    {\\n      \\\"key\\\": \\\"food\\\",\\n      \\\"label\\\": \\\"餐饮\\\",\\n      \\\"amount\\\": 130,\\n      \\\"count\\\": 2,\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"lunch\\\",\\n          \\\"label\\\": \\\"午餐\\\",\\n          \\\"amount\\\": 100,\\n          \\\"count\\\": 1\\n        },\\n        {\\n          \\\"key\\\": \\\"food\\\",\\n          \\\"label\\\": \\\"未细分\\\",\\n          \\\"amount\\\": 30,\\n          \\\"count\\\": 1\\n        }\\n      ],\\n      \\\"share\\\": 100\\n    }\\n  ],\\n  \\\"trend\\\": [\\n    {\\n      \\\"month\\\": \\\"2025-02\\\",\\n      \\\"income\\\": 0,\\n      \\\"expense\\\": 12.34\\n    },\\n    {\\n      \\\"month\\\": \\\"2025-03\\\",\\n      \\\"income\\\": 8000,\\n      \\\"expense\\\": 130\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":204,\"method\":\"tools/call\",\"params\":{\"name\":\"search\",\"arguments\":{\"query\":\"午餐\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":204,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"results\\\": [\\n    {\\n      \\\"type\\\": \\\"transaction\\\",\\n      \\\"id\\\": \\\"0mxcrc1vd005l04392d5v\\\",\\n      \\\"title\\\": \\\"团建\\\",\\n      \\\"snippet\\\": \\\"餐饮 · 午餐 · ¥100.00\\\",\\n      \\\"date\\\": \\\"2025-03-05\\\",\\n      \\\"category\\\": \\\"lunch\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":205,\"method\":\"tools/call\",\"params\":{\"name\":\"search\",\"arguments\":{\"query\":\"周报\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":205,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"results\\\": [\\n    {\\n      \\\"type\\\": \\\"note\\\",\\n      \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n      \\\"title\\\": \\\"周报\\\",\\n      \\\"snippet\\\": \\\"本周\\\\n写周报 #work\\\\n开会\\\\n项目\\\\n进度\\\\nA\\\\n50%\\\\n重点：上线 #release\\\",\\n      \\\"date\\\": null\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":206,\"method\":\"tools/call\",\"params\":{\"name\":\"search\",\"arguments\":{\"query\":\"  \"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":206,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"query 不能为空\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":207,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"name\":\"东京\",\"start_date\":\"2025-03-01\",\"end_date\":\"2025-03-05\",\"budget\":20000,\"currency\":\"日元\",\"rate\":0.048,\"members\":[\"小王\",\"小李\",\"我\",\"小王\"],\"note\":\"春游\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":207,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"name\\\": \\\"东京\\\"\\n}\"}]}}",
+   "toast": "AI 助手新建了事项「东京」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":208,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"name\":\"x\",\"currency\":\"JPY\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":208,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"用外币时需要大于 0 的 rate（1 单位外币 = 多少人民币）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":209,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"name\":\"x\",\"currency\":\"XYZ\",\"rate\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":209,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"不支持的币种「XYZ」，可用：JPY（日元）、USD（美元）、EUR（欧元）、HKD（港币）、MOP（澳门元）、TWD（新台币）、KRW（韩元）、THB（泰铢）、SGD（新加坡元）、MYR（林吉特）、VND（越南盾）、GBP（英镑）、AUD（澳元）、CAD（加元）、CHF（瑞士法郎）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":210,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"currency\":\"USD\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":210,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"需要 name\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":211,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"name\":\"装修\",\"members\":\"小王\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":211,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"members 应为名字列表\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":212,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_plan\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"title\":\"酒店 4 晚\",\"category\":\"住宿\",\"amount\":60000,\"currency\":\"JPY\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":212,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2p33p6p16306t6a\\\",\\n  \\\"title\\\": \\\"酒店 4 晚\\\"\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」的计划里加了「酒店 4 晚」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":213,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_plan\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"title\":\"机票\",\"category\":\"交通\",\"amount\":3000}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":213,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2qv5z0t4e3k2c0f\\\",\\n  \\\"title\\\": \\\"机票\\\"\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」的计划里加了「机票」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":214,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_plan\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"title\":\"x\",\"currency\":\"USD\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":214,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"这个事项只能用人民币或日元（JPY）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":215,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_plan\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"id\":\"0mxcrc2qv5z0t4e3k2c0f\",\"amount\":3200}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":215,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2qv5z0t4e3k2c0f\\\",\\n  \\\"title\\\": \\\"机票\\\"\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」的计划里修改了「机票」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":216,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":60000,\"category\":\"住宿\",\"date\":\"2025-03-01\",\"plan_id\":\"0mxcrc2p33p6p16306t6a\",\"note\":\"酒店\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":216,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2w22y5z1j632z0i\\\",\\n  \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"amount\\\": 60000,\\n  \\\"currency\\\": \\\"JPY\\\",\\n  \\\"my_share_cny\\\": 960\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」里记了一笔支出：旅行 · 酒店住宿"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":217,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":900,\"currency\":\"CNY\",\"category\":\"晚餐\",\"date\":\"2025-03-02\",\"payer\":\"小王\",\"split_among\":[\"我\",\"小王\"]}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":217,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2xs513y3p1i5r2n\\\",\\n  \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"amount\\\": 900,\\n  \\\"currency\\\": \\\"CNY\\\",\\n  \\\"my_share_cny\\\": 450\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」里记了一笔支出：餐饮 · 晚餐"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":218,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":3000,\"category\":\"门票\",\"date\":\"2025-03-03\",\"payer\":\"小李\",\"split_amounts\":{\"我\":1000,\"小王\":1000,\"小李\":1000}}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":218,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2zj52163o6y565i\\\",\\n  \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"amount\\\": 3000,\\n  \\\"currency\\\": \\\"JPY\\\",\\n  \\\"my_share_cny\\\": 48\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」里记了一笔支出：旅行 · 景点门票"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":219,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":3000,\"date\":\"2025-03-03\",\"split_amounts\":{\"我\":1000}}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":219,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"分摊合计少于总额\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":220,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":30,\"payer\":\"老张\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":220,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"事项「东京」里没有「老张」，成员有：我、小王、小李\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":221,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":30,\"split_among\":[]}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":221,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"split_among 应为非空的名字列表\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":222,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"amount\":30,\"plan_id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":222,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的计划\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":223,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"id\":\"0mxcrc2zj52163o6y565i\",\"amount\":3300}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":223,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"这笔是逐人指定金额的，改总额时请同时给出 split_amounts\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":224,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"id\":\"0mxcrc2xs513y3p1i5r2n\",\"amount\":1000}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":224,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2xs513y3p1i5r2n\\\",\\n  \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"amount\\\": 1000,\\n  \\\"currency\\\": \\\"CNY\\\",\\n  \\\"my_share_cny\\\": 500\\n}\"}]}}",
+   "toast": "AI 助手在事项「东京」里修改了一笔支出：餐饮 · 晚餐"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":225,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip_expense\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"id\":\"nope\",\"amount\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":225,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"事项「东京」里没有 id 为 nope 的支出\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":226,\"method\":\"tools/call\",\"params\":{\"name\":\"record_trip_settlement\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"from\":\"我\",\"to\":\"小李\",\"amount\":50,\"date\":\"2025-03-06\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":226,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc3dh541t0v1s4g03\\\"\\n}\"}]}}",
+   "toast": "AI 助手记录了结算：我 → 小李 ¥50.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":227,\"method\":\"tools/call\",\"params\":{\"name\":\"record_trip_settlement\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"from\":\"me\",\"to\":\"我\",\"amount\":50}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":227,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"付钱和收钱的不能是同一个人\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":228,\"method\":\"tools/call\",\"params\":{\"name\":\"record_trip_settlement\",\"arguments\":{\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\",\"from\":\"我\",\"to\":\"小李\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":228,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"缺少参数 amount\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":229,\"method\":\"tools/call\",\"params\":{\"name\":\"get_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":229,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"name\\\": \\\"东京\\\",\\n  \\\"start_date\\\": \\\"2025-03-01\\\",\\n  \\\"end_date\\\": \\\"2025-03-05\\\",\\n  \\\"budget\\\": 20000,\\n  \\\"currency\\\": \\\"JPY\\\",\\n  \\\"rate\\\": 0.048,\\n  \\\"members\\\": [\\n    \\\"我\\\",\\n    \\\"小王\\\",\\n    \\\"小李\\\"\\n  ],\\n  \\\"note\\\": \\\"春游\\\",\\n  \\\"archived\\\": false,\\n  \\\"plans\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2p33p6p16306t6a\\\",\\n      \\\"title\\\": \\\"酒店 4 晚\\\",\\n      \\\"category\\\": \\\"hotel\\\",\\n      \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n      \\\"amount\\\": 60000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 2880,\\n      \\\"actual_cny\\\": 2880\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2qv5z0t4e3k2c0f\\\",\\n      \\\"title\\\": \\\"机票\\\",\\n      \\\"category\\\": \\\"transport\\\",\\n      \\\"category_label\\\": \\\"交通\\\",\\n      \\\"amount\\\": 3200,\\n      \\\"currency\\\": \\\"CNY\\\",\\n      \\\"amount_cny\\\": 3200,\\n      \\\"actual_cny\\\": 0\\n    }\\n  ],\\n  \\\"expenses\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2zj52163o6y565i\\\",\\n      \\\"date\\\": \\\"2025-03-03\\\",\\n      \\\"category\\\": \\\"ticket\\\",\\n      \\\"category_label\\\": \\\"旅行 · 景点门票\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"amount\\\": 3000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 144,\\n      \\\"my_share_cny\\\": 48,\\n      \\\"payer\\\": \\\"小李\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"amount\\\",\\n        \\\"amounts\\\": {\\n          \\\"我\\\": 1000,\\n          \\\"小王\\\": 1000,\\n          \\\"小李\\\": 1000\\n        },\\n        \\\"currency\\\": \\\"JPY\\\"\\n      },\\n      \\\"plan_id\\\": null\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2xs513y3p1i5r2n\\\",\\n      \\\"date\\\": \\\"2025-03-02\\\",\\n      \\\"category\\\": \\\"dinner\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"amount\\\": 1000,\\n      \\\"currency\\\": \\\"CNY\\\",\\n      \\\"amount_cny\\\": 1000,\\n      \\\"my_share_cny\\\": 500,\\n      \\\"payer\\\": \\\"小王\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"equal\\\",\\n        \\\"among\\\": [\\n          \\\"我\\\",\\n          \\\"小王\\\"\\n        ]\\n      },\\n      \\\"plan_id\\\": null\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2w22y5z1j632z0i\\\",\\n      \\\"date\\\": \\\"2025-03-01\\\",\\n      \\\"category\\\": \\\"hotel\\\",\\n      \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n      \\\"note\\\": \\\"酒店\\\",\\n      \\\"amount\\\": 60000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 2880,\\n      \\\"my_share_cny\\\": 960,\\n      \\\"payer\\\": \\\"我\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"equal\\\",\\n        \\\"among\\\": [\\n          \\\"我\\\",\\n          \\\"小王\\\",\\n          \\\"小李\\\"\\n        ]\\n      },\\n      \\\"plan_id\\\": \\\"0mxcrc2p33p6p16306t6a\\\"\\n    }\\n  ],\\n  \\\"settlements\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc3dh541t0v1s4g03\\\",\\n      \\\"date\\\": \\\"2025-03-06\\\",\\n      \\\"from\\\": \\\"我\\\",\\n      \\\"to\\\": \\\"小李\\\",\\n      \\\"amount_cny\\\": 50\\n    }\\n  ],\\n  \\\"balances\\\": [\\n    {\\n      \\\"member\\\": \\\"我\\\",\\n      \\\"paid_cny\\\": 2880,\\n      \\\"share_cny\\\": 1508,\\n      \\\"net_cny\\\": 1422\\n    },\\n    {\\n      \\\"member\\\": \\\"小王\\\",\\n      \\\"paid_cny\\\": 1000,\\n      \\\"share_cny\\\": 1508,\\n      \\\"net_cny\\\": -508\\n    },\\n    {\\n      \\\"member\\\": \\\"小李\\\",\\n      \\\"paid_cny\\\": 144,\\n      \\\"share_cny\\\": 1008,\\n      \\\"net_cny\\\": -914\\n    }\\n  ],\\n  \\\"suggested_transfers\\\": [\\n    {\\n      \\\"from\\\": \\\"小李\\\",\\n      \\\"to\\\": \\\"我\\\",\\n      \\\"amount_cny\\\": 914\\n    },\\n    {\\n      \\\"from\\\": \\\"小王\\\",\\n      \\\"to\\\": \\\"我\\\",\\n      \\\"amount_cny\\\": 508\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":230,\"method\":\"tools/call\",\"params\":{\"name\":\"list_trips\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":230,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"trips\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n      \\\"name\\\": \\\"东京\\\",\\n      \\\"start_date\\\": \\\"2025-03-01\\\",\\n      \\\"end_date\\\": \\\"2025-03-05\\\",\\n      \\\"budget\\\": 20000,\\n      \\\"planned\\\": 6080,\\n      \\\"spent\\\": 4024,\\n      \\\"my_share\\\": 1508,\\n      \\\"records\\\": 3,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"rate\\\": 0.048,\\n      \\\"members\\\": [\\n        \\\"我\\\",\\n        \\\"小王\\\",\\n        \\\"小李\\\"\\n      ],\\n      \\\"archived\\\": false,\\n      \\\"note\\\": \\\"春游\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":231,\"method\":\"tools/call\",\"params\":{\"name\":\"list_trips\",\"arguments\":{\"include_archived\":false}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":231,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"trips\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n      \\\"name\\\": \\\"东京\\\",\\n      \\\"start_date\\\": \\\"2025-03-01\\\",\\n      \\\"end_date\\\": \\\"2025-03-05\\\",\\n      \\\"budget\\\": 20000,\\n      \\\"planned\\\": 6080,\\n      \\\"spent\\\": 4024,\\n      \\\"my_share\\\": 1508,\\n      \\\"records\\\": 3,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"rate\\\": 0.048,\\n      \\\"members\\\": [\\n        \\\"我\\\",\\n        \\\"小王\\\",\\n        \\\"小李\\\"\\n      ],\\n      \\\"archived\\\": false,\\n      \\\"note\\\": \\\"春游\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":232,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\",\"members\":[\"小王\"]}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":232,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"小李 已有账目或结算，不能移除\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":233,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\",\"currency\":\"CNY\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":233,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"已经有日元的记录，不能更换币种\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":234,\"method\":\"tools/call\",\"params\":{\"name\":\"save_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\",\"name\":\"东京之旅\",\"rate\":0.05,\"archived\":true,\"start_date\":null}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":234,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"name\\\": \\\"东京之旅\\\"\\n}\"}]}}",
+   "toast": "AI 助手修改了事项「东京之旅」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":235,\"method\":\"tools/call\",\"params\":{\"name\":\"get_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":235,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"name\\\": \\\"东京之旅\\\",\\n  \\\"start_date\\\": null,\\n  \\\"end_date\\\": \\\"2025-03-05\\\",\\n  \\\"budget\\\": 20000,\\n  \\\"currency\\\": \\\"JPY\\\",\\n  \\\"rate\\\": 0.05,\\n  \\\"members\\\": [\\n    \\\"我\\\",\\n    \\\"小王\\\",\\n    \\\"小李\\\"\\n  ],\\n  \\\"note\\\": \\\"春游\\\",\\n  \\\"archived\\\": true,\\n  \\\"plans\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2p33p6p16306t6a\\\",\\n      \\\"title\\\": \\\"酒店 4 晚\\\",\\n      \\\"category\\\": \\\"hotel\\\",\\n      \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n      \\\"amount\\\": 60000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 3000,\\n      \\\"actual_cny\\\": 3000\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2qv5z0t4e3k2c0f\\\",\\n      \\\"title\\\": \\\"机票\\\",\\n      \\\"category\\\": \\\"transport\\\",\\n      \\\"category_label\\\": \\\"交通\\\",\\n      \\\"amount\\\": 3200,\\n      \\\"currency\\\": \\\"CNY\\\",\\n      \\\"amount_cny\\\": 3200,\\n      \\\"actual_cny\\\": 0\\n    }\\n  ],\\n  \\\"expenses\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2zj52163o6y565i\\\",\\n      \\\"date\\\": \\\"2025-03-03\\\",\\n      \\\"category\\\": \\\"ticket\\\",\\n      \\\"category_label\\\": \\\"旅行 · 景点门票\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"amount\\\": 3000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 150,\\n      \\\"my_share_cny\\\": 50,\\n      \\\"payer\\\": \\\"小李\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"amount\\\",\\n        \\\"amounts\\\": {\\n          \\\"我\\\": 1000,\\n          \\\"小王\\\": 1000,\\n          \\\"小李\\\": 1000\\n        },\\n        \\\"currency\\\": \\\"JPY\\\"\\n      },\\n      \\\"plan_id\\\": null\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2xs513y3p1i5r2n\\\",\\n      \\\"date\\\": \\\"2025-03-02\\\",\\n      \\\"category\\\": \\\"dinner\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"amount\\\": 1000,\\n      \\\"currency\\\": \\\"CNY\\\",\\n      \\\"amount_cny\\\": 1000,\\n      \\\"my_share_cny\\\": 500,\\n      \\\"payer\\\": \\\"小王\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"equal\\\",\\n        \\\"among\\\": [\\n          \\\"我\\\",\\n          \\\"小王\\\"\\n        ]\\n      },\\n      \\\"plan_id\\\": null\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2w22y5z1j632z0i\\\",\\n      \\\"date\\\": \\\"2025-03-01\\\",\\n      \\\"category\\\": \\\"hotel\\\",\\n      \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n      \\\"note\\\": \\\"酒店\\\",\\n      \\\"amount\\\": 60000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 3000,\\n      \\\"my_share_cny\\\": 1000,\\n      \\\"payer\\\": \\\"我\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"equal\\\",\\n        \\\"among\\\": [\\n          \\\"我\\\",\\n          \\\"小王\\\",\\n          \\\"小李\\\"\\n        ]\\n      },\\n      \\\"plan_id\\\": \\\"0mxcrc2p33p6p16306t6a\\\"\\n    }\\n  ],\\n  \\\"settlements\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc3dh541t0v1s4g03\\\",\\n      \\\"date\\\": \\\"2025-03-06\\\",\\n      \\\"from\\\": \\\"我\\\",\\n      \\\"to\\\": \\\"小李\\\",\\n      \\\"amount_cny\\\": 50\\n    }\\n  ],\\n  \\\"balances\\\": [\\n    {\\n      \\\"member\\\": \\\"我\\\",\\n      \\\"paid_cny\\\": 3000,\\n      \\\"share_cny\\\": 1550,\\n      \\\"net_cny\\\": 1500\\n    },\\n    {\\n      \\\"member\\\": \\\"小王\\\",\\n      \\\"paid_cny\\\": 1000,\\n      \\\"share_cny\\\": 1550,\\n      \\\"net_cny\\\": -550\\n    },\\n    {\\n      \\\"member\\\": \\\"小李\\\",\\n      \\\"paid_cny\\\": 150,\\n      \\\"share_cny\\\": 1050,\\n      \\\"net_cny\\\": -950\\n    }\\n  ],\\n  \\\"suggested_transfers\\\": [\\n    {\\n      \\\"from\\\": \\\"小李\\\",\\n      \\\"to\\\": \\\"我\\\",\\n      \\\"amount_cny\\\": 950\\n    },\\n    {\\n      \\\"from\\\": \\\"小王\\\",\\n      \\\"to\\\": \\\"我\\\",\\n      \\\"amount_cny\\\": 550\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":236,\"method\":\"tools/call\",\"params\":{\"name\":\"list_trips\",\"arguments\":{\"include_archived\":false}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":236,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"trips\\\": []\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":237,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"month\":\"2025-03\",\"trip_id\":\"0mxcrc2gf3o0y0x662n6u\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":237,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"from\\\": \\\"2025-03-01\\\",\\n  \\\"to\\\": \\\"2025-03-31\\\",\\n  \\\"count\\\": 3,\\n  \\\"income\\\": 0,\\n  \\\"expense\\\": 1550,\\n  \\\"transactions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2zj52163o6y565i\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 50,\\n      \\\"category\\\": \\\"ticket\\\",\\n      \\\"category_label\\\": \\\"旅行 · 景点门票\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-03-03\\\",\\n      \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n      \\\"trip\\\": \\\"东京之旅\\\",\\n      \\\"bill_total\\\": 3000,\\n      \\\"bill_currency\\\": \\\"JPY\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2xs513y3p1i5r2n\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 500,\\n      \\\"category\\\": \\\"dinner\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-03-02\\\",\\n      \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n      \\\"trip\\\": \\\"东京之旅\\\",\\n      \\\"bill_total\\\": 1000,\\n      \\\"bill_currency\\\": \\\"CNY\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2w22y5z1j632z0i\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 1000,\\n      \\\"category\\\": \\\"hotel\\\",\\n      \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n      \\\"note\\\": \\\"酒店\\\",\\n      \\\"date\\\": \\\"2025-03-01\\\",\\n      \\\"trip_id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n      \\\"trip\\\": \\\"东京之旅\\\",\\n      \\\"bill_total\\\": 60000,\\n      \\\"bill_currency\\\": \\\"JPY\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":238,\"method\":\"tools/call\",\"params\":{\"name\":\"save_transaction\",\"arguments\":{\"id\":\"0mxcrc2w22y5z1j632z0i\",\"amount\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":238,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"这是事项里的支出，请用 save_trip_expense 修改\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":239,\"method\":\"tools/call\",\"params\":{\"name\":\"ledger_summary\",\"arguments\":{\"month\":\"2025-03\",\"trend_months\":2}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":239,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"month\\\": \\\"2025-03\\\",\\n  \\\"income\\\": 8000,\\n  \\\"expense\\\": 1680,\\n  \\\"balance\\\": 6320,\\n  \\\"daily_average_expense\\\": 54.19,\\n  \\\"previous_month\\\": {\\n    \\\"month\\\": \\\"2025-02\\\",\\n    \\\"income\\\": 0,\\n    \\\"expense\\\": 12.34\\n  },\\n  \\\"by_category\\\": [\\n    {\\n      \\\"key\\\": \\\"travel\\\",\\n      \\\"label\\\": \\\"旅行\\\",\\n      \\\"amount\\\": 1050,\\n      \\\"count\\\": 2,\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"hotel\\\",\\n          \\\"label\\\": \\\"酒店住宿\\\",\\n          \\\"amount\\\": 1000,\\n          \\\"count\\\": 1\\n        },\\n        {\\n          \\\"key\\\": \\\"ticket\\\",\\n          \\\"label\\\": \\\"景点门票\\\",\\n          \\\"amount\\\": 50,\\n          \\\"count\\\": 1\\n        }\\n      ],\\n      \\\"share\\\": 62.5\\n    },\\n    {\\n      \\\"key\\\": \\\"food\\\",\\n      \\\"label\\\": \\\"餐饮\\\",\\n      \\\"amount\\\": 630,\\n      \\\"count\\\": 3,\\n      \\\"subs\\\": [\\n        {\\n          \\\"key\\\": \\\"dinner\\\",\\n          \\\"label\\\": \\\"晚餐\\\",\\n          \\\"amount\\\": 500,\\n          \\\"count\\\": 1\\n        },\\n        {\\n          \\\"key\\\": \\\"lunch\\\",\\n          \\\"label\\\": \\\"午餐\\\",\\n          \\\"amount\\\": 100,\\n          \\\"count\\\": 1\\n        },\\n        {\\n          \\\"key\\\": \\\"food\\\",\\n          \\\"label\\\": \\\"未细分\\\",\\n          \\\"amount\\\": 30,\\n          \\\"count\\\": 1\\n        }\\n      ],\\n      \\\"share\\\": 37.5\\n    }\\n  ],\\n  \\\"trips\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n      \\\"name\\\": \\\"东京之旅\\\",\\n      \\\"my_share\\\": 1550\\n    }\\n  ],\\n  \\\"trend\\\": [\\n    {\\n      \\\"month\\\": \\\"2025-02\\\",\\n      \\\"income\\\": 0,\\n      \\\"expense\\\": 12.34\\n    },\\n    {\\n      \\\"month\\\": \\\"2025-03\\\",\\n      \\\"income\\\": 8000,\\n      \\\"expense\\\": 1680\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":240,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_trip_settlement\",\"arguments\":{\"id\":\"0mxcrc3dh541t0v1s4g03\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":240,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc3dh541t0v1s4g03\\\",\\n  \\\"deleted\\\": true\\n}\"}]}}",
+   "toast": "AI 助手删除了一条结算记录"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":241,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_trip_plan\",\"arguments\":{\"id\":\"0mxcrc2p33p6p16306t6a\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":241,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2p33p6p16306t6a\\\",\\n  \\\"deleted\\\": true\\n}\"}]}}",
+   "toast": "AI 助手删除了一条事项计划"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":242,\"method\":\"tools/call\",\"params\":{\"name\":\"get_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":242,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"name\\\": \\\"东京之旅\\\",\\n  \\\"start_date\\\": null,\\n  \\\"end_date\\\": \\\"2025-03-05\\\",\\n  \\\"budget\\\": 20000,\\n  \\\"currency\\\": \\\"JPY\\\",\\n  \\\"rate\\\": 0.05,\\n  \\\"members\\\": [\\n    \\\"我\\\",\\n    \\\"小王\\\",\\n    \\\"小李\\\"\\n  ],\\n  \\\"note\\\": \\\"春游\\\",\\n  \\\"archived\\\": true,\\n  \\\"plans\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2qv5z0t4e3k2c0f\\\",\\n      \\\"title\\\": \\\"机票\\\",\\n      \\\"category\\\": \\\"transport\\\",\\n      \\\"category_label\\\": \\\"交通\\\",\\n      \\\"amount\\\": 3200,\\n      \\\"currency\\\": \\\"CNY\\\",\\n      \\\"amount_cny\\\": 3200,\\n      \\\"actual_cny\\\": 0\\n    }\\n  ],\\n  \\\"expenses\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc2zj52163o6y565i\\\",\\n      \\\"date\\\": \\\"2025-03-03\\\",\\n      \\\"category\\\": \\\"ticket\\\",\\n      \\\"category_label\\\": \\\"旅行 · 景点门票\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"amount\\\": 3000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 150,\\n      \\\"my_share_cny\\\": 50,\\n      \\\"payer\\\": \\\"小李\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"amount\\\",\\n        \\\"amounts\\\": {\\n          \\\"我\\\": 1000,\\n          \\\"小王\\\": 1000,\\n          \\\"小李\\\": 1000\\n        },\\n        \\\"currency\\\": \\\"JPY\\\"\\n      },\\n      \\\"plan_id\\\": null\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2xs513y3p1i5r2n\\\",\\n      \\\"date\\\": \\\"2025-03-02\\\",\\n      \\\"category\\\": \\\"dinner\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"amount\\\": 1000,\\n      \\\"currency\\\": \\\"CNY\\\",\\n      \\\"amount_cny\\\": 1000,\\n      \\\"my_share_cny\\\": 500,\\n      \\\"payer\\\": \\\"小王\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"equal\\\",\\n        \\\"among\\\": [\\n          \\\"我\\\",\\n          \\\"小王\\\"\\n        ]\\n      },\\n      \\\"plan_id\\\": null\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc2w22y5z1j632z0i\\\",\\n      \\\"date\\\": \\\"2025-03-01\\\",\\n      \\\"category\\\": \\\"hotel\\\",\\n      \\\"category_label\\\": \\\"旅行 · 酒店住宿\\\",\\n      \\\"note\\\": \\\"酒店\\\",\\n      \\\"amount\\\": 60000,\\n      \\\"currency\\\": \\\"JPY\\\",\\n      \\\"amount_cny\\\": 3000,\\n      \\\"my_share_cny\\\": 1000,\\n      \\\"payer\\\": \\\"我\\\",\\n      \\\"split\\\": {\\n        \\\"mode\\\": \\\"equal\\\",\\n        \\\"among\\\": [\\n          \\\"我\\\",\\n          \\\"小王\\\",\\n          \\\"小李\\\"\\n        ]\\n      },\\n      \\\"plan_id\\\": \\\"0mxcrc2p33p6p16306t6a\\\"\\n    }\\n  ],\\n  \\\"settlements\\\": [],\\n  \\\"balances\\\": [\\n    {\\n      \\\"member\\\": \\\"我\\\",\\n      \\\"paid_cny\\\": 3000,\\n      \\\"share_cny\\\": 1550,\\n      \\\"net_cny\\\": 1450\\n    },\\n    {\\n      \\\"member\\\": \\\"小王\\\",\\n      \\\"paid_cny\\\": 1000,\\n      \\\"share_cny\\\": 1550,\\n      \\\"net_cny\\\": -550\\n    },\\n    {\\n      \\\"member\\\": \\\"小李\\\",\\n      \\\"paid_cny\\\": 150,\\n      \\\"share_cny\\\": 1050,\\n      \\\"net_cny\\\": -900\\n    }\\n  ],\\n  \\\"suggested_transfers\\\": [\\n    {\\n      \\\"from\\\": \\\"小李\\\",\\n      \\\"to\\\": \\\"我\\\",\\n      \\\"amount_cny\\\": 900\\n    },\\n    {\\n      \\\"from\\\": \\\"小王\\\",\\n      \\\"to\\\": \\\"我\\\",\\n      \\\"amount_cny\\\": 550\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":243,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_transaction\",\"arguments\":{\"id\":\"0mxcrc1x4685m1n4o0m2i\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":243,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc1x4685m1n4o0m2i\\\",\\n  \\\"deleted\\\": true\\n}\"}]}}",
+   "toast": "AI 助手删除了一笔账目：工作 · 工资 ¥8000.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":244,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_transaction\",\"arguments\":{\"id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":244,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的账目\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":245,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":245,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc2gf3o0y0x662n6u\\\",\\n  \\\"deleted\\\": true\\n}\"}]}}",
+   "toast": "AI 助手删除了事项「东京之旅」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":246,\"method\":\"tools/call\",\"params\":{\"name\":\"get_trip\",\"arguments\":{\"id\":\"0mxcrc2gf3o0y0x662n6u\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":246,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 0mxcrc2gf3o0y0x662n6u 的事项，用 list_trips 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":247,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"Spotify\",\"amount\":15,\"category\":\"影音会员\",\"start_date\":\"2025-01-15\",\"stopped_on\":\"2025-04-01\",\"backfill\":true,\"note\":\"家庭\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":247,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z\\\",\\n  \\\"name\\\": \\\"Spotify\\\",\\n  \\\"amount\\\": 15,\\n  \\\"cycle\\\": \\\"每月\\\",\\n  \\\"unit\\\": \\\"month\\\",\\n  \\\"every\\\": 1,\\n  \\\"category\\\": \\\"vip\\\",\\n  \\\"category_label\\\": \\\"娱乐 · 影音会员\\\",\\n  \\\"per_month\\\": 15,\\n  \\\"per_year\\\": 180,\\n  \\\"start_date\\\": \\\"2025-01-15\\\",\\n  \\\"next_charge\\\": null,\\n  \\\"stopped_on\\\": \\\"2025-04-01\\\",\\n  \\\"charges_recorded\\\": 3,\\n  \\\"paid_total\\\": 45,\\n  \\\"note\\\": \\\"家庭\\\",\\n  \\\"recorded_charges\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z-20250115\\\",\\n      \\\"date\\\": \\\"2025-01-15\\\",\\n      \\\"amount\\\": 15\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z-20250215\\\",\\n      \\\"date\\\": \\\"2025-02-15\\\",\\n      \\\"amount\\\": 15\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z-20250315\\\",\\n      \\\"date\\\": \\\"2025-03-15\\\",\\n      \\\"amount\\\": 15\\n    }\\n  ],\\n  \\\"removed_charges\\\": []\\n}\"}]}}",
+   "toast": "AI 助手记了 3 笔扣款，共 ¥45.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":248,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"Claude\",\"amount\":20,\"currency\":\"usd\",\"rate\":7.2,\"start_date\":\"2025-01-10\",\"stopped_on\":\"2025-02-01\",\"backfill\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":248,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc40h2q130r693u1h\\\",\\n  \\\"name\\\": \\\"Claude\\\",\\n  \\\"amount\\\": 144,\\n  \\\"original_amount\\\": 20,\\n  \\\"currency\\\": \\\"USD\\\",\\n  \\\"rate\\\": 7.2,\\n  \\\"cycle\\\": \\\"每月\\\",\\n  \\\"unit\\\": \\\"month\\\",\\n  \\\"every\\\": 1,\\n  \\\"category\\\": \\\"software\\\",\\n  \\\"category_label\\\": \\\"通讯 · 软件订阅\\\",\\n  \\\"per_month\\\": 144,\\n  \\\"per_year\\\": 1728,\\n  \\\"start_date\\\": \\\"2025-01-10\\\",\\n  \\\"next_charge\\\": null,\\n  \\\"stopped_on\\\": \\\"2025-02-01\\\",\\n  \\\"charges_recorded\\\": 1,\\n  \\\"paid_total\\\": 144,\\n  \\\"recorded_charges\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc40h2q130r693u1h-20250110\\\",\\n      \\\"date\\\": \\\"2025-01-10\\\",\\n      \\\"amount\\\": 144\\n    }\\n  ],\\n  \\\"removed_charges\\\": []\\n}\"}]}}",
+   "toast": "AI 助手记了 1 笔扣款，共 ¥144.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":249,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"Yearly\",\"amount\":120,\"unit\":\"year\",\"start_date\":\"2024-06-01\",\"stopped_on\":\"2025-07-01\",\"backfill\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":249,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc42j2p0l506k2b3j\\\",\\n  \\\"name\\\": \\\"Yearly\\\",\\n  \\\"amount\\\": 120,\\n  \\\"cycle\\\": \\\"每年\\\",\\n  \\\"unit\\\": \\\"year\\\",\\n  \\\"every\\\": 1,\\n  \\\"category\\\": \\\"software\\\",\\n  \\\"category_label\\\": \\\"通讯 · 软件订阅\\\",\\n  \\\"per_month\\\": 10,\\n  \\\"per_year\\\": 120,\\n  \\\"start_date\\\": \\\"2024-06-01\\\",\\n  \\\"next_charge\\\": null,\\n  \\\"stopped_on\\\": \\\"2025-07-01\\\",\\n  \\\"charges_recorded\\\": 2,\\n  \\\"paid_total\\\": 240,\\n  \\\"recorded_charges\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc42j2p0l506k2b3j-20240601\\\",\\n      \\\"date\\\": \\\"2024-06-01\\\",\\n      \\\"amount\\\": 120\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc42j2p0l506k2b3j-20250601\\\",\\n      \\\"date\\\": \\\"2025-06-01\\\",\\n      \\\"amount\\\": 120\\n    }\\n  ],\\n  \\\"removed_charges\\\": []\\n}\"}]}}",
+   "toast": "AI 助手记了 2 笔扣款，共 ¥240.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":250,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"id\":\"0mxcrc3yo4s492c0c2e5z\",\"note\":\"个人\",\"amount\":16}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":250,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z\\\",\\n  \\\"name\\\": \\\"Spotify\\\",\\n  \\\"amount\\\": 16,\\n  \\\"cycle\\\": \\\"每月\\\",\\n  \\\"unit\\\": \\\"month\\\",\\n  \\\"every\\\": 1,\\n  \\\"category\\\": \\\"vip\\\",\\n  \\\"category_label\\\": \\\"娱乐 · 影音会员\\\",\\n  \\\"per_month\\\": 16,\\n  \\\"per_year\\\": 192,\\n  \\\"start_date\\\": \\\"2025-01-15\\\",\\n  \\\"next_charge\\\": null,\\n  \\\"stopped_on\\\": \\\"2025-04-01\\\",\\n  \\\"charges_recorded\\\": 3,\\n  \\\"paid_total\\\": 45,\\n  \\\"note\\\": \\\"个人\\\",\\n  \\\"recorded_charges\\\": [],\\n  \\\"removed_charges\\\": []\\n}\"}]}}",
+   "toast": "AI 助手修改了订阅「Spotify」"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":251,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"id\":\"0mxcrc3yo4s492c0c2e5z\",\"stopped_on\":\"2025-02-20\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":251,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z\\\",\\n  \\\"name\\\": \\\"Spotify\\\",\\n  \\\"amount\\\": 16,\\n  \\\"cycle\\\": \\\"每月\\\",\\n  \\\"unit\\\": \\\"month\\\",\\n  \\\"every\\\": 1,\\n  \\\"category\\\": \\\"vip\\\",\\n  \\\"category_label\\\": \\\"娱乐 · 影音会员\\\",\\n  \\\"per_month\\\": 16,\\n  \\\"per_year\\\": 192,\\n  \\\"start_date\\\": \\\"2025-01-15\\\",\\n  \\\"next_charge\\\": null,\\n  \\\"stopped_on\\\": \\\"2025-02-20\\\",\\n  \\\"charges_recorded\\\": 2,\\n  \\\"paid_total\\\": 30,\\n  \\\"note\\\": \\\"个人\\\",\\n  \\\"recorded_charges\\\": [],\\n  \\\"removed_charges\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z-20250315\\\",\\n      \\\"date\\\": \\\"2025-03-15\\\",\\n      \\\"amount\\\": 15\\n    }\\n  ]\\n}\"}]}}",
+   "toast": "AI 助手删掉了停用日之后的 1 笔扣款，共 ¥15.00"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":252,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"id\":\"0mxcrc3yo4s492c0c2e5z\",\"backfill\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":252,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"backfill 只用于新建；要补记已有订阅的扣款请用 save_transaction\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":253,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"amount\":5}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":253,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"需要 name\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":254,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\",\"amount\":5,\"category\":\"音乐\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":254,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有叫「音乐」的支出分类，用 list_categories 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":255,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":255,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"需要大于 0 的 amount\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":256,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\",\"amount\":5,\"unit\":\"day\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":256,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"unit 只能是 week、month 或 year\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":257,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\",\"amount\":5,\"every\":0}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":257,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"every 应为 1 到 120 的整数\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":258,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\",\"amount\":5,\"currency\":\"USD\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":258,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"用外币时需要大于 0 的 rate（1 单位外币 = 多少人民币）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":259,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\",\"amount\":5,\"currency\":\"BTC\",\"rate\":1}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":259,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"不支持的币种「BTC」，可用：JPY（日元）、USD（美元）、EUR（欧元）、HKD（港币）、MOP（澳门元）、TWD（新台币）、KRW（韩元）、THB（泰铢）、SGD（新加坡元）、MYR（林吉特）、VND（越南盾）、GBP（英镑）、AUD（澳元）、CAD（加元）、CHF（瑞士法郎）\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":260,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"id\":\"nope\",\"name\":\"X\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":260,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的订阅，用 list_subscriptions 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":261,\"method\":\"tools/call\",\"params\":{\"name\":\"save_subscription\",\"arguments\":{\"name\":\"X\",\"amount\":5,\"start_date\":\"2025-03-01\",\"stopped_on\":\"2025-02-01\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":261,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"stopped_on 不能早于 start_date\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":262,\"method\":\"tools/call\",\"params\":{\"name\":\"list_subscriptions\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":262,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"monthly_total\\\": 0,\\n  \\\"yearly_total\\\": 0,\\n  \\\"subscriptions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z\\\",\\n      \\\"name\\\": \\\"Spotify\\\",\\n      \\\"amount\\\": 16,\\n      \\\"cycle\\\": \\\"每月\\\",\\n      \\\"unit\\\": \\\"month\\\",\\n      \\\"every\\\": 1,\\n      \\\"category\\\": \\\"vip\\\",\\n      \\\"category_label\\\": \\\"娱乐 · 影音会员\\\",\\n      \\\"per_month\\\": 16,\\n      \\\"per_year\\\": 192,\\n      \\\"start_date\\\": \\\"2025-01-15\\\",\\n      \\\"next_charge\\\": null,\\n      \\\"stopped_on\\\": \\\"2025-02-20\\\",\\n      \\\"charges_recorded\\\": 2,\\n      \\\"paid_total\\\": 30,\\n      \\\"note\\\": \\\"个人\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc40h2q130r693u1h\\\",\\n      \\\"name\\\": \\\"Claude\\\",\\n      \\\"amount\\\": 144,\\n      \\\"original_amount\\\": 20,\\n      \\\"currency\\\": \\\"USD\\\",\\n      \\\"rate\\\": 7.2,\\n      \\\"cycle\\\": \\\"每月\\\",\\n      \\\"unit\\\": \\\"month\\\",\\n      \\\"every\\\": 1,\\n      \\\"category\\\": \\\"software\\\",\\n      \\\"category_label\\\": \\\"通讯 · 软件订阅\\\",\\n      \\\"per_month\\\": 144,\\n      \\\"per_year\\\": 1728,\\n      \\\"start_date\\\": \\\"2025-01-10\\\",\\n      \\\"next_charge\\\": null,\\n      \\\"stopped_on\\\": \\\"2025-02-01\\\",\\n      \\\"charges_recorded\\\": 1,\\n      \\\"paid_total\\\": 144\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc42j2p0l506k2b3j\\\",\\n      \\\"name\\\": \\\"Yearly\\\",\\n      \\\"amount\\\": 120,\\n      \\\"cycle\\\": \\\"每年\\\",\\n      \\\"unit\\\": \\\"year\\\",\\n      \\\"every\\\": 1,\\n      \\\"category\\\": \\\"software\\\",\\n      \\\"category_label\\\": \\\"通讯 · 软件订阅\\\",\\n      \\\"per_month\\\": 10,\\n      \\\"per_year\\\": 120,\\n      \\\"start_date\\\": \\\"2024-06-01\\\",\\n      \\\"next_charge\\\": null,\\n      \\\"stopped_on\\\": \\\"2025-07-01\\\",\\n      \\\"charges_recorded\\\": 2,\\n      \\\"paid_total\\\": 240\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":263,\"method\":\"tools/call\",\"params\":{\"name\":\"list_subscriptions\",\"arguments\":{\"include_stopped\":false}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":263,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"monthly_total\\\": 0,\\n  \\\"yearly_total\\\": 0,\\n  \\\"subscriptions\\\": []\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":264,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":{\"from\":\"2025-01-01\",\"to\":\"2025-02-28\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":264,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"from\\\": \\\"2025-01-01\\\",\\n  \\\"to\\\": \\\"2025-02-28\\\",\\n  \\\"count\\\": 4,\\n  \\\"income\\\": 0,\\n  \\\"expense\\\": 186.34,\\n  \\\"transactions\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z-20250215\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 15,\\n      \\\"category\\\": \\\"vip\\\",\\n      \\\"category_label\\\": \\\"娱乐 · 影音会员\\\",\\n      \\\"note\\\": \\\"Spotify\\\",\\n      \\\"date\\\": \\\"2025-02-15\\\",\\n      \\\"subscription_id\\\": \\\"0mxcrc3yo4s492c0c2e5z\\\",\\n      \\\"subscription\\\": \\\"Spotify\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc20m6s1n4j32085r\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 12.34,\\n      \\\"category\\\": \\\"dinner\\\",\\n      \\\"category_label\\\": \\\"餐饮 · 晚餐\\\",\\n      \\\"note\\\": \\\"\\\",\\n      \\\"date\\\": \\\"2025-02-11\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc3yo4s492c0c2e5z-20250115\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 15,\\n      \\\"category\\\": \\\"vip\\\",\\n      \\\"category_label\\\": \\\"娱乐 · 影音会员\\\",\\n      \\\"note\\\": \\\"Spotify\\\",\\n      \\\"date\\\": \\\"2025-01-15\\\",\\n      \\\"subscription_id\\\": \\\"0mxcrc3yo4s492c0c2e5z\\\",\\n      \\\"subscription\\\": \\\"Spotify\\\"\\n    },\\n    {\\n      \\\"id\\\": \\\"0mxcrc40h2q130r693u1h-20250110\\\",\\n      \\\"type\\\": \\\"expense\\\",\\n      \\\"amount\\\": 144,\\n      \\\"category\\\": \\\"software\\\",\\n      \\\"category_label\\\": \\\"通讯 · 软件订阅\\\",\\n      \\\"note\\\": \\\"Claude\\\",\\n      \\\"date\\\": \\\"2025-01-10\\\",\\n      \\\"subscription_id\\\": \\\"0mxcrc40h2q130r693u1h\\\",\\n      \\\"subscription\\\": \\\"Claude\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":265,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_subscription\",\"arguments\":{\"id\":\"0mxcrc40h2q130r693u1h\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":265,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrc40h2q130r693u1h\\\",\\n  \\\"deleted\\\": true,\\n  \\\"charges_deleted\\\": 1\\n}\"}]}}",
+   "toast": "AI 助手删除了订阅「Claude」及其 1 笔扣款"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":266,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_subscription\",\"arguments\":{\"id\":\"0mxcrc40h2q130r693u1h\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":266,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 0mxcrc40h2q130r693u1h 的订阅，用 list_subscriptions 查看\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":267,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_folder\",\"arguments\":{\"id\":\"0mxcrbz6u0r64424r3i2a\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":267,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": \\\"0mxcrbz6u0r64424r3i2a\\\",\\n  \\\"folders_deleted\\\": 2,\\n  \\\"notes_trashed\\\": 1\\n}\"}]}}",
+   "toast": "AI 助手删除了文件夹「工作」，1 篇笔记移到了回收站"
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":268,\"method\":\"tools/call\",\"params\":{\"name\":\"delete_folder\",\"arguments\":{\"id\":\"nope\"}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":268,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"没有 id 为 nope 的文件夹\"}],\"isError\":true}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":269,\"method\":\"tools/call\",\"params\":{\"name\":\"list_folders\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":269,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"folders\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbza95103181x4s53\\\",\\n      \\\"name\\\": \\\"生活\\\",\\n      \\\"parent_id\\\": null,\\n      \\\"path\\\": \\\"生活\\\",\\n      \\\"notes\\\": 0\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":270,\"method\":\"tools/call\",\"params\":{\"name\":\"list_notes\",\"arguments\":{\"trash\":true}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":270,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"total\\\": 1,\\n  \\\"offset\\\": 0,\\n  \\\"notes\\\": [\\n    {\\n      \\\"id\\\": \\\"0mxcrbzq9112w1d5u3k5i\\\",\\n      \\\"kind\\\": \\\"note\\\",\\n      \\\"title\\\": \\\"周报\\\",\\n      \\\"folder_id\\\": \\\"0mxcrbz8j3j58336p0826\\\",\\n      \\\"folder\\\": null,\\n      \\\"tags\\\": [\\n        \\\"work\\\",\\n        \\\"release\\\"\\n      ],\\n      \\\"pinned\\\": true,\\n      \\\"snippet\\\": \\\"本周\\\\n写周报 #work\\\\n开会\\\\n项目\\\\n进度\\\\nA\\\\n50%\\\\n重点：上线 #release\\\",\\n      \\\"chars\\\": 42,\\n      \\\"created\\\": \\\"2026-12-06 20:15\\\",\\n      \\\"updated\\\": \\\"2026-12-06 20:15\\\"\\n    }\\n  ]\\n}\"}]}}",
+   "toast": null
+  },
+  {
+   "line": "{\"jsonrpc\":\"2.0\",\"id\":271,\"method\":\"tools/call\",\"params\":{\"name\":\"get_overview\",\"arguments\":{}}}",
+   "reply": "{\"jsonrpc\":\"2.0\",\"id\":271,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"today\\\": \\\"2026-12-06\\\",\\n  \\\"weekday\\\": \\\"周日\\\",\\n  \\\"notes\\\": 3,\\n  \\\"folders\\\": 1,\\n  \\\"trash\\\": 1,\\n  \\\"journal_days_this_month\\\": 0,\\n  \\\"journal_today\\\": false,\\n  \\\"todos\\\": {\\n    \\\"due_today_or_overdue\\\": 0,\\n    \\\"upcoming\\\": 0,\\n    \\\"open\\\": 1,\\n    \\\"done\\\": 1\\n  },\\n  \\\"this_month\\\": {\\n    \\\"month\\\": \\\"2026-12\\\",\\n    \\\"income\\\": 0,\\n    \\\"expense\\\": 5,\\n    \\\"balance\\\": -5\\n  },\\n  \\\"active_trips\\\": []\\n}\"}]}}",
+   "toast": null
+  }
+ ]
+}

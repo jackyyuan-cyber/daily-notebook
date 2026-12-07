@@ -1,0 +1,3918 @@
+{
+ "markdown": [
+  {
+   "input": "",
+   "blocks": [],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "input": "   ",
+   "blocks": [],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "input": "hello",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "hello"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]}]}",
+    "text": "hello",
+    "prose": "hello",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "hello"
+  },
+  {
+   "input": "# Hi\n\nSome **bold** and *it* text #tag\n\n- [ ] task\n- [x] done\n\n1. a\n2. b",
+   "blocks": [
+    {
+     "type": "heading",
+     "attrs": {
+      "level": 1
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "Hi"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Some "
+      },
+      {
+       "type": "text",
+       "text": "bold",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " and "
+      },
+      {
+       "type": "text",
+       "text": "it",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " text #tag"
+      }
+     ]
+    },
+    {
+     "type": "taskList",
+     "content": [
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": false
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "task"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": true
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "done"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "orderedList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "a"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "b"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"heading\",\"attrs\":{\"level\":1},\"content\":[{\"type\":\"text\",\"text\":\"Hi\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Some \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"bold\"},{\"type\":\"text\",\"text\":\" and \"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"it\"},{\"type\":\"text\",\"text\":\" text #tag\"}]},{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"task\"}]}]},{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]}]}]},{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]}]}",
+    "text": "Hi\nSome bold and it text #tag\ntask\ndone\na\nb",
+    "prose": "Hi\nSome bold and it text #tag\n\n\ntask\n\ndone\n\n\na\n\nb",
+    "tags": [
+     "tag"
+    ],
+    "openTasks": [
+     "task"
+    ]
+   },
+   "markdown": "# Hi\n\nSome **bold** and *it* text #tag\n\n- [ ] task\n- [x] done\n\n1. a\n2. b"
+  },
+  {
+   "input": "## Two\n### Three\n#### Four",
+   "blocks": [
+    {
+     "type": "heading",
+     "attrs": {
+      "level": 2
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "Two"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "attrs": {
+      "level": 3
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "Three"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Four"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"Two\"}]},{\"type\":\"heading\",\"attrs\":{\"level\":3},\"content\":[{\"type\":\"text\",\"text\":\"Three\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Four\"}]}]}",
+    "text": "Two\nThree\nFour",
+    "prose": "Two\nThree\nFour",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "## Two\n\n### Three\n\nFour"
+  },
+  {
+   "input": "Setext\n===\n\nSub\n---",
+   "blocks": [
+    {
+     "type": "heading",
+     "attrs": {
+      "level": 1
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "Setext"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "attrs": {
+      "level": 2
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "Sub"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"heading\",\"attrs\":{\"level\":1},\"content\":[{\"type\":\"text\",\"text\":\"Setext\"}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"Sub\"}]}]}",
+    "text": "Setext\nSub",
+    "prose": "Setext\nSub",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "# Setext\n\n## Sub"
+  },
+  {
+   "input": "a  \nb\\\nc",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      },
+      {
+       "type": "hardBreak"
+      },
+      {
+       "type": "text",
+       "text": "b"
+      },
+      {
+       "type": "hardBreak"
+      },
+      {
+       "type": "text",
+       "text": "c"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"},{\"type\":\"hardBreak\"},{\"type\":\"text\",\"text\":\"b\"},{\"type\":\"hardBreak\"},{\"type\":\"text\",\"text\":\"c\"}]}]}",
+    "text": "a\nb\nc",
+    "prose": "a\nb\nc",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "a  \nb  \nc"
+  },
+  {
+   "input": "line one\nline two",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "line one\nline two"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"line one\\nline two\"}]}]}",
+    "text": "line one\nline two",
+    "prose": "line one\nline two",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "line one\nline two"
+  },
+  {
+   "input": "**bold** __bold__ *it* _it_ ~~strike~~ `code` ==mark== <u>under</u>",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "bold",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "bold",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "it",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "it",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "strike",
+       "marks": [
+        {
+         "type": "strike"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "code",
+       "marks": [
+        {
+         "type": "code"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "mark",
+       "marks": [
+        {
+         "type": "highlight"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "under",
+       "marks": [
+        {
+         "type": "underline"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"bold\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"bold\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"it\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"it\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"strike\"}],\"text\":\"strike\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"code\"}],\"text\":\"code\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"highlight\"}],\"text\":\"mark\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"underline\"}],\"text\":\"under\"}]}]}",
+    "text": "bold bold it it strike code mark under",
+    "prose": "bold bold it it strike code mark under",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "**bold** **bold** *it* *it* ~~strike~~ `code` ==mark== <u>under</u>"
+  },
+  {
+   "input": "***both*** **bold *nested* bold** *it **b** it*",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "both",
+       "marks": [
+        {
+         "type": "bold"
+        },
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "bold ",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "nested",
+       "marks": [
+        {
+         "type": "italic"
+        },
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " bold",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "it ",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "b",
+       "marks": [
+        {
+         "type": "bold"
+        },
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " it",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"italic\"}],\"text\":\"both\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"bold \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"italic\"}],\"text\":\"nested\"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\" bold\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"it \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"italic\"}],\"text\":\"b\"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\" it\"}]}]}",
+    "text": "both bold nested bold it b it",
+    "prose": "both bold nested bold it b it",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "***both*** **bold *nested* bold** *it **b** it*"
+  },
+  {
+   "input": "**`a`**",
+   "error": "Invalid collection of marks for node text: bold,code"
+  },
+  {
+   "input": "`` a ` b ``",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "a ` b",
+       "marks": [
+        {
+         "type": "code"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"code\"}],\"text\":\"a ` b\"}]}]}",
+    "text": "a ` b",
+    "prose": "a ` b",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "``a ` b``"
+  },
+  {
+   "input": "[link](https://example.com) [t](https://e.com \"Title\") <https://auto.link> www.example.com",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "link",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://example.com",
+          "title": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "t",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://e.com",
+          "title": "Title"
+         }
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "https://auto.link",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://auto.link",
+          "title": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " "
+      },
+      {
+       "type": "text",
+       "text": "www.example.com",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "http://www.example.com",
+          "title": null
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://example.com\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"link\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://e.com\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":\"Title\"}}],\"text\":\"t\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://auto.link\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"https://auto.link\"},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"http://www.example.com\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"www.example.com\"}]}]}",
+    "text": "link t https://auto.link www.example.com",
+    "prose": "link t https://auto.link www.example.com",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "[link](https://example.com) [t](https://e.com \"Title\") [https://auto.link](https://auto.link) [www.example.com](http://www.example.com)"
+  },
+  {
+   "input": "**[bold link](https://x.y)** and [**inner**](https://x.y)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "bold link",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://x.y",
+          "title": null
+         }
+        },
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " and "
+      },
+      {
+       "type": "text",
+       "text": "inner",
+       "marks": [
+        {
+         "type": "bold"
+        },
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://x.y",
+          "title": null
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://x.y\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}},{\"type\":\"bold\"}],\"text\":\"bold link\"},{\"type\":\"text\",\"text\":\" and \"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://x.y\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}},{\"type\":\"bold\"}],\"text\":\"inner\"}]}]}",
+    "text": "bold link and inner",
+    "prose": "bold link and inner",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "[**bold link**](https://x.y) and [**inner**](https://x.y)"
+  },
+  {
+   "input": "> quote\n> more\n>\n> second",
+   "blocks": [
+    {
+     "type": "blockquote",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "quote\nmore"
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "second"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"blockquote\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"quote\\nmore\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"second\"}]}]}]}",
+    "text": "quote\nmore\nsecond",
+    "prose": "\nquote\nmore\nsecond",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "> quote\n> more\n>\n> second"
+  },
+  {
+   "input": ">",
+   "error": "Invalid content for node blockquote: <>"
+  },
+  {
+   "input": "> - a\n> - b",
+   "blocks": [
+    {
+     "type": "blockquote",
+     "content": [
+      {
+       "type": "bulletList",
+       "content": [
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "a"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "listItem",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "b"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"blockquote\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]}]}]}",
+    "text": "a\nb",
+    "prose": "\n\n\na\n\nb",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "> - a\n> - b"
+  },
+  {
+   "input": "- a\n- b\n  - c\n  - d\n- e",
+   "blocks": [
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "a"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "b"
+          }
+         ]
+        },
+        {
+         "type": "bulletList",
+         "content": [
+          {
+           "type": "listItem",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "c"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "listItem",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "d"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "e"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"d\"}]}]}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"e\"}]}]}]}]}",
+    "text": "a\nb\nc\nd\ne",
+    "prose": "\n\na\n\nb\n\n\nc\n\nd\n\ne",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "- a\n- b\n  - c\n  - d\n- e"
+  },
+  {
+   "input": "* star\n+ plus",
+   "blocks": [
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "star"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "plus"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"star\"}]}]}]},{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"plus\"}]}]}]}]}",
+    "text": "star\nplus",
+    "prose": "\n\nstar\n\n\nplus",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "- star\n\n- plus"
+  },
+  {
+   "input": "1. one\n2. two\n   1. nested\n3. three",
+   "blocks": [
+    {
+     "type": "orderedList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "one"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "two"
+          }
+         ]
+        },
+        {
+         "type": "orderedList",
+         "content": [
+          {
+           "type": "listItem",
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "nested"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "three"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"two\"}]},{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"nested\"}]}]}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"three\"}]}]}]}]}",
+    "text": "one\ntwo\nnested\nthree",
+    "prose": "\n\none\n\ntwo\n\n\nnested\n\nthree",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "1. one\n2. two\n   1. nested\n3. three"
+  },
+  {
+   "input": "3. three\n4. four",
+   "blocks": [
+    {
+     "type": "orderedList",
+     "attrs": {
+      "start": 3
+     },
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "three"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "four"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":3,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"three\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"four\"}]}]}]}]}",
+    "text": "three\nfour",
+    "prose": "\n\nthree\n\nfour",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "3. three\n4. four"
+  },
+  {
+   "input": "1. ",
+   "error": "Invalid content for node listItem: <>"
+  },
+  {
+   "input": "- [ ] open\n  - [x] nested done\n- [ ] another #work",
+   "blocks": [
+    {
+     "type": "taskList",
+     "content": [
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": false
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "open"
+          }
+         ]
+        },
+        {
+         "type": "taskList",
+         "content": [
+          {
+           "type": "taskItem",
+           "attrs": {
+            "checked": true
+           },
+           "content": [
+            {
+             "type": "paragraph",
+             "content": [
+              {
+               "type": "text",
+               "text": "nested done"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": false
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "another #work"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"open\"}]},{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"nested done\"}]}]}]}]},{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"another #work\"}]}]}]}]}",
+    "text": "open\nnested done\nanother #work",
+    "prose": "\n\nopen\n\n\nnested done\n\nanother #work",
+    "tags": [
+     "work"
+    ],
+    "openTasks": [
+     "open",
+     "another #work"
+    ]
+   },
+   "markdown": "- [ ] open\n  - [x] nested done\n- [ ] another #work"
+  },
+  {
+   "input": "- [ ] task\n\n  continued para",
+   "blocks": [
+    {
+     "type": "taskList",
+     "content": [
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": false
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "task"
+          }
+         ]
+        },
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "continued para"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"task\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"continued para\"}]}]}]}]}",
+    "text": "task\ncontinued para",
+    "prose": "\n\ntask\ncontinued para",
+    "tags": [],
+    "openTasks": [
+     "taskcontinued para"
+    ]
+   },
+   "markdown": "- [ ] task\n\n  continued para"
+  },
+  {
+   "input": "- plain\n- [ ] task\n- plain again",
+   "blocks": [
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "plain"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "taskList",
+     "content": [
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": false
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "task"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "plain again"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"plain\"}]}]}]},{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"task\"}]}]}]},{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"plain again\"}]}]}]}]}",
+    "text": "plain\ntask\nplain again",
+    "prose": "\n\nplain\n\n\ntask\n\n\nplain again",
+    "tags": [],
+    "openTasks": [
+     "task"
+    ]
+   },
+   "markdown": "- plain\n\n- [ ] task\n\n- plain again"
+  },
+  {
+   "input": "```js\nconst a = 1;\n```",
+   "blocks": [
+    {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "js"
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "const a = 1;"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"codeBlock\",\"attrs\":{\"language\":\"js\"},\"content\":[{\"type\":\"text\",\"text\":\"const a = 1;\"}]}]}",
+    "text": "const a = 1;",
+    "prose": "const a = 1;",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "```js\nconst a = 1;\n```"
+  },
+  {
+   "input": "```\nno lang\n```",
+   "blocks": [
+    {
+     "type": "codeBlock",
+     "attrs": {
+      "language": null
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "no lang"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"codeBlock\",\"attrs\":{\"language\":null},\"content\":[{\"type\":\"text\",\"text\":\"no lang\"}]}]}",
+    "text": "no lang",
+    "prose": "no lang",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "```\nno lang\n```"
+  },
+  {
+   "input": "    indented code",
+   "blocks": [
+    {
+     "type": "codeBlock",
+     "attrs": {
+      "language": null
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "indented code"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"codeBlock\",\"attrs\":{\"language\":null},\"content\":[{\"type\":\"text\",\"text\":\"indented code\"}]}]}",
+    "text": "indented code",
+    "prose": "indented code",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "```\nindented code\n```"
+  },
+  {
+   "input": "~~~\ntilde\n~~~",
+   "blocks": [
+    {
+     "type": "codeBlock",
+     "attrs": {
+      "language": null
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "tilde"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"codeBlock\",\"attrs\":{\"language\":null},\"content\":[{\"type\":\"text\",\"text\":\"tilde\"}]}]}",
+    "text": "tilde",
+    "prose": "tilde",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "```\ntilde\n```"
+  },
+  {
+   "input": "```html\n<div>x</div>\n```",
+   "blocks": [
+    {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "html"
+     },
+     "content": [
+      {
+       "type": "text",
+       "text": "<div>x</div>"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"codeBlock\",\"attrs\":{\"language\":\"html\"},\"content\":[{\"type\":\"text\",\"text\":\"<div>x</div>\"}]}]}",
+    "text": "<div>x</div>",
+    "prose": "<div>x</div>",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "```html\n<div>x</div>\n```"
+  },
+  {
+   "input": "---\n\n***\n\n___",
+   "blocks": [
+    {
+     "type": "horizontalRule"
+    },
+    {
+     "type": "horizontalRule"
+    },
+    {
+     "type": "horizontalRule"
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"horizontalRule\"},{\"type\":\"horizontalRule\"},{\"type\":\"horizontalRule\"}]}",
+    "text": "",
+    "prose": "\n\n",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "---\n\n---\n\n---"
+  },
+  {
+   "input": "| a | b |\n|---|:-:|\n| 1 | 2 |\n| 3 |",
+   "blocks": [
+    {
+     "type": "table",
+     "content": [
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableHeader",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "a"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableHeader",
+         "attrs": {
+          "align": "center"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "b"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableCell",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableCell",
+         "attrs": {
+          "align": "center"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "2"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableCell",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "3"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableCell",
+         "attrs": {
+          "align": "center"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]},{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"center\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"1\"}]}]},{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"center\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"2\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}]},{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"center\"},\"content\":[{\"type\":\"paragraph\"}]}]}]}]}",
+    "text": "a\nb\n1\n2\n3",
+    "prose": "\n\n\na\n\nb\n\n\n1\n\n2\n\n\n3\n\n",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "| a   | b   |\n| --- | :---: |\n| 1   | 2   |\n| 3   |     |"
+  },
+  {
+   "input": "| left | right |\n|:--|--:|\n| x | y |",
+   "blocks": [
+    {
+     "type": "table",
+     "content": [
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableHeader",
+         "attrs": {
+          "align": "left"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "left"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableHeader",
+         "attrs": {
+          "align": "right"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "right"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableCell",
+         "attrs": {
+          "align": "left"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "x"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableCell",
+         "attrs": {
+          "align": "right"
+         },
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "y"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"left\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"left\"}]}]},{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"right\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"right\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"left\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]}]},{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"right\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"y\"}]}]}]}]}]}",
+    "text": "left\nright\nx\ny",
+    "prose": "\n\n\nleft\n\nright\n\n\nx\n\ny",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "| left | right |\n| :---- | -----: |\n| x    | y     |"
+  },
+  {
+   "input": "| 中文 | b |\n|---|---|\n| 一二三 | `c|d` |",
+   "blocks": [
+    {
+     "type": "table",
+     "content": [
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableHeader",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "中文"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableHeader",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "b"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableCell",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "一二三"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "tableCell",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "c|d",
+             "marks": [
+              {
+               "type": "code"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"中文\"}]}]},{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"一二三\"}]}]},{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"code\"}],\"text\":\"c|d\"}]}]}]}]}]}",
+    "text": "中文\nb\n一二三\nc|d",
+    "prose": "\n\n\n中文\n\nb\n\n\n一二三\n\nc|d",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "| 中文  | b      |\n| --- | ------ |\n| 一二三 | `c\\|d` |"
+  },
+  {
+   "input": "![alt](https://a.com/b.png)",
+   "blocks": [
+    {
+     "type": "image",
+     "attrs": {
+      "src": "https://a.com/b.png",
+      "alt": "alt"
+     }
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"attachment\":null,\"src\":\"https://a.com/b.png\",\"alt\":\"alt\",\"width\":0,\"height\":0,\"widthPct\":null}}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "![alt](https://a.com/b.png)"
+  },
+  {
+   "input": "![alt [x]](https://a.com/b c.png)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "![alt [x]]("
+      },
+      {
+       "type": "text",
+       "text": "https://a.com/b",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://a.com/b",
+          "title": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " c.png)"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"![alt [x]](\"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://a.com/b\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"https://a.com/b\"},{\"type\":\"text\",\"text\":\" c.png)\"}]}]}",
+    "text": "![alt [x]](https://a.com/b c.png)",
+    "prose": "![alt [x]](https://a.com/b c.png)",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "!\\[alt \\[x\\]\\]([https://a.com/b](https://a.com/b) c.png)"
+  },
+  {
+   "input": "text ![inline](https://a.com/i.png) more",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "text"
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "attrs": {
+      "src": "https://a.com/i.png",
+      "alt": "inline"
+     }
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "more"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"text\"}]},{\"type\":\"image\",\"attrs\":{\"attachment\":null,\"src\":\"https://a.com/i.png\",\"alt\":\"inline\",\"width\":0,\"height\":0,\"widthPct\":null}},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"more\"}]}]}",
+    "text": "text\nmore",
+    "prose": "text\n\nmore",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "text\n\n![inline](https://a.com/i.png)\n\nmore"
+  },
+  {
+   "input": "![a](attachment:abc123)",
+   "blocks": [
+    {
+     "type": "image",
+     "attrs": {
+      "attachment": "abc123",
+      "alt": "a"
+     }
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"attachment\":\"abc123\",\"src\":null,\"alt\":\"a\",\"width\":0,\"height\":0,\"widthPct\":null}}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "![a](attachment:abc123)"
+  },
+  {
+   "input": "![](https://x.com/1.png)\n![](https://x.com/2.png)",
+   "blocks": [
+    {
+     "type": "image",
+     "attrs": {
+      "src": "https://x.com/1.png",
+      "alt": ""
+     }
+    },
+    {
+     "type": "image",
+     "attrs": {
+      "src": "https://x.com/2.png",
+      "alt": ""
+     }
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"attachment\":null,\"src\":\"https://x.com/1.png\",\"alt\":\"\",\"width\":0,\"height\":0,\"widthPct\":null}},{\"type\":\"image\",\"attrs\":{\"attachment\":null,\"src\":\"https://x.com/2.png\",\"alt\":\"\",\"width\":0,\"height\":0,\"widthPct\":null}}]}",
+    "text": "",
+    "prose": "\n",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "![](https://x.com/1.png)\n\n![](https://x.com/2.png)"
+  },
+  {
+   "input": "&nbsp;",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": []
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "input": "a\n\n&nbsp;\n\n&nbsp;\n\nb",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": []
+    },
+    {
+     "type": "paragraph",
+     "content": []
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "b"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"type\":\"paragraph\"},{\"type\":\"paragraph\"},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}",
+    "text": "a\nb",
+    "prose": "a\n\n\nb",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "a\n\n\n\n&nbsp;\n\nb"
+  },
+  {
+   "input": " ",
+   "blocks": [],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "input": "escape \\* \\_ \\# \\[x\\]",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "escape * _ # [x]"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"escape * _ # [x]\"}]}]}",
+    "text": "escape * _ # [x]",
+    "prose": "escape * _ # [x]",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "escape \\* \\_ # \\[x\\]"
+  },
+  {
+   "input": "&amp; &lt; &gt; &copy; &#65; &#x42;",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "& < > &copy; A B"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"& < > &copy; A B\"}]}]}",
+    "text": "& < > &copy; A B",
+    "prose": "& < > &copy; A B",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "&amp; &lt; &gt; &amp;copy; A B"
+  },
+  {
+   "input": "<b>x</b> y",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "<b>x</b> y"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"<b>x</b> y\"}]}]}",
+    "text": "<b>x</b> y",
+    "prose": "<b>x</b> y",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "&lt;b&gt;x&lt;/b&gt; y"
+  },
+  {
+   "input": "<div>\nblock html\n</div>",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "<div>\nblock html\n</div>"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"<div>\\nblock html\\n</div>\"}]}]}",
+    "text": "<div>\nblock html\n</div>",
+    "prose": "<div>\nblock html\n</div>",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "&lt;div&gt;\nblock html\n&lt;/div&gt;"
+  },
+  {
+   "input": "a <br> b",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "a <br> b"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a <br> b\"}]}]}",
+    "text": "a <br> b",
+    "prose": "a <br> b",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "a &lt;br&gt; b"
+  },
+  {
+   "input": "#tag #123 #中文标签 #a.b (#x) #y，",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "#tag #123 #中文标签 #a.b (#x) #y，"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"#tag #123 #中文标签 #a.b (#x) #y，\"}]}]}",
+    "text": "#tag #123 #中文标签 #a.b (#x) #y，",
+    "prose": "#tag #123 #中文标签 #a.b (#x) #y，",
+    "tags": [
+     "tag",
+     "中文标签",
+     "a",
+     "y"
+    ],
+    "openTasks": []
+   },
+   "markdown": "#tag #123 #中文标签 #a.b (#x) #y，"
+  },
+  {
+   "input": "foo*bar*baz and foo_bar_baz",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "foo"
+      },
+      {
+       "type": "text",
+       "text": "bar",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "baz and foo_bar_baz"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"foo\"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"bar\"},{\"type\":\"text\",\"text\":\"baz and foo_bar_baz\"}]}]}",
+    "text": "foobarbaz and foo_bar_baz",
+    "prose": "foobarbaz and foo_bar_baz",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "foo*bar*baz and foo\\_bar\\_baz"
+  },
+  {
+   "input": "trailing spaces   ",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "trailing spaces   "
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"trailing spaces   \"}]}]}",
+    "text": "trailing spaces",
+    "prose": "trailing spaces   ",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "trailing spaces"
+  },
+  {
+   "input": "  leading spaces",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "  leading spaces"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"  leading spaces\"}]}]}",
+    "text": "leading spaces",
+    "prose": "  leading spaces",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "leading spaces"
+  },
+  {
+   "input": "tab\there",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "tab\there"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"tab\\there\"}]}]}",
+    "text": "tab\there",
+    "prose": "tab\there",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "tab\there"
+  },
+  {
+   "input": "emoji 😀 and **粗体**",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "emoji 😀 and "
+      },
+      {
+       "type": "text",
+       "text": "粗体",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"emoji 😀 and \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"粗体\"}]}]}",
+    "text": "emoji 😀 and 粗体",
+    "prose": "emoji 😀 and 粗体",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "emoji 😀 and **粗体**"
+  },
+  {
+   "input": "1) paren list\n2) two",
+   "blocks": [
+    {
+     "type": "orderedList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "paren list"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "two"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"paren list\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"two\"}]}]}]}]}",
+    "text": "paren list\ntwo",
+    "prose": "\n\nparen list\n\ntwo",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "1. paren list\n2. two"
+  },
+  {
+   "input": "a. alpha\nb. beta",
+   "blocks": [
+    {
+     "type": "orderedList",
+     "attrs": {
+      "type": "a"
+     },
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "alpha"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "beta"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":\"a\"},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"alpha\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"beta\"}]}]}]}]}",
+    "text": "alpha\nbeta",
+    "prose": "\n\nalpha\n\nbeta",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "a. alpha\nb. beta"
+  },
+  {
+   "input": "i. roman\nii. two",
+   "blocks": [
+    {
+     "type": "orderedList",
+     "attrs": {
+      "type": "i"
+     },
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "roman"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "two"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":\"i\"},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"roman\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"two\"}]}]}]}]}",
+    "text": "roman\ntwo",
+    "prose": "\n\nroman\n\ntwo",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "i. roman\nii. two"
+  },
+  {
+   "input": "- [ ] a\n- [x] b\n\n1. c",
+   "blocks": [
+    {
+     "type": "taskList",
+     "content": [
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": false
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "a"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": true
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "b"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "orderedList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "c"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]},{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]},{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]}]}]}]}",
+    "text": "a\nb\nc",
+    "prose": "\n\na\n\nb\n\n\nc",
+    "tags": [],
+    "openTasks": [
+     "a"
+    ]
+   },
+   "markdown": "- [ ] a\n- [x] b\n\n1. c"
+  },
+  {
+   "input": "Term\n\n\n\nafter blank lines",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Term"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": []
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "after blank lines"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Term\"}]},{\"type\":\"paragraph\"},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"after blank lines\"}]}]}",
+    "text": "Term\nafter blank lines",
+    "prose": "Term\n\nafter blank lines",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "Term\n\n\n\nafter blank lines"
+  },
+  {
+   "input": "**bold\nacross** lines",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "bold\nacross",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " lines"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"bold\\nacross\"},{\"type\":\"text\",\"text\":\" lines\"}]}]}",
+    "text": "bold\nacross lines",
+    "prose": "bold\nacross lines",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "**bold\nacross** lines"
+  },
+  {
+   "input": "~single~ tilde",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "single",
+       "marks": [
+        {
+         "type": "strike"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " tilde"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"strike\"}],\"text\":\"single\"},{\"type\":\"text\",\"text\":\" tilde\"}]}]}",
+    "text": "single tilde",
+    "prose": "single tilde",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "~~single~~ tilde"
+  },
+  {
+   "input": "a == b == c",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "a == b == c"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a == b == c\"}]}]}",
+    "text": "a == b == c",
+    "prose": "a == b == c",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "a == b == c"
+  },
+  {
+   "input": "<u>u **b**</u>",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "u ",
+       "marks": [
+        {
+         "type": "underline"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "b",
+       "marks": [
+        {
+         "type": "bold"
+        },
+        {
+         "type": "underline"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"underline\"}],\"text\":\"u \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"underline\"}],\"text\":\"b\"}]}]}",
+    "text": "u b",
+    "prose": "u b",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "<u>u **b**</u>"
+  },
+  {
+   "input": "*a **b** c*",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "a ",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "b",
+       "marks": [
+        {
+         "type": "bold"
+        },
+        {
+         "type": "italic"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " c",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"a \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"italic\"}],\"text\":\"b\"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\" c\"}]}]}",
+    "text": "a b c",
+    "prose": "a b c",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "*a **b** c*"
+  },
+  {
+   "input": "x ![img](https://i.com/a.png) y\n\nz",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "x"
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "attrs": {
+      "src": "https://i.com/a.png",
+      "alt": "img"
+     }
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "y"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "z"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},{\"type\":\"image\",\"attrs\":{\"attachment\":null,\"src\":\"https://i.com/a.png\",\"alt\":\"img\",\"width\":0,\"height\":0,\"widthPct\":null}},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"y\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"z\"}]}]}",
+    "text": "x\ny\nz",
+    "prose": "x\n\ny\nz",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "x\n\n![img](https://i.com/a.png)\n\ny\n\nz"
+  },
+  {
+   "input": "[ref]\n\n[ref]: https://ref.example",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "ref",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://ref.example",
+          "title": null
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://ref.example\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"ref\"}]}]}",
+    "text": "ref",
+    "prose": "ref",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "[ref](https://ref.example)"
+  },
+  {
+   "input": "Auto https://bare.example/path?q=1 link",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Auto "
+      },
+      {
+       "type": "text",
+       "text": "https://bare.example/path?q=1",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://bare.example/path?q=1",
+          "title": null
+         }
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " link"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Auto \"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://bare.example/path?q=1\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"https://bare.example/path?q=1\"},{\"type\":\"text\",\"text\":\" link\"}]}]}",
+    "text": "Auto https://bare.example/path?q=1 link",
+    "prose": "Auto https://bare.example/path?q=1 link",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "Auto [https://bare.example/path?q=1](https://bare.example/path?q=1) link"
+  },
+  {
+   "input": "!not image [link](https://l.com)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "!not image "
+      },
+      {
+       "type": "text",
+       "text": "link",
+       "marks": [
+        {
+         "type": "link",
+         "attrs": {
+          "href": "https://l.com",
+          "title": null
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"!not image \"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://l.com\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"link\"}]}]}",
+    "text": "!not image link",
+    "prose": "!not image link",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "!not image [link](https://l.com)"
+  },
+  {
+   "input": "> ```\n> code in quote\n> ```",
+   "blocks": [
+    {
+     "type": "blockquote",
+     "content": [
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": null
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "code in quote"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"blockquote\",\"content\":[{\"type\":\"codeBlock\",\"attrs\":{\"language\":null},\"content\":[{\"type\":\"text\",\"text\":\"code in quote\"}]}]}]}",
+    "text": "code in quote",
+    "prose": "\ncode in quote",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "> ```\n> code in quote\n> ```"
+  },
+  {
+   "input": "- a\n\n- b",
+   "blocks": [
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "a"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "b"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]}]}",
+    "text": "a\nb",
+    "prose": "\n\na\n\nb",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "- a\n- b"
+  },
+  {
+   "input": "1. a\n\n   para in item\n2. b",
+   "blocks": [
+    {
+     "type": "orderedList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "a"
+          }
+         ]
+        },
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "para in item"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "b"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"para in item\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]}]}]}]}",
+    "text": "a\npara in item\nb",
+    "prose": "\n\na\npara in item\n\nb",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "1. a\n\n   para in item\n2. b"
+  },
+  {
+   "input": "- [x] done item with `code` and **bold**",
+   "blocks": [
+    {
+     "type": "taskList",
+     "content": [
+      {
+       "type": "taskItem",
+       "attrs": {
+        "checked": true
+       },
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "done item with "
+          },
+          {
+           "type": "text",
+           "text": "code",
+           "marks": [
+            {
+             "type": "code"
+            }
+           ]
+          },
+          {
+           "type": "text",
+           "text": " and "
+          },
+          {
+           "type": "text",
+           "text": "bold",
+           "marks": [
+            {
+             "type": "bold"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"done item with \"},{\"type\":\"text\",\"marks\":[{\"type\":\"code\"}],\"text\":\"code\"},{\"type\":\"text\",\"text\":\" and \"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"bold\"}]}]}]}]}",
+    "text": "done item with code and bold",
+    "prose": "\n\ndone item with code and bold",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "- [x] done item with `code` and **bold**"
+  },
+  {
+   "input": "| h |\n|---|\n| a<br>b |",
+   "blocks": [
+    {
+     "type": "table",
+     "content": [
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableHeader",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "h"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tableRow",
+       "content": [
+        {
+         "type": "tableCell",
+         "content": [
+          {
+           "type": "paragraph",
+           "content": [
+            {
+             "type": "text",
+             "text": "a<br>b"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"h\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a<br>b\"}]}]}]}]}]}",
+    "text": "h\na<br>b",
+    "prose": "\n\n\nh\n\n\na<br>b",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "| h            |\n| ------------ |\n| a&lt;br&gt;b |"
+  },
+  {
+   "input": "\\\\ backslash",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "\\ backslash"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"\\\\ backslash\"}]}]}",
+    "text": "\\ backslash",
+    "prose": "\\ backslash",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "\\\\ backslash"
+  },
+  {
+   "input": "*",
+   "blocks": [
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\"}]}]}]}",
+    "text": "",
+    "prose": "\n\n",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "-"
+  },
+  {
+   "input": "**",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "**"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"**\"}]}]}",
+    "text": "**",
+    "prose": "**",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "\\*\\*"
+  },
+  {
+   "input": "- ",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "- "
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"- \"}]}]}",
+    "text": "-",
+    "prose": "- ",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "-"
+  },
+  {
+   "input": "#",
+   "blocks": [
+    {
+     "type": "heading",
+     "attrs": {
+      "level": 1
+     },
+     "content": []
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"heading\",\"attrs\":{\"level\":1}}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "#"
+  },
+  {
+   "input": "#nospace heading?",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "#nospace heading?"
+      }
+     ]
+    }
+   ],
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"#nospace heading?\"}]}]}",
+    "text": "#nospace heading?",
+    "prose": "#nospace heading?",
+    "tags": [
+     "nospace"
+    ],
+    "openTasks": []
+   },
+   "markdown": "#nospace heading?"
+  }
+ ],
+ "docs": [
+  {
+   "doc": {
+    "type": "doc",
+    "content": []
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "doc": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph"
+     }
+    ]
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "doc": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph"
+     },
+     {
+      "type": "paragraph"
+     },
+     {
+      "type": "paragraph"
+     }
+    ]
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"},{\"type\":\"paragraph\"},{\"type\":\"paragraph\"}]}",
+    "text": "",
+    "prose": "\n\n",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": ""
+  },
+  {
+   "doc": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a*b_c [d] `e` ~f~ \\ <g> & h"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "    indented",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "  bold ",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "plain"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "ab",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "cd",
+        "marks": [
+         {
+          "type": "bold"
+         },
+         {
+          "type": "italic"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "ef",
+        "marks": [
+         {
+          "type": "italic"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "x",
+        "marks": [
+         {
+          "type": "link",
+          "attrs": {
+           "href": "https://a.b",
+           "title": "T"
+          }
+         },
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "y",
+        "marks": [
+         {
+          "type": "link",
+          "attrs": {
+           "href": "https://a.b",
+           "title": "T"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a`b",
+        "marks": [
+         {
+          "type": "code"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " and "
+       },
+       {
+        "type": "text",
+        "text": "`x`",
+        "marks": [
+         {
+          "type": "code"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "say!"
+       },
+       {
+        "type": "text",
+        "text": "link",
+        "marks": [
+         {
+          "type": "link",
+          "attrs": {
+           "href": "https://l"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "b1",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "b2",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi",
+        "marks": [
+         {
+          "type": "underline"
+         },
+         {
+          "type": "highlight"
+         },
+         {
+          "type": "strike"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a*b_c [d] `e` ~f~ \\\\ <g> & h\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"    indented\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"  bold \"},{\"type\":\"text\",\"text\":\"plain\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"ab\"},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"italic\"}],\"text\":\"cd\"},{\"type\":\"text\",\"marks\":[{\"type\":\"italic\"}],\"text\":\"ef\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://a.b\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":\"T\"}},{\"type\":\"bold\"}],\"text\":\"x\"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://a.b\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":\"T\"}}],\"text\":\"y\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"code\"}],\"text\":\"a`b\"},{\"type\":\"text\",\"text\":\" and \"},{\"type\":\"text\",\"marks\":[{\"type\":\"code\"}],\"text\":\"`x`\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"say!\"},{\"type\":\"text\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://l\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\",\"class\":null,\"title\":null}}],\"text\":\"link\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"b1\"},{\"type\":\"hardBreak\",\"marks\":[{\"type\":\"bold\"}]},{\"type\":\"text\",\"marks\":[{\"type\":\"bold\"}],\"text\":\"b2\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"marks\":[{\"type\":\"strike\"},{\"type\":\"underline\"},{\"type\":\"highlight\"}],\"text\":\"hi\"}]}]}",
+    "text": "a*b_c [d] `e` ~f~ \\ <g> & h\n    indented\n  bold plain\nabcdef\nxy\na`b and `x`\nsay!link\nb1\nb2\nhi",
+    "prose": "a*b_c [d] `e` ~f~ \\ <g> & h\n    indented\n  bold plain\nabcdef\nxy\na`b and `x`\nsay!link\nb1\nb2\nhi",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "a\\*b\\_c \\[d\\] \\`e\\` \\~f\\~ \\\\ &lt;g&gt; &amp; h\n\n&#32;   **indented**\n\n  **bold** plain\n\n**ab*cd***<em>ef</em>\n\n[**x**y](https://a.b \"T\")\n\n``a`b`` and `` `x` ``\n\nsay\\![link](https://l)\n\n**b1**  \n**b2**\n\n~~<u>==hi==</u>~~"
+  },
+  {
+   "doc": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "image",
+      "attrs": {
+       "src": "https://a.com/x (1).png",
+       "alt": "a [b]"
+      }
+     },
+     {
+      "type": "image",
+      "attrs": {
+       "src": null,
+       "attachment": "att1",
+       "alt": ""
+      }
+     },
+     {
+      "type": "video",
+      "attrs": {
+       "embed": "youtube",
+       "embedId": "abc d",
+       "name": "My video"
+      }
+     },
+     {
+      "type": "video",
+      "attrs": {
+       "embed": "bilibili",
+       "embedId": "av123"
+      }
+     },
+     {
+      "type": "video",
+      "attrs": {
+       "embed": "bilibili",
+       "embedId": "BV1xx"
+      }
+     },
+     {
+      "type": "video",
+      "attrs": {
+       "file": "f.mp4",
+       "name": "clip"
+      }
+     },
+     {
+      "type": "htmlBlock",
+      "attrs": {
+       "code": "<b>x</b>"
+      }
+     },
+     {
+      "type": "pdf",
+      "attrs": {
+       "file": "p.pdf",
+       "name": "Doc.pdf",
+       "text": "pdf text"
+      }
+     },
+     {
+      "type": "attachment",
+      "attrs": {
+       "file": "a.zip",
+       "name": "a.zip"
+      }
+     },
+     {
+      "type": "linkCard",
+      "attrs": {
+       "href": "https://x.com",
+       "title": "X [site]",
+       "description": "desc"
+      }
+     },
+     {
+      "type": "linkCard",
+      "attrs": {
+       "href": "https://y.com"
+      }
+     },
+     {
+      "type": "sheet",
+      "attrs": {
+       "name": "Budget",
+       "data": {
+        "sheets": [
+         {
+          "name": "S1",
+          "rows": [
+           [
+            "a",
+            "b|c"
+           ],
+           [
+            "1",
+            "line\nbreak"
+           ],
+           [
+            "2",
+            ""
+           ]
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "type": "sheet",
+      "attrs": {
+       "name": "Empty",
+       "data": {
+        "sheets": []
+       }
+      }
+     }
+    ]
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"attachment\":null,\"src\":\"https://a.com/x (1).png\",\"alt\":\"a [b]\",\"width\":0,\"height\":0,\"widthPct\":null}},{\"type\":\"image\",\"attrs\":{\"attachment\":\"att1\",\"src\":null,\"alt\":\"\",\"width\":0,\"height\":0,\"widthPct\":null}},{\"type\":\"video\",\"attrs\":{\"media\":null,\"file\":null,\"src\":null,\"embed\":\"youtube\",\"embedId\":\"abc d\",\"name\":\"My video\",\"width\":0,\"height\":0,\"widthPct\":null,\"uploadKey\":null}},{\"type\":\"video\",\"attrs\":{\"media\":null,\"file\":null,\"src\":null,\"embed\":\"bilibili\",\"embedId\":\"av123\",\"name\":\"\",\"width\":0,\"height\":0,\"widthPct\":null,\"uploadKey\":null}},{\"type\":\"video\",\"attrs\":{\"media\":null,\"file\":null,\"src\":null,\"embed\":\"bilibili\",\"embedId\":\"BV1xx\",\"name\":\"\",\"width\":0,\"height\":0,\"widthPct\":null,\"uploadKey\":null}},{\"type\":\"video\",\"attrs\":{\"media\":null,\"file\":\"f.mp4\",\"src\":null,\"embed\":null,\"embedId\":null,\"name\":\"clip\",\"width\":0,\"height\":0,\"widthPct\":null,\"uploadKey\":null}},{\"type\":\"htmlBlock\",\"attrs\":{\"code\":\"<b>x</b>\",\"editing\":false,\"collapsed\":false}},{\"type\":\"pdf\",\"attrs\":{\"media\":null,\"file\":\"p.pdf\",\"name\":\"Doc.pdf\",\"size\":0,\"mime\":\"\",\"uploadKey\":null,\"pages\":null,\"text\":\"pdf text\",\"collapsed\":false}},{\"type\":\"attachment\",\"attrs\":{\"media\":null,\"file\":\"a.zip\",\"name\":\"a.zip\",\"size\":0,\"mime\":\"\",\"uploadKey\":null}},{\"type\":\"linkCard\",\"attrs\":{\"href\":\"https://x.com\",\"view\":\"card\",\"title\":\"X [site]\",\"description\":\"desc\",\"site\":\"\",\"image\":\"\",\"imageAttachment\":null,\"icon\":\"\",\"embeddable\":true,\"height\":480}},{\"type\":\"linkCard\",\"attrs\":{\"href\":\"https://y.com\",\"view\":\"card\",\"title\":\"\",\"description\":\"\",\"site\":\"\",\"image\":\"\",\"imageAttachment\":null,\"icon\":\"\",\"embeddable\":true,\"height\":480}},{\"type\":\"sheet\",\"attrs\":{\"media\":null,\"file\":null,\"name\":\"Budget\",\"size\":0,\"data\":{\"sheets\":[{\"name\":\"S1\",\"rows\":[[\"a\",\"b|c\"],[\"1\",\"line\\nbreak\"],[\"2\",\"\"]]}]},\"active\":0,\"uploadKey\":null}},{\"type\":\"sheet\",\"attrs\":{\"media\":null,\"file\":null,\"name\":\"Empty\",\"size\":0,\"data\":{\"sheets\":[]},\"active\":0,\"uploadKey\":null}}]}",
+    "text": "Doc.pdf\npdf text\na.zip\nX [site]\nhttps://x.com\ndesc\nhttps://y.com\na b|c\n1 line\nbreak\n2",
+    "prose": "\n\n\n\n\n\n\n\n\n\n\n\n",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "![a \\[b\\]](<https://a.com/x (1).png>)\n\n![](attachment:att1)\n\n[视频：My video](https://www.youtube-nocookie.com/embed/abc%20d)\n\n[视频：video](https://player.bilibili.com/player.html?aid=123&autoplay=0&high_quality=1&danmaku=0)\n\n[视频：video](https://player.bilibili.com/player.html?bvid=BV1xx&autoplay=0&high_quality=1&danmaku=0)\n\n[视频：clip](media:f.mp4)\n\n```html\n<b>x</b>\n```\n\n[PDF：Doc.pdf](media:p.pdf)\n\n[附件：a.zip](media:a.zip)\n\n[X \\[site\\]](https://x.com)\n\n[https://y.com](https://y.com)\n\n| a | b\\|c |\n| --- | --- |\n| 1 | line break |\n| 2 |  |\n\n[表格：Empty]"
+  },
+  {
+   "doc": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "table",
+      "content": [
+       {
+        "type": "tableRow",
+        "content": [
+         {
+          "type": "tableCell",
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "no header"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "type": "tableCell",
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "a|b"
+             }
+            ]
+           },
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "second"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "tableRow",
+        "content": [
+         {
+          "type": "tableCell",
+          "attrs": {
+           "align": "center"
+          },
+          "content": [
+           {
+            "type": "paragraph"
+           }
+          ]
+         },
+         {
+          "type": "tableCell",
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "x"
+             },
+             {
+              "type": "hardBreak"
+             },
+             {
+              "type": "text",
+              "text": "y"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"no header\"}]}]},{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"a|b\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"second\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":\"center\"},\"content\":[{\"type\":\"paragraph\"}]},{\"type\":\"tableCell\",\"attrs\":{\"colspan\":1,\"rowspan\":1,\"colwidth\":null,\"align\":null},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"x\"},{\"type\":\"hardBreak\"},{\"type\":\"text\",\"text\":\"y\"}]}]}]}]}]}",
+    "text": "no header\na|b\nsecond\nx\ny",
+    "prose": "\n\n\nno header\n\na|b\nsecond\n\n\n\n\nx\ny",
+    "tags": [],
+    "openTasks": []
+   },
+   "markdown": "|           |                |\n| :---------: | -------------- |\n| no header | a\\|b<br>second |\n|           | x<br>y         |"
+  },
+  {
+   "doc": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "one"
+           }
+          ]
+         },
+         {
+          "type": "bulletList",
+          "content": [
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph"
+             },
+             {
+              "type": "paragraph",
+              "content": [
+               {
+                "type": "text",
+                "text": "after empty"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "orderedList",
+      "attrs": {
+       "start": 9
+      },
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "nine"
+           }
+          ]
+         },
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "more"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "ten"
+           }
+          ]
+         },
+         {
+          "type": "orderedList",
+          "content": [
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "content": [
+               {
+                "type": "text",
+                "text": "inner"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "taskList",
+      "content": [
+       {
+        "type": "taskItem",
+        "attrs": {
+         "checked": true
+        },
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "done"
+           },
+           {
+            "type": "hardBreak"
+           },
+           {
+            "type": "text",
+            "text": "two lines"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "taskItem",
+        "attrs": {
+         "checked": false
+        },
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "open #tag"
+           }
+          ]
+         },
+         {
+          "type": "taskList",
+          "content": [
+           {
+            "type": "taskItem",
+            "attrs": {
+             "checked": false
+            },
+            "content": [
+             {
+              "type": "paragraph",
+              "content": [
+               {
+                "type": "text",
+                "text": "sub"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "blockquote",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "q1"
+         }
+        ]
+       },
+       {
+        "type": "paragraph"
+       },
+       {
+        "type": "codeBlock",
+        "attrs": {
+         "language": "go"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "x := `a*b`\n\ny"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "codeBlock"
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "level": 2
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Head *x*"
+       }
+      ]
+     },
+     {
+      "type": "horizontalRule"
+     }
+    ]
+   },
+   "change": {
+    "json": "{\"type\":\"doc\",\"content\":[{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]},{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\"},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"after empty\"}]}]}]}]}]},{\"type\":\"orderedList\",\"attrs\":{\"start\":9,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"nine\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"more\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"ten\"}]},{\"type\":\"orderedList\",\"attrs\":{\"start\":1,\"type\":null},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"inner\"}]}]}]}]}]},{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"done\"},{\"type\":\"hardBreak\"},{\"type\":\"text\",\"text\":\"two lines\"}]}]},{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"open #tag\"}]},{\"type\":\"taskList\",\"content\":[{\"type\":\"taskItem\",\"attrs\":{\"checked\":false},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"sub\"}]}]}]}]}]},{\"type\":\"blockquote\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"q1\"}]},{\"type\":\"paragraph\"},{\"type\":\"codeBlock\",\"attrs\":{\"language\":\"go\"},\"content\":[{\"type\":\"text\",\"text\":\"x := `a*b`\\n\\ny\"}]}]},{\"type\":\"codeBlock\",\"attrs\":{\"language\":null}},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"Head *x*\"}]},{\"type\":\"horizontalRule\"}]}",
+    "text": "one\nafter empty\nnine\nmore\nten\ninner\ndone\ntwo lines\nopen #tag\nsub\nq1\nx := `a*b`\ny\nHead *x*",
+    "prose": "\n\none\n\n\n\nafter empty\n\n\nnine\nmore\n\nten\n\n\ninner\n\n\ndone\ntwo lines\n\nopen #tag\n\n\nsub\n\nq1\n\nx := `a*b`\n\ny\n\nHead *x*\n",
+    "tags": [
+     "tag"
+    ],
+    "openTasks": [
+     "open #tag",
+     "sub"
+    ]
+   },
+   "markdown": "- one\n  - &nbsp;\n  \n    after empty\n\n9. nine\n\n   more\n10. ten\n    1. inner\n\n- [x] done  \n  two lines\n- [ ] open #tag\n  - [ ] sub\n\n> q1\n>\n>\n>\n> ```go\n> x := `a*b`\n>\n> y\n> ```\n\n```\n\n```\n\n## Head \\*x\\*\n\n---"
+  }
+ ]
+}

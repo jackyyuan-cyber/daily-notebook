@@ -3,14 +3,13 @@ package main
 // MCP: AI models and agents (Claude, Cursor, any Model Context Protocol
 // client) query and change the notebook, journal, todos and ledger.
 //
-// The server itself is TypeScript (src/mcp), running in the app's page with
-// the rest of the data logic, so an agent's change lands exactly as the
-// person's own would: lists refresh, open editors reload, sync uploads it.
-// Go carries the messages:
+// The server is internal/mcptools, working on the app's store, so an
+// agent's change lands exactly as the person's own would: lists refresh
+// (the store's change notification), open editors reload, sync uploads it.
+// This file carries the messages:
 //
 //   - The running app listens on a Unix socket in its data folder (mcp.sock,
-//     owner only) and hands every JSON-RPC line it reads to the page
-//     (window.__dnMcp), writing back the answer.
+//     owner only) and answers every JSON-RPC line it reads with mcptools.
 //   - The client starts this same binary as `<app> mcp`: a stdio relay that
 //     connects to that socket, opening the app first if it isn't running,
 //     and reconnects when the app restarts (after an update, say).
@@ -38,6 +37,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+
+	"daily-notebook/internal/mcptools"
+	"daily-notebook/internal/store"
 )
 
 // MCP is the settings' view of the MCP server.
@@ -65,10 +67,12 @@ var mcpState struct {
 	ln      net.Listener
 	err     error
 	clients map[net.Conn]bool
+	// srv answers the requests; made by the first startMCP.
+	srv *mcptools.Server
 }
 
-// mcpRequestTimeout bounds one request: a page that never answers (a crash,
-// a reload in the middle) must not hang the agent.
+// mcpRequestTimeout bounds how long the relay waits for the answers still
+// on their way after the client closed.
 const mcpRequestTimeout = 2 * time.Minute
 
 // Status reports the MCP server and the command that connects to it.
@@ -147,15 +151,26 @@ func mcpSocketPath(dataDir string) string {
 	return filepath.Join(os.TempDir(), "dn-mcp-"+hex.EncodeToString(sum[:8])+".sock")
 }
 
-// startMCP opens the socket if the setting allows it. A socket another copy
-// of this app answers on is left alone; a stale one is replaced.
+// startMCP serves the app's store (app.Store) on the socket if the setting
+// allows it.
 func startMCP() error {
-	if !mcpEnabled() {
-		return nil
+	var st *store.Store
+	if app != nil {
+		st = app.Store
 	}
+	return startMCPOn(st)
+}
+
+// startMCPOn makes the server on st (the first time; later calls keep it)
+// and opens the socket if the setting allows it. A socket another copy of
+// this app answers on is left alone; a stale one is replaced.
+func startMCPOn(st *store.Store) error {
 	mcpState.mu.Lock()
 	defer mcpState.mu.Unlock()
-	if mcpState.ln != nil {
+	if st != nil && mcpState.srv == nil {
+		mcpState.srv = mcptools.New(st, mcpOptions())
+	}
+	if !mcpEnabled() || mcpState.ln != nil {
 		return nil
 	}
 	sock := mcpSocketPath(currentEnv.DataDir)
@@ -239,44 +254,41 @@ func serveMCP(c net.Conn) {
 	}
 }
 
-// mcpEval runs a message through the page's MCP server: in the main window
-// when it is open, else in the hidden quick capture panel, which loads the
-// same app (so the main window needn't pop up for an agent).
-const mcpEval = `(async (line) => {
-  for (let i = 0; !window.__dnMcp && i < 300; i++) await new Promise((r) => setTimeout(r, 50));
-  if (!window.__dnMcp) throw new Error("Daily Notebook 的页面没有就绪");
-  return await window.__dnMcp(line);
-})(%s)`
-
-func answerMCP(line []byte) []byte {
-	id, isRequest := requestID(line)
-	page := mcpPage()
-	if page == nil {
-		return rpcError(id, isRequest, "Daily Notebook 没有打开的窗口")
+// mcpOptions connects the server to the window: open editors save before a
+// write and reload the notes it changed, the person sees a toast, and web
+// images download through Web.Image.
+func mcpOptions() mcptools.Options {
+	return mcptools.Options{
+		BeforeWrite: func() {
+			if app != nil {
+				app.FlushEditors(time.Second)
+			}
+		},
+		Announce: func(fx mcptools.Effects) {
+			if app == nil {
+				return
+			}
+			app.DocsReplaced(fx.Notes)
+			if n := len(fx.Said); n > 0 {
+				app.Toast("AI 助手" + fx.Said[n-1])
+			}
+		},
+		FetchImage: func(ctx context.Context, url string) (string, []byte, error) {
+			img, err := Web{}.Image(ctx, url)
+			return img.Mime, img.Data, err
+		},
 	}
-	arg, _ := json.Marshal(string(line)) // a JS string literal
-	ctx, cancel := context.WithTimeout(context.Background(), mcpRequestTimeout)
-	defer cancel()
-	v, err := page.EvalContext(ctx, fmt.Sprintf(mcpEval, arg))
-	if err != nil {
-		log.Printf("mcp: %v", err)
-		return rpcError(id, isRequest, "Daily Notebook 处理请求时出错："+err.Error())
-	}
-	s, _ := v.(string)
-	return []byte(s)
 }
 
-func mcpPage() *mygo.Page {
-	winMu.Lock()
-	defer winMu.Unlock()
-	for _, w := range []*mygo.Window{mainWin, quickWin} {
-		if w != nil {
-			if p := w.Page(); p != nil {
-				return p
-			}
-		}
+func answerMCP(line []byte) []byte {
+	mcpState.mu.Lock()
+	srv := mcpState.srv
+	mcpState.mu.Unlock()
+	if srv == nil {
+		id, isRequest := requestID(line)
+		return rpcError(id, isRequest, "Daily Notebook 还没有准备好，请稍后重试")
 	}
-	return nil
+	return srv.HandleLine(line)
 }
 
 // requestID reads the id of a JSON-RPC request; notifications and
