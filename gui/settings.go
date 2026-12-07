@@ -157,7 +157,7 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 		case on && a.consoleMotion():
 			a.navTile(c, b, "settings")
 		case on && mac:
-			a.macSel(c, "settings", p.Selected)
+			a.selFill(c, "settings", Radius, p.Selected)
 		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()

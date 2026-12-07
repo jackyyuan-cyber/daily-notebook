@@ -14,18 +14,8 @@ import (
 // one sheet, popups rise and fade in. MyGo holds positions and sizes still
 // while the system asks for less motion; fades still play.
 
-var (
-	// glassFade is how long hover, press and color changes take.
-	glassFade = 120 * time.Millisecond
-	// glassGlide moves a selection, a tab and a capsule's width.
-	glassGlide = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
-	// glassSlide hides and shows the sidebar and the list.
-	glassSlide = ui.Animation{Spring: ui.SpringOptions{Duration: 280 * time.Millisecond}}
-	// glassPop brings in the palette, dialogs and toasts.
-	glassPop = ui.Animation{Spring: ui.SpringOptions{Duration: 220 * time.Millisecond}}
-	// glassPress is a capsule button giving under the pointer.
-	glassPress = ui.Animation{Spring: ui.SpringOptions{Duration: 160 * time.Millisecond}}
-)
+// glassPress is a capsule button giving under the pointer.
+var glassPress = ui.Animation{Spring: ui.SpringOptions{Duration: 160 * time.Millisecond}}
 
 // glassState is what the layout keeps across frames.
 type glassState struct {
@@ -94,7 +84,7 @@ func (g glassLook) apply(e ui.Element) ui.Element {
 // eases to its new width as tabs open and close.
 func (a *App) glassCapsule(c *ui.Context, children func()) ui.Element {
 	e := ui.Row(c).Height(32).Shrink(0).Padding(0, 3).Gap(2).Radius(16).AlignItems(ui.Center).
-		Transition(ui.ElementTransition{Width: true, Animation: &glassGlide})
+		Transition(ui.ElementTransition{Width: true, Animation: &animSlide})
 	a.glassMaterial().apply(e)
 	return e.Children(children)
 }
@@ -112,7 +102,7 @@ func (a *App) glassWorkspace(c *ui.Context, off bool) {
 		target = 0
 	}
 	panels := ui.Row(c.Key("glass-panels")).Shrink(0).ClipX().AlignItems(ui.Stretch)
-	t := panels.AnimateTo("open", target, glassSlide)
+	t := panels.AnimateTo("open", target, animPanel)
 	st.panelsW = full * t
 	panels.Width(st.panelsW).Hidden(off && panels.Settled("open")).Children(func() {
 		ui.Row(c).Width(full).Shrink(0).AlignItems(ui.Stretch).Translate(st.panelsW-full, 0).Children(func() {
@@ -180,13 +170,10 @@ func (a *App) glassRevealButton(c *ui.Context) {
 		}
 	})
 	cap.Absolute().Top((l.Titlebar() - 32) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6).
-		Transition(ui.ElementTransition{Animation: &glassPop, Enter: &ui.Motion{Scale: 0.9}, Exit: &ui.Motion{Scale: 0.9}, ExitDuration: glassFade})
+		Transition(ui.ElementTransition{Animation: &animPop, Enter: &ui.Motion{Scale: 0.9}, Exit: &ui.Motion{Scale: 0.9}, ExitDuration: motionHover})
 }
 
 // ---------- Rows and selection ----------
-
-// glassSelMatch names a list whose selection glides from row to row.
-type glassSelMatch struct{ scope any }
 
 // glassSelColor is the selection's tint: the accent, gray while the window
 // is in the background, as the system's lists do.
@@ -201,15 +188,7 @@ func (a *App) glassSelColor(c *ui.Context) ui.Color {
 // children: one piece per list (scope) that glides from the row selected
 // before to this one.
 func (a *App) glassSelection(c *ui.Context, scope any, radius float32) ui.Element {
-	return a.glassHighlight(c, scope, radius, a.glassSelColor(c))
-}
-
-// glassHighlight is glassSelection in a color of its own, as the palette's
-// row under the keys.
-func (a *App) glassHighlight(c *ui.Context, scope any, radius float32, color ui.Color) ui.Element {
-	return ui.Box(c.Key("glass-sel")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(radius).
-		Background(color).PassThrough().
-		Transition(ui.ElementTransition{Match: glassSelMatch{scope}, Animation: &glassGlide})
+	return a.selFill(c, scope, radius, a.glassSelColor(c))
 }
 
 // glassRowMark marks a table's selected row, built first among its
@@ -243,7 +222,7 @@ func (a *App) glassRowStates(r ui.Element, active bool) {
 	case r.Hovered():
 		r.Background(p.Hover)
 	}
-	r.Transition(ui.ElementTransition{Colors: true, Duration: glassFade})
+	r.Transition(ui.ElementTransition{Colors: true, Duration: motionHover})
 }
 
 // glassListRow is ListRow in 液态玻璃.
@@ -270,7 +249,7 @@ func (a *App) glassTab(tab ui.Element, on bool) {
 		tab.Background(p.Hover)
 	}
 	tab.Transition(ui.ElementTransition{
-		Animation: &glassGlide,
+		Animation: &animSlide,
 		Enter:     &ui.Motion{Collapse: true},
 		Exit:      &ui.Motion{Collapse: true},
 	})
@@ -279,7 +258,7 @@ func (a *App) glassTab(tab ui.Element, on bool) {
 // glassButton fades a button's hover and press; a capsule's buttons give a
 // little under the pointer, as glass does.
 func (a *App) glassButton(b ui.Element, press bool) {
-	b.Transition(ui.ElementTransition{Colors: true, Duration: glassFade})
+	b.Transition(ui.ElementTransition{Colors: true, Duration: motionHover})
 	if press {
 		pose := ui.Pose{}
 		if b.Pressed() {
@@ -302,7 +281,7 @@ func (a *App) glassAppear(c *ui.Context, e ui.Element, panel bool) {
 		from.Scale, from.Y = 0.97, -4
 		e.Radius(GlassRadius).Clip()
 	}
-	glassEnter(c, e, from, glassPop)
+	enterWith(c, e, from, animPop)
 }
 
 // glassEnter poses e at from in the first frame it shows and moves it to
@@ -319,7 +298,7 @@ func glassEnter(c *ui.Context, e ui.Element, from ui.Pose, anim ui.Animation) {
 
 // glassToastMotion is a toast rising into place and falling away.
 var glassToastMotion = ui.ElementTransition{
-	Animation:    &glassPop,
+	Animation:    &animPop,
 	Enter:        &ui.Motion{Y: 12, Scale: 0.96},
 	Exit:         &ui.Motion{Y: 8, Scale: 0.96},
 	ExitDuration: 160 * time.Millisecond,
@@ -362,7 +341,7 @@ func glassSeg[K comparable](a *App, c *ui.Context, scope any, value K, opts []Se
 			b.Children(func() {
 				if on {
 					s := ui.Box(c.Key("glass-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(CtlSm / 2).Background(thumb).PassThrough().
-						Transition(ui.ElementTransition{Match: glassSelMatch{scope}, Animation: &glassGlide})
+						Transition(ui.ElementTransition{Match: segMatch{scope}, Animation: &animSlide})
 					if !p.Dark {
 						s.Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06)).Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1))
 					}
@@ -408,8 +387,8 @@ func (a *App) glassFocusExit(c *ui.Context) {
 	if b.Hovered() {
 		pose = ui.Pose{}
 	}
-	b.AnimatePose(pose, glassPop)
-	b.Transition(ui.ElementTransition{Animation: &glassPop, Enter: &ui.Motion{}, Exit: &ui.Motion{}})
+	b.AnimatePose(pose, animPop)
+	b.Transition(ui.ElementTransition{Animation: &animPop, Enter: &ui.Motion{}, Exit: &ui.Motion{}})
 	b.Children(func() {
 		Txt(c, "退出专注", FsSm, p.Text2).NoWrap()
 		a.Kbd(c, "esc")
@@ -507,7 +486,7 @@ func (a *App) glassSplitPane(e ui.Element) {
 	if a.Layout() != LayoutGlass {
 		return
 	}
-	e.BorderWidth(0, 0, 0, 0).Transition(ui.ElementTransition{Animation: &glassPop, Colors: true, Enter: &ui.Motion{}})
+	e.BorderWidth(0, 0, 0, 0).Transition(ui.ElementTransition{Animation: &animPop, Colors: true, Enter: &ui.Motion{}})
 }
 
 // glassSplitHandle shows where the panes meet only while the pointer is on
@@ -517,7 +496,7 @@ func (a *App) glassSplitHandle(c *ui.Context, h ui.Element) {
 	on := h.Hovered() || h.Dragging()
 	h.Children(func() {
 		grip := ui.Box(c.Key("grip")).Absolute().Left(1).Top(0).Bottom(0).Width(3).Radius(2).PassThrough().
-			Transition(ui.ElementTransition{Colors: true, Duration: glassFade})
+			Transition(ui.ElementTransition{Colors: true, Duration: motionHover})
 		if on {
 			grip.Background(p.AccentLine)
 		} else {

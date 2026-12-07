@@ -98,7 +98,7 @@ func (a *App) focusPeek(c *ui.Context) {
 			e := ui.Row(c.Key("peek-left-panel")).Absolute().Left(0).Top(0).Bottom(0).AlignItems(ui.Stretch).ZIndex(20)
 			if l == LayoutGlass {
 				e.Children(func() { a.glassPeekSheet(c) })
-				glassEnter(c, e, ui.Pose{X: -24, Fade: 1}, glassSlide)
+				glassEnter(c, e, ui.Pose{X: -24, Fade: 1}, animPanel)
 				return e
 			}
 			e.Children(func() {

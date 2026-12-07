@@ -1,8 +1,6 @@
 package gui
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
 )
 
@@ -36,7 +34,7 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 	if tip != "" {
 		b.Tooltip(tip)
 	}
-	a.macFade(b)
+	a.fadeHover(b)
 	color := p.Text3
 	if b.Hovered() {
 		b.Background(p.Hover)
@@ -72,7 +70,7 @@ func (a *App) Btn(c *ui.Context, label, icon string) ui.Element {
 	p := a.P()
 	b := ui.ButtonBase(c).Height(Ctl).Padding(0, 12).Gap(6).Radius(Radius).
 		Border(1, p.BorderStrong).Background(p.BgMain)
-	a.macFade(b)
+	a.fadeHover(b)
 	if b.Hovered() {
 		b.Background(mix(p.BgMain, p.Text, 0.96))
 	}
@@ -89,7 +87,7 @@ func (a *App) Btn(c *ui.Context, label, icon string) ui.Element {
 func (a *App) PrimaryBtn(c *ui.Context, label, icon string) ui.Element {
 	p := a.P()
 	b := ui.ButtonBase(c).Height(Ctl).Padding(0, 12).Gap(6).Radius(Radius).Background(p.Accent)
-	a.macFade(b)
+	a.fadeHover(b)
 	if b.Hovered() || b.Pressed() {
 		b.Background(p.AccentHover)
 	}
@@ -106,7 +104,7 @@ func (a *App) PrimaryBtn(c *ui.Context, label, icon string) ui.Element {
 func (a *App) DangerBtn(c *ui.Context, label string) ui.Element {
 	p := a.P()
 	b := ui.ButtonBase(c).Height(Ctl).Padding(0, 12).Radius(Radius).Border(1, p.BorderStrong).Background(p.BgMain)
-	a.macFade(b)
+	a.fadeHover(b)
 	if b.Hovered() {
 		b.Background(p.Red.Alpha(0.08))
 	}
@@ -246,7 +244,7 @@ func (a *App) PageHeader(c *ui.Context, children func()) ui.Element {
 	r := ui.Row(c).Height(h).Shrink(0).Gap(6).AlignItems(ui.Center).DragWindow()
 	inset := a.revealInset(c)
 	if a.Layout() == LayoutMac {
-		inset = r.AnimateTo("inset", inset, macPanelAnim) // in step with the panels sliding
+		inset = r.AnimateTo("inset", inset, animPanel) // in step with the panels sliding
 	}
 	r.Padding(0, 8, 0, 12+inset)
 	if a.Layout() != LayoutGlass {
@@ -470,72 +468,6 @@ func AlertDialog(c *ui.Context, open *bool, title, message string, buttons ...st
 		*open = false
 	}
 	return chosen
-}
-
-// easeStandard is the curve of the app's motion, AppKit's standard one:
-// off quickly, settling gently.
-var easeStandard = ui.CubicBezier(0.2, 0, 0, 1)
-
-// enter brings e in from a pose (a few DIPs off, faded), once, as it
-// first shows, after delay. Under reduced motion it only fades.
-func enter(c *ui.Context, e ui.Element, from ui.Pose, delay time.Duration) {
-	entered := ui.Local(e, "entered", func() bool { return false })
-	pose := ui.Pose{}
-	if !*entered {
-		pose, *entered = from, true
-		c.Invalidate()
-	}
-	e.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: easeStandard, Delay: delay})
-}
-
-// dialogExit fades a dialog out as it closes: a copy of its backdrop,
-// the panel in it, goes transparent, as AppKit's sheets and alerts go.
-var dialogExit = ui.ElementTransition{
-	Colors:       true,
-	ExitDuration: 120 * time.Millisecond,
-	ExitEase:     ui.EaseIn,
-	Exit:         &ui.Motion{},
-}
-
-// popMotion is how menus and popovers come and go: in from 4px towards
-// what opened them, a little smaller, and out the same way, quicker, as
-// AppKit's menus and popovers. Flip mirrors it for one that opened above.
-var popMotion = ui.ElementTransition{
-	Duration:     150 * time.Millisecond,
-	Ease:         easeStandard,
-	ExitDuration: 100 * time.Millisecond,
-	ExitEase:     ui.EaseIn,
-	Enter:        &ui.Motion{Scale: 0.96, Y: -4, Flip: true},
-	Exit:         &ui.Motion{Scale: 0.96, Y: -4, Flip: true},
-}
-
-// popIn gives an attached panel (a popover, a drawn menu, a suggestion
-// list) popMotion, scaling from the edge nearest what it is attached to.
-func popIn(panel ui.Element) { panel.AttachedOrigin().Transition(popMotion) }
-
-// popMenu is the options of every menu MyGo draws in the window.
-var popMenu = ui.PopoverMenuOptions{Panel: popIn}
-
-// dialogEnter is how every dialog and the palette come and go: the dimmed
-// window fades in, the panel with it from 4px higher; closed, both fade out.
-func dialogEnter(c *ui.Context, backdrop, panel ui.Element) {
-	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
-	enter(c, panel, ui.Pose{Y: -4}, 0)
-	backdrop.Transition(dialogExit)
-}
-
-// overlayIn is how the palette, the dialogs and 记一笔 come and go: as
-// dialogEnter in every layout, except that 液态玻璃's panel is rounder and
-// rises from a touch smaller, as glass does.
-func (a *App) overlayIn(c *ui.Context, backdrop, panel ui.Element) {
-	if a.Layout() != LayoutGlass {
-		dialogEnter(c, backdrop, panel)
-		return
-	}
-	panel.Radius(GlassRadius).Clip()
-	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
-	glassEnter(c, panel, ui.Pose{Y: -4, Scale: 0.97}, glassPop)
-	backdrop.Transition(dialogExit)
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

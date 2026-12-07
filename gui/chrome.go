@@ -44,7 +44,7 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 	if tip != "" {
 		b.Tooltip(tip)
 	}
-	a.macFade(b)
+	a.fadeHover(b)
 	color := p.Text3
 	if b.Hovered() {
 		b.Background(p.Hover)
@@ -598,7 +598,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		} else if r.Pressed() {
 			r.Background(a.macTone().Hover)
 		}
-		r.Transition(mailHoverT)
+		r.Transition(hoverFade)
 	case active && look.mac && glass:
 		// The selection glides under it (glassSelection).
 		color, weight = p.Text, 500
@@ -625,7 +625,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		case glass && active && look.mac && !drop:
 			a.glassSelection(c, "side", RadiusLg)
 		case mail && active && !drop:
-			a.mailSel(c, "side", a.macTone().Sel, Radius)
+			a.selFill(c, "side", Radius, a.macTone().Sel)
 		case active && !drop && a.consoleMotion():
 			a.navTile(c, r, "nav")
 		}

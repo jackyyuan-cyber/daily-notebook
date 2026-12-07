@@ -350,9 +350,9 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			case on && console:
 				a.selTileColor(c, row, "palette", Radius, p.Active, false)
 			case on && mac:
-				a.macSel(c, "palette", p.Active) // the highlight glides with the arrows (layout_mac.go)
+				a.selFill(c, "palette", Radius, p.Active) // the highlight glides with the arrows (layout_mac.go)
 			case on && glass:
-				a.glassHighlight(c, "palette", Radius, p.Active)
+				a.selFill(c, "palette", Radius, p.Active)
 			}
 			if it.cat != "" {
 				cat := categories.Get(it.cat)

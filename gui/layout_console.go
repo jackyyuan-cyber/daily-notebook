@@ -6,9 +6,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The 工作台 console's motion and the pieces only it draws. Everything here
-// runs in the console alone (a.consoleMotion()); the other layouts keep
-// their own look and motion.
+// The 工作台 console's own pieces: its list and page, tabs, folding bars
+// and selection tiles. The timing is motion.go's, shared by every layout.
 //
 // The timing follows macOS: hover and press colors fade over 120 ms;
 // selections, tabs and columns move over about 200 ms, decelerating, with
@@ -17,58 +16,15 @@ import (
 // bounces. While the desktop asks for less motion MyGo shows moves at once
 // and keeps only the fades.
 
-const (
-	motionHover   = 120 * time.Millisecond
-	motionMove    = 200 * time.Millisecond
-	motionOverlay = 160 * time.Millisecond
-	motionExit    = 110 * time.Millisecond
-)
-
-// easeStd is the decelerating curve of AppKit's animations.
-var easeStd = ui.CubicBezier(0.2, 0, 0, 1)
-
 var (
-	// animHover fades hover and press colors.
-	animHover = ui.Animation{Duration: motionHover, Ease: easeStd, NonMotion: true}
-	// animMove moves a value along the standard curve.
-	animMove = ui.Animation{Duration: motionMove, Ease: easeStd}
-	// animSlide is a spring without bounce, for what j/k and clicks send
-	// from place to place: a selection, a tab's marker.
-	animSlide = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
-
-	// hoverFade fades an element's background and border colors.
-	hoverFade = ui.ElementTransition{Colors: true, Duration: motionHover, Ease: easeStd}
-	// selSlide slides a selection tile from the row selected before.
-	selSlide = ui.ElementTransition{Animation: &animSlide, Position: true, Size: true}
 	// pageFade crosses one section's list or page over the last one's.
-	pageFade = ui.ElementTransition{Duration: motionOverlay, Ease: easeStd, Colors: true,
+	pageFade = ui.ElementTransition{Duration: motionOverlay, Ease: easeStandard, Colors: true,
 		Enter: &ui.Motion{}, Exit: &ui.Motion{Opacity: 1}}
 )
 
 // consoleMotion reports whether this frame draws the console, whose
 // controls take the motion in this file.
 func (a *App) consoleMotion() bool { return a.Layout() == LayoutConsole }
-
-// fadeHover fades e's hover and press colors, in the console.
-func (a *App) fadeHover(e ui.Element) ui.Element {
-	if a.consoleMotion() {
-		e.Transition(hoverFade)
-	}
-	return e
-}
-
-// fadeColor is the color c for a glyph or text of e, fading to it in the
-// console and set at once elsewhere.
-func (a *App) fadeColor(e ui.Element, key string, c ui.Color) ui.Color {
-	if !a.consoleMotion() {
-		return c
-	}
-	return e.AnimateColor(key, c, animHover)
-}
-
-// selMatch is the identity of a list's selection tile: one per list on
-// screen, so a tile slides within its list and never flies to another.
-type selMatch struct{ list string }
 
 // selTile paints the selection of a console row as a tile under its content,
 // sliding from the row selected before in the same list. Build it first among
@@ -85,8 +41,7 @@ func (a *App) selTile(c *ui.Context, row ui.Element, list string, radius float32
 func (a *App) selTileColor(c *ui.Context, row ui.Element, list string, radius float32, color ui.Color, bar bool) {
 	p := a.P()
 	row.ZIndex(-1)
-	tile := ui.Box(c.Key("sel-tile")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(radius).Background(color).PassThrough().ZIndex(-1)
-	tile.Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: selMatch{a.pageKey() + "|" + list}})
+	tile := a.selFill(c, a.pageKey()+"|"+list, radius, color)
 	if bar {
 		tile.Children(func() {
 			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent)
@@ -171,7 +126,7 @@ type tabMark struct{}
 // tabs after it sliding over; dragged to another place, the others make room
 // smoothly.
 var tabMotion = ui.ElementTransition{Animation: &animSlide, Position: true, Colors: true,
-	Enter: &ui.Motion{Collapse: true}, Exit: &ui.Motion{Collapse: true}, ExitDuration: 160 * time.Millisecond, ExitEase: easeStd}
+	Enter: &ui.Motion{Collapse: true}, Exit: &ui.Motion{Collapse: true}, ExitDuration: 160 * time.Millisecond, ExitEase: easeStandard}
 
 // consoleTab is the console's look of a tab: cells ruled apart, the active
 // one open into the page below it.
@@ -277,10 +232,6 @@ func (a *App) revealSelected(r ui.Element, active bool) {
 	*was = active
 }
 
-// segMatch is the identity of a segmented control's thumb: the control's
-// value, so each control's thumb slides within it alone.
-type segMatch struct{ value any }
-
 // segThumb is the console's selected segment: a raised thumb sliding from
 // the segment chosen before.
 func segThumb[K comparable](a *App, c *ui.Context, seg ui.Element, value *K, ring ui.Color) {
@@ -375,8 +326,8 @@ func (a *App) focusExitMotion(b ui.Element) {
 		o = 1
 	}
 	b.Opacity(b.AnimateTo("o", o, animHover))
-	b.Transition(ui.ElementTransition{Duration: motionOverlay, Ease: easeStd, Colors: true,
-		Animation: &ui.Animation{Duration: motionOverlay, Ease: easeStd, Delay: motionMove},
+	b.Transition(ui.ElementTransition{Duration: motionOverlay, Ease: easeStandard, Colors: true,
+		Animation: &ui.Animation{Duration: motionOverlay, Ease: easeStandard, Delay: motionMove},
 		Enter:     &ui.Motion{}, Exit: &ui.Motion{}, ExitDuration: motionExit, ExitDelay: -1})
 }
 

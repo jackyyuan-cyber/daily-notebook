@@ -19,40 +19,13 @@ import (
 // fold their rows away, dialogs and the palette come in with a fade and a
 // 4px drop. MyGo holds all of it still while the system asks for less motion.
 
-// macEase is AppKit's standard curve (easeStandard, widgets.go).
-var macEase = easeStandard
-
-var (
-	macPanelAnim = ui.Animation{Duration: 240 * time.Millisecond, Ease: macEase}
-	macQuickAnim = ui.Animation{Duration: 120 * time.Millisecond, Ease: ui.EaseOut}
-)
-
-// macHover fades a row's or a button's background in and out.
-var macHover = ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}
-
 // macRowMotion is a source-list row: its hover fades, it moves when rows
 // come and go above it, and it folds away and back with its folder.
 var macRowMotion = ui.ElementTransition{
 	Position: true, Colors: true,
-	Duration: 180 * time.Millisecond, Ease: macEase,
+	Duration: motionMove, Ease: easeStandard,
 	Enter: &ui.Motion{Collapse: true},
 	Exit:  &ui.Motion{Collapse: true},
-}
-
-// macSelMatch names the one selection of a column (the source list, a
-// module's list, the tab strip), which glides from the row it left.
-type macSelMatch struct{ scope string }
-
-// macSel draws the selection behind a row's content: built first in it, it
-// fills the row and glides there from the row selected before.
-func (a *App) macSel(c *ui.Context, scope string, color ui.Color) {
-	t := ui.ElementTransition{Position: true, Size: true, Colors: true, Duration: 180 * time.Millisecond, Ease: macEase}
-	// Focus mode's peeking panels draw a second copy of the columns; one
-	// element at a time may hold a Match.
-	if !a.Focus {
-		t.Match = macSelMatch{scope}
-	}
-	ui.Box(c.Key("mac-sel")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(color).ZIndex(-1).PassThrough().Transition(t)
 }
 
 // ---------- The window ----------
@@ -107,7 +80,7 @@ func (a *App) macSlide(c *ui.Context, key string, w float32, off bool, body func
 	}
 	var cur float32
 	if st.moving {
-		cur = outer.AnimateTo("w", target, macPanelAnim)
+		cur = outer.AnimateTo("w", target, animPanel)
 		if outer.Settled("w") {
 			st.moving = false
 		}
@@ -191,7 +164,7 @@ func (a *App) macNavRow(c *ui.Context, look navLook, icon, label string, active,
 	}
 	r.Children(func() {
 		if active && !drop {
-			a.macSel(c, "side", tone.Sel)
+			a.selFill(c, "side", Radius, tone.Sel)
 		}
 		if lead != nil {
 			lead(hovered)
@@ -213,7 +186,7 @@ func macCaret(ic ui.Element, open bool) {
 	if open {
 		deg = 90
 	}
-	ic.Rotate(ic.AnimateTo("turn", deg, ui.Animation{Duration: 180 * time.Millisecond, Ease: macEase}))
+	ic.Rotate(ic.AnimateTo("turn", deg, ui.Animation{Duration: motionMove, Ease: easeStandard}))
 }
 
 // macSourceList is 备忘录's source list: the modules, the notes' folders,
@@ -308,7 +281,7 @@ func (a *App) macSourceList(c *ui.Context, width float32) {
 // tint gliding from the row before, hairlines between the rows.
 func (s *notesSection) macRowLook(r ui.Element, active, picked bool) {
 	p := s.a.P()
-	r.MinHeight(0).Padding(8).Gap(2).Radius(Radius).Transition(macHover)
+	r.MinHeight(0).Padding(8).Gap(2).Radius(Radius).Transition(hoverFade)
 	switch {
 	case picked:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
@@ -327,7 +300,7 @@ func (s *notesSection) macRowBody(c *ui.Context, notes []store.NoteSummary, i in
 	p := a.P()
 	n := notes[i]
 	if active {
-		a.macSel(c, "list:"+string(a.Section), p.Selected)
+		a.selFill(c, "list:"+string(a.Section), Radius, p.Selected)
 	}
 	// A hairline over every row but the first, not touching the selection.
 	if i > 0 && !active && (batching || notes[i-1].ID != a.NoteID) {
@@ -372,7 +345,7 @@ func (s *notesSection) macRowBody(c *ui.Context, notes []store.NoteSummary, i in
 // macListRow is ListRow in 备忘录: its hover fades, its selection glides.
 func (a *App) macListRow(c *ui.Context, active bool, children func()) ui.Element {
 	p := a.P()
-	r := ui.ButtonBase(c).FillWidth().Padding(8).Radius(Radius).AlignItems(ui.Stretch).Justify(ui.Start).Transition(macHover)
+	r := ui.ButtonBase(c).FillWidth().Padding(8).Radius(Radius).AlignItems(ui.Stretch).Justify(ui.Start).Transition(hoverFade)
 	switch {
 	case active:
 	case r.Pressed():
@@ -382,7 +355,7 @@ func (a *App) macListRow(c *ui.Context, active bool, children func()) ui.Element
 	}
 	r.Children(func() {
 		if active {
-			a.macSel(c, "list:"+string(a.Section), p.Selected)
+			a.selFill(c, "list:"+string(a.Section), Radius, p.Selected)
 		}
 		children()
 	})
@@ -392,7 +365,7 @@ func (a *App) macListRow(c *ui.Context, active bool, children func()) ui.Element
 // macNavItem is NavItem in 备忘录 (待办's filters): a source-list row in the list.
 func (a *App) macNavItem(c *ui.Context, icon, label, count string, active bool) ui.Element {
 	p := a.P()
-	r := ui.ButtonBase(c).FillWidth().Height(Ctl).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).Label(label).Transition(macHover)
+	r := ui.ButtonBase(c).FillWidth().Height(Ctl).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).Label(label).Transition(hoverFade)
 	color, iconColor := p.Text, p.Text3
 	switch {
 	case active:
@@ -404,7 +377,7 @@ func (a *App) macNavItem(c *ui.Context, icon, label, count string, active bool) 
 	}
 	r.Children(func() {
 		if active {
-			a.macSel(c, "list:"+string(a.Section), p.Selected)
+			a.selFill(c, "list:"+string(a.Section), Radius, p.Selected)
 		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(16, 16).TextColor(iconColor)
@@ -426,7 +399,7 @@ func (a *App) macNavItem(c *ui.Context, icon, label, count string, active bool) 
 // others making room or closing up; its hover fades.
 var macTabTransition = ui.ElementTransition{
 	Position: true, Colors: true,
-	Duration: 200 * time.Millisecond, Ease: macEase,
+	Duration: motionMove, Ease: easeStandard,
 	Enter: &ui.Motion{Collapse: true},
 	Exit:  &ui.Motion{Collapse: true},
 }
@@ -445,7 +418,7 @@ func (a *App) macTabLook(tab ui.Element, on bool) {
 func (a *App) macTabBody(c *ui.Context, t Tab, label string, on, hovered bool) (closed bool) {
 	p := a.P()
 	if on {
-		a.macSel(c, "tab", a.macTone().Sel)
+		a.selFill(c, "tab", Radius, a.macTone().Sel)
 	}
 	color := p.Text2
 	if on {
@@ -455,7 +428,7 @@ func (a *App) macTabBody(c *ui.Context, t Tab, label string, on, hovered bool) (
 	if t.IsNote() {
 		icon = "file-text"
 	}
-	x := ui.ButtonBase(c.Key("x")).Size(16, 16).Shrink(0).Radius(RadiusSm).Label("关闭").Tooltip("关闭  ⌘W").Transition(macHover)
+	x := ui.ButtonBase(c.Key("x")).Size(16, 16).Shrink(0).Radius(RadiusSm).Label("关闭").Tooltip("关闭  ⌘W").Transition(hoverFade)
 	if x.Hovered() {
 		x.Background(p.Active)
 	}
@@ -481,8 +454,8 @@ func (a *App) macDocBar(c *ui.Context) {
 	if a.Focus {
 		target = 0
 	}
-	h := bar.AnimateTo("h", target, macPanelAnim)
-	inset := bar.AnimateTo("inset", a.revealInset(c), macPanelAnim)
+	h := bar.AnimateTo("h", target, animPanel)
+	inset := bar.AnimateTo("inset", a.revealInset(c), animPanel)
 	bar.Height(h).Hidden(a.Focus && h < 0.5)
 	if h > 0.5 {
 		bar.BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
@@ -497,16 +470,6 @@ func (a *App) macDocBar(c *ui.Context) {
 		})
 	})
 }
-
-// macFade makes a button's hover and press fade in 备忘录 (a no-op elsewhere).
-func (a *App) macFade(b ui.Element) {
-	if a.Layout() == LayoutMac {
-		b.Transition(macHover)
-	}
-}
-
-// macSegMatch names one segmented control's thumb.
-type macSegMatch struct{ id *int }
 
 // macSegItem is one segment of macSegs.
 type macSegItem struct {
@@ -549,7 +512,7 @@ func (a *App) macSegs(c *ui.Context, items []macSegItem, equal bool) (clicked in
 					}
 					t := ui.Box(c.Key("thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(thumb).
 						ZIndex(-1).PassThrough().Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.12)).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06))
-					t.Transition(ui.ElementTransition{Position: true, Size: true, Duration: 200 * time.Millisecond, Ease: macEase, Match: macSegMatch{*id}})
+					t.Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: segMatch{id}})
 				}
 				if o.icon != "" {
 					ui.Icon(c, Icon(o.icon)).Size(13, 13).TextColor(color)

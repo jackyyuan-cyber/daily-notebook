@@ -59,7 +59,7 @@ func TestLayoutsRender(t *testing.T) {
 			tt := newTester(a)
 			for _, s := range Sections {
 				a.Go(s.ID)
-				tt.Frame()
+				settle(tt) // the selection glides from the section before
 				snapshot(t, tt, string(l)+"-"+theme+"-"+string(s.ID))
 			}
 		}

@@ -2,7 +2,6 @@ package gui
 
 import (
 	"slices"
-	"time"
 
 	"daily-notebook/internal/store"
 
@@ -25,14 +24,8 @@ import (
 const MailBarH = 52
 
 var (
-	// mailEase is the standard macOS curve: quick out, gentle landing.
-	mailEase = ui.CubicBezier(0.25, 0.1, 0.25, 1)
-	// mailPanel slides the sidebar and the list in and out.
-	mailPanel = ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.CubicBezier(0.3, 0, 0, 1)}
-	// mailHoverT fades a control's hover and press fills.
-	mailHoverT = ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}
 	// mailBars come and go with focus mode, folding to nothing.
-	mailBars = ui.ElementTransition{Colors: true, Duration: 200 * time.Millisecond, Ease: mailEase,
+	mailBars = ui.ElementTransition{Colors: true, Duration: motionMove, Ease: easeStandard,
 		Enter: &ui.Motion{Collapse: true}, Exit: &ui.Motion{Collapse: true}}
 )
 
@@ -54,26 +47,6 @@ func (a *App) mailState() *mailState {
 	return Local(a, "mail-state", func() *mailState { return &mailState{shown: 1} })
 }
 
-// mailHover gives e 邮件's fades between its rest, hover and press fills.
-func (a *App) mailHover(e ui.Element) ui.Element {
-	if a.Layout() == LayoutMail {
-		e.Transition(mailHoverT)
-	}
-	return e
-}
-
-// mailSelMatch names a list's selection, which glides to the row selected next.
-type mailSelMatch struct{ scope string }
-
-// mailSel paints a row's selection under its content. Selections of one
-// scope (the sidebar, a section's list) are one shape moving between rows.
-// The row goes under its siblings (mailLower), so that on its way the
-// selection passes under the rows it crosses.
-func (a *App) mailSel(c *ui.Context, scope string, color ui.Color, radius float32) {
-	ui.Box(c.Key("mail-sel")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(radius).Background(color).PassThrough().
-		Transition(ui.ElementTransition{Duration: 180 * time.Millisecond, Ease: mailEase, Match: mailSelMatch{scope}})
-}
-
 // mailListSel is a list's selection fill: Selected while the window is
 // active, the system's gray behind other windows.
 func (a *App) mailListSel(c *ui.Context) ui.Color {
@@ -91,10 +64,10 @@ func (a *App) mailRowLook(c *ui.Context, r ui.Element, active bool, radius float
 	if r.Pressed() && !active {
 		r.Background(a.P().Hover)
 	}
-	r.Transition(mailHoverT)
+	r.Transition(hoverFade)
 	if active {
 		r.ZIndex(-1)
-		a.mailSel(c, "list:"+string(a.Section), a.mailListSel(c), radius)
+		a.selFill(c, "list:"+string(a.Section), radius, a.mailListSel(c))
 	}
 }
 
@@ -111,7 +84,7 @@ func (a *App) mailWorkspace(c *ui.Context) {
 	}
 	ms := a.mailState()
 	side := ui.Row(c.Key("mail-side")).Shrink(0).ClipX().Justify(ui.End).AlignItems(ui.Stretch)
-	ms.shown = side.AnimateTo("shown", target, mailPanel)
+	ms.shown = side.AnimateTo("shown", target, animPanel)
 	side.Width(a.Prefs.SideW * ms.shown).Hidden(off && ms.shown == 0)
 	side.Children(func() { a.macSidebar(c, a.Prefs.SideW) })
 	if !off {
@@ -122,7 +95,7 @@ func (a *App) mailWorkspace(c *ui.Context) {
 			a.mailToolbar(c)
 		}
 		ui.Row(c.Key("mail-body")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).
-			Transition(ui.ElementTransition{Position: true, Height: true, Duration: 200 * time.Millisecond, Ease: mailEase}).
+			Transition(ui.ElementTransition{Position: true, Height: true, Duration: motionMove, Ease: easeStandard}).
 			Children(func() {
 				a.mailList(c, off)
 				a.mainCol(c)
@@ -213,7 +186,7 @@ func (a *App) mailListHead(c *ui.Context, sv SectionView) ui.Element {
 // press, the accent while on.
 func (a *App) mailBtn(c *ui.Context, icon, tip string, on bool) ui.Element {
 	p := a.P()
-	b := ui.ButtonBase(c).Size(Ctl, Ctl).Shrink(0).Radius(Radius).Label(tip).Tooltip(tip).Transition(mailHoverT)
+	b := ui.ButtonBase(c).Size(Ctl, Ctl).Shrink(0).Radius(Radius).Label(tip).Tooltip(tip).Transition(hoverFade)
 	color := p.Text2
 	switch {
 	case b.Pressed():
@@ -256,7 +229,7 @@ func (a *App) mailSearch(c *ui.Context) {
 	p := a.P()
 	label := "搜索全部内容"
 	b := ui.ButtonBase(c.Key("mail-search")).Width(220).Shrink(1).MinWidth(140).Height(Ctl).Padding(0, 8).Gap(6).Margin(0, 0, 0, 8).
-		Radius(Radius).Background(a.macTone().Field).Label(label).Tooltip("搜索或输入 > 执行命令  ⌘K").Justify(ui.Start).Transition(mailHoverT)
+		Radius(Radius).Background(a.macTone().Field).Label(label).Tooltip("搜索或输入 > 执行命令  ⌘K").Justify(ui.Start).Transition(hoverFade)
 	color := p.Text3
 	if b.Hovered() {
 		color = p.Text2
@@ -333,7 +306,7 @@ func (a *App) mailPathBar(c *ui.Context) {
 					color = p.Text2
 				}
 				seg := ui.ButtonBase(c.Key(i)).Height(18).Padding(0, 4).Gap(4).Radius(RadiusSm).MinWidth(0).Shrink(1).
-					Label(s.label).Disabled(s.go_ == nil).Transition(mailHoverT)
+					Label(s.label).Disabled(s.go_ == nil).Transition(hoverFade)
 				if s.go_ != nil && seg.Hovered() {
 					seg.Background(p.Hover)
 					color = p.Text
@@ -370,7 +343,7 @@ func (s *notesSection) mailRow(c *ui.Context, notes []store.NoteSummary, i int, 
 	picked := batching && slices.Contains(a.Selected, n.ID)
 	nextOn := i+1 < len(notes) && (notes[i+1].ID == a.NoteID && !batching || batching && slices.Contains(a.Selected, notes[i+1].ID))
 	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().Padding(8, 12, 8, 20).Gap(2).Radius(Radius).
-		AlignItems(ui.Stretch).Justify(ui.Center).Label(nlTitle(n.Title)).Transition(mailHoverT)
+		AlignItems(ui.Stretch).Justify(ui.Center).Label(nlTitle(n.Title)).Transition(hoverFade)
 	if r.Pressed() && !active {
 		r.Background(p.Hover)
 	}
@@ -398,7 +371,7 @@ func (s *notesSection) mailRow(c *ui.Context, notes []store.NoteSummary, i int, 
 	}
 	r.Children(func() {
 		if active {
-			a.mailSel(c, "list:notes", a.mailListSel(c), Radius)
+			a.selFill(c, "list:notes", Radius, a.mailListSel(c))
 		}
 		if !active && !picked && !nextOn && i+1 < len(notes) {
 			ui.Box(c).Absolute().Left(20).Right(12).Bottom(0).Height(1).Background(p.Border).PassThrough()
@@ -478,7 +451,7 @@ func (a *App) mailTabStrip(c *ui.Context, tabs func()) {
 // dragged to a new place; their fills fade.
 func (a *App) mailTab(tab ui.Element, on, hovered bool) {
 	p := a.P()
-	fold := ui.ElementTransition{Duration: 200 * time.Millisecond, Ease: mailEase, Exit: &ui.Motion{Collapse: true}}
+	fold := ui.ElementTransition{Duration: motionMove, Ease: easeStandard, Exit: &ui.Motion{Collapse: true}}
 	if a.mailState().tabsMoved {
 		fold.Enter = &ui.Motion{Collapse: true}
 	}
@@ -502,21 +475,7 @@ func (a *App) mailTabClose(x ui.Element, shown bool) {
 		target = 1
 	}
 	x.Absolute().Left(4).Top((mailTabsH - 18) / 2).
-		Opacity(x.AnimateTo("shown", target, ui.Animation{Duration: 120 * time.Millisecond, NonMotion: true}))
-}
-
-// mailThumb is a segmented control's raised segment, sliding to the one
-// chosen next (the ledger's views, Seg). Its segment goes under the
-// others, so that on its way it passes under their labels.
-func (a *App) mailThumb(c *ui.Context, scope string) {
-	p := a.P()
-	ring := p.Border
-	if p.Dark {
-		ring = p.BorderStrong
-	}
-	ui.Box(c.Key("mail-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(RadiusSm).Background(p.BgMain).
-		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().
-		Transition(ui.ElementTransition{Duration: 200 * time.Millisecond, Ease: mailEase, Match: mailSelMatch{"thumb:" + scope}})
+		Opacity(x.AnimateTo("shown", target, animHover))
 }
 
 // ---------- The split pane ----------
@@ -533,7 +492,7 @@ func (a *App) mailSplit(panes ui.Element) (*Tab, float32) {
 		t := *a.Split
 		ms.split, target = &t, 1
 	}
-	ms.splitShown = panes.AnimateTo("split", target, mailPanel)
+	ms.splitShown = panes.AnimateTo("split", target, animPanel)
 	if a.Split == nil && ms.splitShown == 0 {
 		ms.split = nil
 	}
