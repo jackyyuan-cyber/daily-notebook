@@ -489,6 +489,10 @@ func TestErrors(t *testing.T) {
 		if !reflect.DeepEqual(thread, before) {
 			t.Errorf("%d: the thread changed", c.status)
 		}
+		// The key, the model and the address are fixed in the settings.
+		if got, want := e.InSettings(), c.status != 400; got != want {
+			t.Errorf("%d: InSettings %v, want %v", c.status, got, want)
+		}
 	}
 	// A rejected key says where to fix it.
 	if msg := (&Error{Reason: KeyRejected}).Error(); !strings.Contains(msg, "密钥") || !strings.Contains(msg, "设置") {
@@ -507,6 +511,19 @@ func TestStreamError(t *testing.T) {
 	var e *Error
 	if !errors.As(err, &e) || e.Reason != Overloaded {
 		t.Errorf("err %v, want Overloaded", err)
+	}
+
+	// A stream that closes before the reply's end, with no error, is a
+	// connection lost, and the half reply is not kept.
+	svc = newService(t, func(_ int, w http.ResponseWriter, _ *http.Request) {
+		startSSE(w).text("说到一半")
+	})
+	thread, _, err := svc.client(&notebook{}).Run(context.Background(), Turn{Today: "2026-12-07", Ask: "在吗"}, func(Event) {})
+	if !errors.As(err, &e) || e.Reason != Network {
+		t.Errorf("a stream closed early: err %v, want Network", err)
+	}
+	if !reflect.DeepEqual(thread, Thread{}) {
+		t.Errorf("a stream closed early: the thread changed")
 	}
 }
 

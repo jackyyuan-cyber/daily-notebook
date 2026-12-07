@@ -185,6 +185,9 @@ func (c *Client) Run(ctx context.Context, t Turn, emit func(Event)) (Thread, Out
 			if round == maxToolRounds {
 				return t.Thread, 0, &Error{Reason: TooManySteps}
 			}
+		case "":
+			// The stream closed before the reply's end, without an error.
+			return t.Thread, 0, &Error{Reason: Network}
 		default:
 			return t.Thread, 0, &Error{Reason: Other, Detail: "stop_reason " + string(msg.StopReason)}
 		}

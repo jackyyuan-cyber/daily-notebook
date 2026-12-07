@@ -147,7 +147,7 @@ func TestAssistantAsk(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	s := &Assistant{store: func() *store.Store { return st }}
+	s := &Assistant{store: st}
 	if _, err := s.Configure(gui.AssistantSetup{APIKey: "sk-test", BaseURL: srv.URL}); err != nil {
 		t.Fatal(err)
 	}

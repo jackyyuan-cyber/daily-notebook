@@ -435,7 +435,7 @@ func TestAssistantFollowsTheEnd(t *testing.T) {
 	if !inView("这是第 60 段。") || inView("这是第 1 段。") {
 		t.Fatalf("the view did not follow the reply to its end")
 	}
-	tt.Scroll(1280-assistantW/2, 400, 0, -600)
+	tt.Scroll(1280-360/2, 400, 0, -600)
 	settle(tt)
 	if inView("这是第 60 段。") {
 		t.Fatal("scrolling did not move the conversation up")
@@ -482,5 +482,48 @@ func TestAssistantNoKey(t *testing.T) {
 	tt.Frame()
 	if hasButton(tt, "AI 助手  ⌘L") || tt.HasText("问问这篇笔记") {
 		t.Errorf("a panel without the service: %q", tt.Texts())
+	}
+}
+
+// TestAssistantNarrowWindow: as the window narrows the panel gives up
+// width while the document keeps 360, and in the smallest window it
+// floats over the document, which keeps all of its room.
+func TestAssistantNarrowWindow(t *testing.T) {
+	nativeOn(t)
+	a := newAssistantApp(t, "light", newFakeAssistant(true))
+	assistantNotes(t, a)
+	tt := newTester(a)
+	bounds := func(name string) ui.Rect {
+		t.Helper()
+		info, ok := tt.AccessByRole(ui.RoleTextField, name)
+		if !ok {
+			t.Fatalf("no %s; texts %q", name, tt.Texts())
+		}
+		return info.Bounds
+	}
+	settle(tt)
+	a.RunCommand("assistant")
+	settle(tt)
+	wide := bounds("提问")
+
+	tt.SetSize(1180, 820)
+	settle(tt)
+	narrower := bounds("提问")
+	if narrower.W >= wide.W {
+		t.Errorf("at 1180 the panel kept its width: %v, was %v", narrower.W, wide.W)
+	}
+	if doc := narrower.X - bounds("标题").X; doc < 300 {
+		t.Errorf("at 1180 the document has %v of the room", doc)
+	}
+
+	tt.SetSize(900, 820)
+	settle(tt)
+	beside := bounds("标题")
+	bounds("提问")
+	snapshot(t, tt, "assistant-narrow-light")
+	a.RunCommand("assistant")
+	settle(tt)
+	if alone := bounds("标题"); alone != beside {
+		t.Errorf("at 900 the panel squeezed the document: %v, alone %v", beside, alone)
 	}
 }

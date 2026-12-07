@@ -49,6 +49,16 @@ type Error struct {
 	Detail string
 }
 
+// InSettings reports whether the settings are where to fix it: the key,
+// the model or the address.
+func (e *Error) InSettings() bool {
+	switch e.Reason {
+	case NoKey, KeyRejected, Forbidden, NotFound:
+		return true
+	}
+	return false
+}
+
 func (e *Error) Error() string {
 	if e.Detail != "" {
 		return reasonText[e.Reason] + "：" + e.Detail

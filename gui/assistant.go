@@ -20,7 +20,17 @@ import (
 // nothing the views read: each event and the result come back through
 // App.Update, where the turn's reducer takes them.
 
-const assistantW = 360
+// assistantFit is how the panel fits in the documents' room: beside the
+// document at up to 360 wide while that leaves the document 360, else
+// floating over it, so that a narrow window never squeezes the text.
+func (a *App) assistantFit(c *ui.Context) (w float32, over bool) {
+	win, _ := c.Size()
+	room := win - a.glassState().panelsW
+	if room < 360+280 {
+		return max(240, min(360, room-2*GlassGap)), true
+	}
+	return min(360, room-360), false
+}
 
 type assistantUI struct {
 	open  bool
@@ -57,9 +67,9 @@ type chatTurn struct {
 	ask   string
 	parts []chatPart
 	state turnState
-	// note says why a failed turn failed; needsKey offers the settings.
-	note     string
-	needsKey bool
+	// note says why a failed turn failed; inSettings offers the settings.
+	note       string
+	inSettings bool
 	// cancel stops the turn while it runs.
 	cancel context.CancelFunc
 	copied time.Time
@@ -111,7 +121,7 @@ func (t *chatTurn) finish(outcome assistant.Outcome, err error) {
 	switch {
 	case errors.As(err, &fail):
 		t.note = fail.Error()
-		t.needsKey = fail.Reason == assistant.NoKey || fail.Reason == assistant.KeyRejected
+		t.inSettings = fail.InSettings()
 	case err != nil:
 		t.note = err.Error()
 	case outcome == assistant.Cut:
@@ -242,9 +252,16 @@ func (a *App) assistantPanel(c *ui.Context, d EditorDoc) {
 		st.chats[key] = ch
 	}
 	status := api.Status()
-	panel := ui.Column(c.Key("assistant")).Width(assistantW).Shrink(0).Margin(0, GlassGap, GlassGap, 0).
+	w, over := a.assistantFit(c)
+	panel := ui.Column(c.Key("assistant")).Width(w).Shrink(0).
 		Radius(GlassRadius).Background(p.BgList).AlignItems(ui.Stretch).Clip().
 		Transition(ui.ElementTransition{Animation: &animPop, Colors: true, Enter: &ui.Motion{}})
+	if over {
+		panel.Absolute().Top(0).Right(GlassGap).Bottom(GlassGap).ZIndex(5).
+			Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.08)).Shadow(0, 8, 28, 0, ui.RGBA(0, 0, 0, 0.18))
+	} else {
+		panel.Margin(0, GlassGap, GlassGap, 0)
+	}
 	panel.Children(func() {
 		ui.Row(c).Height(40).Shrink(0).Padding(0, 8, 0, 14).AlignItems(ui.Center).Children(func() {
 			Txt(c, "助手", FsSm, p.Text2).FontWeight(600)
@@ -260,6 +277,8 @@ func (a *App) assistantPanel(c *ui.Context, d EditorDoc) {
 		case !status.Ready:
 			ui.Spacer(c)
 		case !status.Configured:
+			// No composer to take the caret: it is not owed to a later frame.
+			st.focus = false
 			a.Empty(c, "还没有设置 API 密钥", func() {
 				if a.PrimaryBtn(c, "打开设置", "").Clicked() {
 					a.Settings = "assistant"
@@ -325,10 +344,11 @@ func (a *App) conversation(c *ui.Context, st *assistantUI, ch *chat, d EditorDoc
 func (a *App) turn(c *ui.Context, md *markdown.Options, ch *chat, d EditorDoc, t *chatTurn, last bool) {
 	p := a.P()
 	running := t.state == turnRunning
+	w, _ := a.assistantFit(c)
 	ui.Column(c).Gap(10).Padding(0, 14).AlignItems(ui.Stretch).Children(func() {
 		ui.Row(c).Justify(ui.End).Children(func() {
 			Txt(c, t.ask, Fs, p.Text).LineHeight(1.5).Selectable().Padding(7, 12).Radius(14).
-				Background(a.macTone().Field).MaxWidth(assistantW - 80)
+				Background(a.macTone().Field).MaxWidth(w - 80)
 		})
 		for i, part := range t.parts {
 			switch {
@@ -355,7 +375,7 @@ func (a *App) turn(c *ui.Context, md *markdown.Options, ch *chat, d EditorDoc, t
 			ui.Column(c).Gap(4).AlignItems(ui.Start).Children(func() {
 				Txt(c, note, FsSm, color).LineHeight(1.5).Selectable()
 				ui.Row(c).Gap(2).Margin(0, 0, 0, -8).Children(func() {
-					if t.needsKey && a.quietBtn(c, "打开设置").Clicked() {
+					if t.inSettings && a.quietBtn(c, "打开设置").Clicked() {
 						a.Settings = "assistant"
 					}
 					if last && a.quietBtn(c, "重试").Clicked() {

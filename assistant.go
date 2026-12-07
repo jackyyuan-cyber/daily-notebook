@@ -37,8 +37,8 @@ type assistantSettings struct {
 
 // Assistant is the service behind gui.AssistantAPI.
 type Assistant struct {
-	// store is the notebook the tools read, asked for as a question comes.
-	store func() *store.Store
+	// store is the notebook the tools read.
+	store *store.Store
 
 	// load reads the settings once; the Keychain may ask the person first.
 	load    sync.Once
@@ -190,7 +190,7 @@ func (s *Assistant) Ask(ctx context.Context, doc gui.AssistantDoc, thread assist
 	s.load.Do(s.read)
 	s.mu.Lock()
 	if s.srv == nil {
-		s.srv = mcptools.New(s.store(), mcptools.Options{})
+		s.srv = mcptools.New(s.store, mcptools.Options{})
 	}
 	cfg := assistant.Config{APIKey: s.key, BaseURL: s.set.BaseURL, Model: s.set.Model}
 	tools := notebookTools{s.srv}
