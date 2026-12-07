@@ -63,6 +63,7 @@ let doc: EditorDoc = {
   wide: false,
   outline: false,
   focus: false,
+  autoLocalize: true,
 };
 
 const listeners = new Map<string, Set<Listener>>();
