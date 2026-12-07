@@ -64,6 +64,16 @@ func (a *App) ledgerViewSwitch(c *ui.Context) {
 		label string
 	}{{LedgerMonth, "月度"}, {LedgerTrips, "事项预算"}, {LedgerSubs, "订阅"}}
 	ui.Row(c).Padding(8, 8, 0, 8).Shrink(0).Children(func() {
+		if a.Layout() == LayoutMac {
+			items := make([]macSegItem, len(opts))
+			for i, o := range opts {
+				items[i] = macSegItem{label: o.label, key: o.v, on: a.LedgerView == o.v}
+			}
+			if i := a.macSegs(c, items, true); i >= 0 {
+				a.showLedgerView(opts[i].v)
+			}
+			return // layout_mac.go
+		}
 		ui.Row(c).Grow(1).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).FocusGroup(ui.Horizontal).Children(func() {
 			for _, o := range opts {
 				on := a.LedgerView == o.v

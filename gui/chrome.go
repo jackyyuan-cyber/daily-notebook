@@ -44,6 +44,7 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 	if tip != "" {
 		b.Tooltip(tip)
 	}
+	a.macFade(b)
 	color := p.Text3
 	if b.Hovered() {
 		b.Background(p.Hover)

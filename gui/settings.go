@@ -130,7 +130,11 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	b := ui.ButtonBase(c.Key(id)).Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).
 		Role(ui.RoleTab).Selected(on)
 	color, iconColor := p.Text2, p.Text3
+	mac := a.Layout() == LayoutMac
+	a.macFade(b)
 	switch {
+	case on && mac:
+		color, iconColor = p.Text, p.Accent // the selection glides (macSel)
 	case on:
 		b.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -139,6 +143,9 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 		color = p.Text
 	}
 	b.Children(func() {
+		if on && mac {
+			a.macSel(c, "settings", p.Selected)
+		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()
 		if on {

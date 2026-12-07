@@ -90,13 +90,14 @@ func (a *App) macWorkspace(c *ui.Context) {
 
 // macWidths are the source list's and the list's widths: as dragged, but
 // giving way in a narrow window so the page keeps room to write in (the
-// list first, down to 240, then the source list, down to 180).
+// list first, down to 264, which still holds the ledger's month switch and
+// its buttons, then the source list, down to 180).
 func (a *App) macWidths(c *ui.Context) (side, list float32) {
 	side, list = a.Prefs.SideW, a.Prefs.ListW
 	w, _ := c.Size()
-	const page = 460
+	const page = 440
 	if over := side + list + page - w; over > 0 {
-		cut := min(over, max(0, list-240))
+		cut := min(over, max(0, list-264))
 		list -= cut
 		over -= cut
 		side -= min(over, max(0, side-180))
@@ -509,4 +510,88 @@ func (a *App) macDocBar(c *ui.Context) {
 			})
 		})
 	})
+}
+
+// macFade makes a button's hover and press fade in 备忘录 (a no-op elsewhere).
+func (a *App) macFade(b ui.Element) {
+	if a.Layout() == LayoutMac {
+		b.Transition(macHover)
+	}
+}
+
+// macSegMatch names one segmented control's thumb.
+type macSegMatch struct{ id *int }
+
+// macSegItem is one segment of macSegs.
+type macSegItem struct {
+	label, icon, tip string
+	key              any
+	on, disabled     bool
+}
+
+// macSegs is a segmented control as AppKit draws one: a recessed track,
+// the chosen segment raised on it, the thumb sliding to the next choice.
+// equal shares the width out evenly. It returns the segment clicked, or -1.
+func (a *App) macSegs(c *ui.Context, items []macSegItem, equal bool) (clicked int) {
+	p := a.P()
+	clicked = -1
+	// The track's corners are the thumb's plus the 2pt between them, so they run parallel.
+	track := ui.Row(c).Padding(2).Gap(2).Radius(Radius + 2).Background(a.macTone().Field).Role(ui.RoleRadioGroup).FocusGroup(ui.Horizontal)
+	if equal {
+		track.Grow(1)
+	}
+	id := ui.Local(track, "mac-seg", func() *int { return new(int) })
+	track.Children(func() {
+		for i, o := range items {
+			b := ui.ButtonBase(c.Key(o.key)).Height(CtlSm-2).Padding(0, 12).Gap(4).Radius(Radius).Disabled(o.disabled).
+				Role(ui.RoleRadio).Checked(o.on).Label(o.label)
+			if equal {
+				b.Grow(1).Basis(0).MinWidth(0).Padding(0, 4)
+			}
+			if o.tip != "" {
+				b.Tooltip(o.tip)
+			}
+			color := p.Text2
+			if o.on || (b.Hovered() && !o.disabled) {
+				color = p.Text
+			}
+			b.Children(func() {
+				if o.on {
+					thumb := p.BgMain
+					if p.Dark {
+						thumb = ui.RGBA(255, 255, 255, 0.14)
+					}
+					t := ui.Box(c.Key("thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(thumb).
+						ZIndex(-1).PassThrough().Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.12)).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06))
+					t.Transition(ui.ElementTransition{Position: true, Size: true, Duration: 200 * time.Millisecond, Ease: macEase, Match: macSegMatch{*id}})
+				}
+				if o.icon != "" {
+					ui.Icon(c, Icon(o.icon)).Size(13, 13).TextColor(color)
+				}
+				if o.label != "" {
+					t := Txt(c, o.label, FsSm, color).NoWrap()
+					if o.on {
+						t.FontWeight(500)
+					}
+				}
+			})
+			if b.Clicked() && !o.on && !o.disabled {
+				clicked = i
+			}
+		}
+	})
+	return clicked
+}
+
+// macSeg is Seg in 备忘录.
+func macSeg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) bool {
+	items := make([]macSegItem, len(opts))
+	for i, o := range opts {
+		items[i] = macSegItem{label: o.Label, icon: o.Icon, key: o.Value, on: *value == o.Value, disabled: o.Disabled}
+	}
+	if i := a.macSegs(c, items, false); i >= 0 {
+		*value = opts[i].Value
+		return true
+	}
+	return false
 }

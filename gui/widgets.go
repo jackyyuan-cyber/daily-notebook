@@ -34,6 +34,7 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 	if tip != "" {
 		b.Tooltip(tip)
 	}
+	a.macFade(b)
 	color := p.Text3
 	if b.Hovered() {
 		b.Background(p.Hover)
@@ -64,6 +65,7 @@ func (a *App) Btn(c *ui.Context, label, icon string) ui.Element {
 	p := a.P()
 	b := ui.ButtonBase(c).Height(Ctl).Padding(0, 12).Gap(6).Radius(Radius).
 		Border(1, p.BorderStrong).Background(p.BgMain)
+	a.macFade(b)
 	if b.Hovered() {
 		b.Background(mix(p.BgMain, p.Text, 0.96))
 	}
@@ -80,6 +82,7 @@ func (a *App) Btn(c *ui.Context, label, icon string) ui.Element {
 func (a *App) PrimaryBtn(c *ui.Context, label, icon string) ui.Element {
 	p := a.P()
 	b := ui.ButtonBase(c).Height(Ctl).Padding(0, 12).Gap(6).Radius(Radius).Background(p.Accent)
+	a.macFade(b)
 	if b.Hovered() || b.Pressed() {
 		b.Background(p.AccentHover)
 	}
@@ -96,6 +99,7 @@ func (a *App) PrimaryBtn(c *ui.Context, label, icon string) ui.Element {
 func (a *App) DangerBtn(c *ui.Context, label string) ui.Element {
 	p := a.P()
 	b := ui.ButtonBase(c).Height(Ctl).Padding(0, 12).Radius(Radius).Border(1, p.BorderStrong).Background(p.BgMain)
+	a.macFade(b)
 	if b.Hovered() {
 		b.Background(p.Red.Alpha(0.08))
 	}
@@ -114,6 +118,9 @@ type SegOption[K comparable] struct {
 // Seg is .seg: segments choosing one of a few views. It reports whether the
 // choice changed.
 func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) bool {
+	if a.Layout() == LayoutMac {
+		return macSeg(a, c, value, opts) // layout_mac.go
+	}
 	p := a.P()
 	changed := false
 	ui.Row(c).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).Children(func() {
@@ -322,7 +329,7 @@ func (a *App) Field(c *ui.Context, label string, control func()) ui.Element {
 // buttons along its bottom. It closes on Escape and a click outside.
 func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
-	ui.Modal(c, open, func() {
+	a.macEnter(c, ui.Modal(c, open, func() {
 		ui.Column(c).Width(width).Gap(16).Children(func() {
 			if title != "" {
 				Txt(c, title, FsMd, p.Text).FontWeight(600)
@@ -332,7 +339,7 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 				ui.Row(c).Gap(8).Justify(ui.End).Children(buttons)
 			}
 		})
-	})
+	}))
 }
 
 // Hairline is a 1px rule in Border, across its row or column.
