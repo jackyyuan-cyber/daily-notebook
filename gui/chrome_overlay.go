@@ -95,7 +95,7 @@ func (a *App) focusPeek(c *ui.Context) {
 // peekDocBar is the documents' toolbar in focus mode, clearing the
 // traffic lights.
 func (a *App) peekDocBar(c *ui.Context) {
-	a.headerBand(ui.Row(c).Height(TitlebarH).Shrink(0).Padding(0, 8, 0, insetLeft(c, 0)+8).Gap(8).AlignItems(ui.Center).DragWindow()).Children(func() {
+	ui.Row(c).Height(TitlebarH).Shrink(0).Padding(0, 8, 0, insetLeft(c, 0)+8).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
 		if len(a.Tabs) > 0 {
 			a.glassCapsule(c, func() { a.tabBar(c) }).MinWidth(0).Shrink(1)
 		}

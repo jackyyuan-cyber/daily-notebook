@@ -167,7 +167,7 @@ func (a *App) docBar(c *ui.Context) {
 	if a.Focus {
 		return
 	}
-	a.headerBand(ui.Row(c).Height(TitlebarH).Shrink(0).Padding(0, 8, 0, 8+a.revealInset(c)).Gap(8).AlignItems(ui.Center).DragWindow()).Children(func() {
+	ui.Row(c).Height(TitlebarH).Shrink(0).Padding(0, 8, 0, 8+a.revealInset(c)).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
 		if len(a.Tabs) > 0 {
 			a.glassCapsule(c, func() { a.tabBar(c) }).MinWidth(0).Shrink(1)
 		}
