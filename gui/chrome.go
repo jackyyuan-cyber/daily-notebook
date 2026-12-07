@@ -55,6 +55,7 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 	if on {
 		color = p.Accent
 	}
+	a.mailHover(b)
 	glyph := s.Glyph
 	if icon == "maximize-2" {
 		glyph-- // the focus button's symbol reads larger: 14 beside 15
@@ -540,6 +541,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		// 邮件: the selection glides between rows, no hover fill (layout_mail.go).
 		if active {
 			color, weight = p.Text, 500
+			r.ZIndex(-1) // the selection glides under the other rows (mailSel)
 		} else if r.Pressed() {
 			r.Background(a.macTone().Hover)
 		}

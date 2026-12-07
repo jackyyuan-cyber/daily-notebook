@@ -129,6 +129,17 @@ func TestMailMotion(t *testing.T) {
 	snapshot(t, tt, "mail-motion-palette-out")
 	settle(tt)
 
+	a.Go(SecLedger)
+	settle(tt)
+	a.showLedgerView(LedgerSubs)
+	mid("ledger-views")
+	a.Go(SecTodos)
+	settle(tt)
+	a.TodoFilter = "all"
+	mid("todos-filter")
+	a.ShowNotes("", "")
+	settle(tt)
+
 	a.SetFocus(true)
 	mid("focus")
 	a.SetFocus(false)

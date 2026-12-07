@@ -63,24 +63,20 @@ type mailSelMatch struct{ scope string }
 
 // mailSel paints a row's selection under its content. Selections of one
 // scope (the sidebar, a section's list) are one shape moving between rows.
+// The row goes under its siblings (mailLower), so that on its way the
+// selection passes under the rows it crosses.
 func (a *App) mailSel(c *ui.Context, scope string, color ui.Color, radius float32) {
 	ui.Box(c.Key("mail-sel")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(radius).Background(color).PassThrough().
 		Transition(ui.ElementTransition{Duration: 180 * time.Millisecond, Ease: mailEase, Match: mailSelMatch{scope}})
 }
 
-// mailListSel is a list's selection fill: the accent's tint while the
-// window is active, the system's gray behind other windows. It is
-// see-through, as Selected over the list looks, so the rows it glides
-// over on its way stay legible.
+// mailListSel is a list's selection fill: Selected while the window is
+// active, the system's gray behind other windows.
 func (a *App) mailListSel(c *ui.Context) ui.Color {
-	p := a.P()
-	switch {
-	case !c.WindowActive():
+	if !c.WindowActive() {
 		return a.macTone().Sel
-	case p.Dark:
-		return p.Accent.Alpha(0.12)
 	}
-	return p.Accent.Alpha(0.11)
+	return a.P().Selected
 }
 
 // mailRowLook styles a row of a list in 邮件 (ListRow, NavItem): no hover
@@ -93,6 +89,7 @@ func (a *App) mailRowLook(c *ui.Context, r ui.Element, active bool, radius float
 	}
 	r.Transition(mailHoverT)
 	if active {
+		r.ZIndex(-1)
 		a.mailSel(c, "list:"+string(a.Section), a.mailListSel(c), radius)
 	}
 }
@@ -172,21 +169,8 @@ func (a *App) mailToolbar(c *ui.Context) {
 				a.PanelCollapsed = false
 			}
 		}
-		lw := a.Prefs.ListW * f
-		ui.Row(c.Key("mail-bar-list")).Width(lw).Shrink(0).FillHeight().ClipX().Justify(ui.End).Hidden(f == 0).Children(func() {
-			ui.Row(c).Width(a.Prefs.ListW).Shrink(0).FillHeight().Padding(0, 8, 0, 16).Gap(6).AlignItems(ui.Center).Children(func() {
-				if sv == nil {
-					return
-				}
-				if title := sv.ListTitle(); title != "" {
-					Txt(c, title, FsLg, p.Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
-					if n := listCount(sv); n != "" && n != "0" {
-						Money(Txt(c, n, FsSm, p.Text3)).NoWrap().Shrink(0)
-					}
-					ui.Spacer(c)
-				}
-				sv.ListActions(c)
-			})
+		ui.Row(c.Key("mail-bar-list")).Width(a.Prefs.ListW * f).Shrink(0).FillHeight().ClipX().Justify(ui.End).Hidden(f == 0).Children(func() {
+			a.mailListHead(c, sv).Width(a.Prefs.ListW).Shrink(0).FillHeight()
 		})
 		ui.Row(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 0, 0, 12*f).Gap(4).AlignItems(ui.Center).Children(func() {
 			if a.PanelCollapsed {
@@ -198,6 +182,25 @@ func (a *App) mailToolbar(c *ui.Context) {
 			}
 			a.mailSearch(c)
 		})
+	})
+}
+
+// mailListHead is the list's title, its count and its actions, as the
+// toolbar carries them over the list (and focus mode's peek over its list).
+func (a *App) mailListHead(c *ui.Context, sv SectionView) ui.Element {
+	p := a.P()
+	return ui.Row(c).Padding(0, 8, 0, 16).Gap(6).AlignItems(ui.Center).Children(func() {
+		if sv == nil {
+			return
+		}
+		if title := sv.ListTitle(); title != "" {
+			Txt(c, title, FsLg, p.Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
+			if n := listCount(sv); n != "" && n != "0" {
+				Money(Txt(c, n, FsSm, p.Text3)).NoWrap().Shrink(0)
+			}
+			ui.Spacer(c)
+		}
+		sv.ListActions(c)
 	})
 }
 
@@ -384,6 +387,9 @@ func (s *notesSection) mailRow(c *ui.Context, notes []store.NoteSummary, i int, 
 		folder = tree.ByID[*n.FolderID]
 	}
 	tags := nlTags(n.Tags)
+	if active {
+		r.ZIndex(-1) // the selection glides under the other rows (mailSel)
+	}
 	r.Children(func() {
 		if active {
 			a.mailSel(c, "list:notes", a.mailListSel(c), Radius+1)
@@ -517,4 +523,18 @@ func (a *App) mailTabClose(x ui.Element, shown bool) {
 	}
 	x.Absolute().Left(4).Top((mailTabsH - 18) / 2).
 		Opacity(x.AnimateTo("shown", target, ui.Animation{Duration: 120 * time.Millisecond, NonMotion: true}))
+}
+
+// mailThumb is a segmented control's raised segment, sliding to the one
+// chosen next (the ledger's views, Seg). Its segment goes under the
+// others, so that on its way it passes under their labels.
+func (a *App) mailThumb(c *ui.Context, scope string) {
+	p := a.P()
+	ring := p.Border
+	if p.Dark {
+		ring = p.BorderStrong
+	}
+	ui.Box(c.Key("mail-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(RadiusSm).Background(p.BgMain).
+		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().
+		Transition(ui.ElementTransition{Duration: 200 * time.Millisecond, Ease: mailEase, Match: mailSelMatch{"thumb:" + scope}})
 }

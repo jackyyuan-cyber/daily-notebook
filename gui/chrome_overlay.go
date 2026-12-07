@@ -111,7 +111,11 @@ func (a *App) focusPeek(c *ui.Context) {
 						col.Background(p.BgMain)
 					}
 					col.Children(func() {
-						a.ColHeader(c, sv.ListTitle(), func() { sv.ListActions(c) })
+						if l == LayoutMail {
+							a.mailListHead(c, sv).Height(MailBarH).Shrink(0).DragWindow()
+						} else {
+							a.ColHeader(c, sv.ListTitle(), func() { sv.ListActions(c) })
+						}
 						ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
 					})
 				}

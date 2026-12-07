@@ -69,13 +69,20 @@ func (a *App) ledgerViewSwitch(c *ui.Context) {
 				on := a.LedgerView == o.v
 				b := ui.ButtonBase(c.Key(o.v)).Height(CtlSm).Grow(1).Basis(0).MinWidth(0).Padding(0, 4).Radius(RadiusSm)
 				color := p.Text2
-				if on {
+				thumb := on && a.Layout() == LayoutMail // 邮件's thumb slides (layout_mail.go)
+				if on && !thumb {
 					b.Background(p.BgMain).Shadow(0, 0, 0, 1, p.Border).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
 					color = p.Text
-				} else if b.Hovered() {
+				} else if on || b.Hovered() {
 					color = p.Text
 				}
+				if thumb {
+					b.ZIndex(-1)
+				}
 				b.Children(func() {
+					if thumb {
+						a.mailThumb(c, "ledger-views")
+					}
 					t := Txt(c, o.label, FsSm, color).NoWrap()
 					if on {
 						t.FontWeight(500)

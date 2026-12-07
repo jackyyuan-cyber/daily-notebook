@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 )
 
@@ -122,7 +124,11 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 			on := *value == o.Value
 			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(RadiusSm).Disabled(o.Disabled)
 			color := p.Text2
-			if on {
+			thumb := on && a.Layout() == LayoutMail // 邮件's thumb slides (layout_mail.go)
+			if thumb {
+				b.ZIndex(-1)
+				color = p.Text
+			} else if on {
 				ring := p.Border
 				if p.Dark {
 					ring = p.BorderStrong
@@ -133,6 +139,9 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 				color = p.Text
 			}
 			b.Children(func() {
+				if thumb {
+					a.mailThumb(c, fmt.Sprintf("%p", value))
+				}
 				if o.Icon != "" {
 					ui.Icon(c, Icon(o.Icon)).Size(13, 13).TextColor(color)
 				}
