@@ -108,6 +108,10 @@ func (a *App) nativeMore(c *ui.Context, m *ui.Menu, pane string, nd *nativeDoc, 
 		}
 		split()
 	}
+	// What only the page edits, as a table, a video or a picture's size.
+	if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
+		a.toPage(nd)
+	}
 	m.Separator()
 	if nlIcon(m.Item("移到回收站").ID("trash").Danger(), "trash-2").Chosen() {
 		a.saveNative(nd)

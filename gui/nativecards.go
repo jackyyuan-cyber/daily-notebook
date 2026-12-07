@@ -19,7 +19,8 @@ import (
 // (internal/richdoc), and show as a card of their icon, name and a line
 // about them, as the page's attachment card; a rule shows as a rule. They
 // move and go with the text as one character; their own editing, as
-// playing a video or changing a table, is the page's.
+// playing a video or changing a table, is the page's, which the more menu
+// and the card's menu switch the document to.
 
 // nativeCardTypes are the blocks the native editor shows as cards.
 var nativeCardTypes = map[string]bool{
@@ -216,4 +217,38 @@ func (a *App) iconBitmap(name string, c ui.Color) *ui.Bitmap {
 	b := ui.NewBitmap(Icon(name).Image(48, 48, color.NRGBA{c.R, c.G, c.B, c.A}))
 	(*cache)[key] = b
 	return b
+}
+
+// cardAt is the block carried whole that the caret is at, as a right-click
+// puts it there, and its card.
+func cardAt(d *richtext.Document) (card, string, bool) {
+	_, caret := d.Selection()
+	t := d.Text()
+	for _, p := range t.Slice(t.ParagraphRange(caret)).Paragraphs() {
+		if raw, ok := richdoc.Carried(p); ok {
+			typ := blockType(raw)
+			if typ == "image" {
+				return card{title: "图片"}, typ, true
+			}
+			return cardOf(raw), typ, true
+		}
+	}
+	return card{}, "", false
+}
+
+// nativeMenu is the editor's context menu: on a picture or a card, open its
+// link and edit it in the page, then cut, copy and paste.
+func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc) {
+	if cd, _, ok := cardAt(nd.rt); ok {
+		if cd.link != "" {
+			if nlIcon(m.Item("打开链接").ID("open"), "external-link").Chosen() {
+				c.OpenURL(cd.link)
+			}
+		}
+		if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
+			a.toPage(nd)
+		}
+		m.Separator()
+	}
+	m.EditItems()
 }

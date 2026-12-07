@@ -408,7 +408,8 @@ var cardBlocks = []string{
 
 // TestNativeEditorCards: videos, HTML, spreadsheets, PDFs, files, link
 // cards and rules show as cards in the native editor and save as they
-// were.
+// were; a card's menu opens its link or hands the document to the page,
+// which gives it back once the pane moves on.
 func TestNativeEditorCards(t *testing.T) {
 	nativeOn(t)
 	for _, theme := range []string{"light", "dark"} {
@@ -416,6 +417,7 @@ func TestNativeEditorCards(t *testing.T) {
 		doc := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"附件"}]},` + strings.Join(cardBlocks, ",") + `]}`
 		id, _ := a.Store.CreateNote(store.NewNote{Title: "卡片"})
 		_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "附件", OpenTasks: []string{}})
+		other, _ := a.Store.CreateNote(store.NewNote{Title: "别的"})
 		a.Go(SecNotes)
 		a.OpenNote(id, false)
 		tt := newTester(a)
@@ -441,6 +443,43 @@ func TestNativeEditorCards(t *testing.T) {
 			if !strings.Contains(n.Content, b) {
 				t.Errorf("lost %s from %s", b, n.Content)
 			}
+		}
+
+		// The link card's menu opens its link.
+		end := nd.rt.Text().Len()
+		nd.rt.SetSelection(end-1, end)
+		tt.Frame()
+		caret, _ := nd.rt.CaretRect()
+		ed, _ := tt.Access("正文")
+		tt.RightClickAt(ed.Bounds.X+caret.X-40, ed.Bounds.Y+caret.Y+caret.H/2)
+		tt.Frame()
+		if m := tt.Menu(); !slices.Contains(m, "打开链接") || !slices.Contains(m, "在网页编辑器中编辑") || !slices.Contains(m, "Copy") {
+			t.Fatalf("card menu %q", m)
+		}
+		if err := tt.ChooseMenuItem("打开链接"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if u := tt.OpenedURLs(); len(u) != 1 || u[0] != "https://example.com" {
+			t.Errorf("opened %q", u)
+		}
+
+		// Edit in the page, and back once the pane moves on.
+		clickAccess(t, tt, "更多")
+		if err := tt.ChooseMenuItem("在网页编辑器中编辑"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Frame()
+		if a.nativeDocs()["note:"+id] != nil || !a.pageDocs()["note:"+id] {
+			t.Fatal("the document stayed in the native editor")
+		}
+		a.OpenNote(other, false)
+		tt.Frame()
+		a.OpenNote(id, false)
+		tt.Frame()
+		if a.nativeDocs()["note:"+id] == nil {
+			t.Error("the document did not come back to the native editor")
 		}
 	}
 }

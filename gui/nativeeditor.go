@@ -95,6 +95,9 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		return false
 	}
 	key := docKey(d)
+	if a.pageDocs()[key] {
+		return false // handed to the page, to edit what only it edits
+	}
 	note := Load(a, "native:"+key, func() (*store.Note, error) {
 		if d.Kind == "journal" {
 			return a.Store.FindJournal(d.Date)
@@ -167,14 +170,21 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 // a note left with nothing in it is discarded, as the page discards it.
 // The window calls it after building each frame.
 func (a *App) nativeLeave() {
-	docs := a.nativeDocs()
-	if len(docs) == 0 || a.Store == nil {
+	docs, page := a.nativeDocs(), a.pageDocs()
+	if len(docs)+len(page) == 0 || a.Store == nil {
 		return
 	}
 	shown := map[string]bool{}
 	for _, pane := range []string{"main", "split"} {
 		if d := a.docFor(pane); d.Kind != "" {
 			shown[docKey(d)] = true
+		}
+	}
+	// A document handed to the page comes back to the native editor once
+	// no pane shows it.
+	for key := range page {
+		if !shown[key] {
+			delete(page, key)
 		}
 	}
 	for key, nd := range docs {
@@ -191,6 +201,28 @@ func (a *App) nativeLeave() {
 			a.CloseTabsFor(func(t Tab) bool { return t.IsNote() && t.ID == id })
 			a.Rev++
 		}
+	}
+}
+
+// pageDocs are the documents handed to the page, by docKey, while a pane
+// shows them.
+func (a *App) pageDocs() map[string]bool {
+	return *Local(a, "page-docs", func() *map[string]bool { m := map[string]bool{}; return &m })
+}
+
+// toPage hands a document to the page, to edit what only the page edits,
+// as a table or a video: what is pending saves first, and the page, which
+// may hold the document from before, reads it again.
+func (a *App) toPage(nd *nativeDoc) {
+	key := "note:" + nd.id
+	if nd.journal {
+		key = "journal:" + nd.date
+	}
+	a.saveNative(nd)
+	delete(a.nativeDocs(), key)
+	a.pageDocs()[key] = true
+	if nd.id != "" {
+		a.DocsReplaced([]string{nd.id})
 	}
 }
 
@@ -249,6 +281,7 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc,
 		opts := a.nativeOptions()
 		opts.Theme.Padding = [2]float32{side, 0}
 		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
+		opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
 		box := ui.Box(c.Key("native-box-" + pane)).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
 		box.Children(func() {
 			ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).
