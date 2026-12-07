@@ -78,12 +78,23 @@ func main() {
 	// fields, menus by role) speak it too, with weeks from Monday.
 	mygo.App.SetLanguages("zh-Hans")
 
+	cloud := &Cloud{}
+	media := &Media{cloud: cloud}
+	// `mygo generate` (which `mygo dev` runs too) starts the app only to
+	// read the bindings: register them and let Run write the client, before
+	// touching the database or any service.
+	if os.Getenv("MYGO_GENERATE") != "" {
+		bindEditorPage(gui.New(nil, gui.Services{}), cloud, media)
+		if err := mygo.App.Run(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	st, err := store.OpenIn(currentEnv.DataDir)
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
-	cloud := &Cloud{}
-	media := &Media{cloud: cloud}
 	share := &Share{}
 	var sharing *sharer.Service
 	views := guiServices(cloud, func() sharer.ShareService { return sharing })
@@ -96,12 +107,7 @@ func main() {
 		Get:             func(name string) any { return views[name] },
 	})
 	sharing = startSharing(app, st, share, media)
-	gui.BindEditor(app)
-	// What the editor page calls besides Store and Editor: sync settings,
-	// attachments, link previews.
-	mygo.Bind(cloud)
-	mygo.Bind(media)
-	mygo.Bind(Web{})
+	bindEditorPage(app, cloud, media)
 
 	mygo.App.WhenReady(func() {
 		Shell{}.SetTheme(app.Prefs.Theme)
@@ -136,6 +142,15 @@ func main() {
 		log.Fatal(err)
 	}
 	st.Close()
+}
+
+// bindEditorPage binds what the editor page calls: Store and Editor, and
+// besides them sync settings, attachments and link previews.
+func bindEditorPage(a *gui.App, cloud *Cloud, media *Media) {
+	gui.BindEditor(a)
+	mygo.Bind(cloud)
+	mygo.Bind(media)
+	mygo.Bind(Web{})
 }
 
 func command(name string) func(*mygo.MenuItem, *mygo.Window) {
