@@ -114,41 +114,39 @@ func (a *App) DocArea(c *ui.Context) {
 	p := a.P()
 	d := a.docFor("main")
 	a.docBar(c)
-	mainBody := func() {
-		if d.Kind == "" {
-			title := "没有打开的笔记"
-			if a.Section == SecJournal {
-				title = "没有打开的日记"
-			}
-			a.Empty(c, title, nil)
-			return
-		}
-		if a.editors != nil && a.editors.main != nil {
-			ui.WebView(c, a.editors.main).Grow(1)
-		}
-	}
-	splitBody := func() {
-		if a.editors != nil && a.editors.split != nil {
-			ui.WebView(c, a.editors.split).Grow(1)
-		}
-	}
 	if a.consoleMotion() {
-		a.consoleSplit(c, mainBody, splitBody)
-	} else {
-		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			main := ui.Column(c.Key("pane-main")).MinWidth(0).AlignItems(ui.Stretch)
-			if a.Split != nil {
-				main.BasisPercent(a.Prefs.SplitRatio * 100).Grow(0).Shrink(1)
-			} else {
-				main.Grow(1)
+		a.consoleDocPanes(c, d)
+		return
+	}
+	ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+		main := ui.Column(c.Key("pane-main")).MinWidth(0).AlignItems(ui.Stretch)
+		if a.Split != nil {
+			main.BasisPercent(a.Prefs.SplitRatio * 100).Grow(0).Shrink(1)
+		} else {
+			main.Grow(1)
+		}
+		main.Children(func() {
+			if d.Kind == "" {
+				title := "没有打开的笔记"
+				if a.Section == SecJournal {
+					title = "没有打开的日记"
+				}
+				a.Empty(c, title, nil)
+				return
 			}
-			main.Children(mainBody)
-			if a.Split != nil {
-				a.splitDivider(c)
-				ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(splitBody)
+			if a.editors != nil && a.editors.main != nil {
+				ui.WebView(c, a.editors.main).Grow(1)
 			}
 		})
-	}
+		if a.Split != nil {
+			a.splitDivider(c)
+			ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
+				if a.editors != nil && a.editors.split != nil {
+					ui.WebView(c, a.editors.split).Grow(1)
+				}
+			})
+		}
+	})
 	if a.Layout() == LayoutMail && !a.Focus {
 		a.mailPathBar(c)
 	}

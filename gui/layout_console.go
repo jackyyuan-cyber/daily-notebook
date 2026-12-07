@@ -155,7 +155,7 @@ type consoleListState struct{ off, folding bool }
 func (a *App) consolePage(c *ui.Context) {
 	sv := a.SectionView(a.Section)
 	ui.Row(c.Key("main")).Grow(1).MinWidth(0).Background(a.P().BgMain).AlignItems(ui.Stretch).Children(func() {
-		ui.Column(c.Key("page-"+a.pageKey())).Grow(1).MinWidth(0).Background(a.P().BgMain).AlignItems(ui.Stretch).
+		ui.Column(c.Key("page-" + a.pageKey())).Grow(1).MinWidth(0).Background(a.P().BgMain).AlignItems(ui.Stretch).
 			Transition(pageFade).Children(func() {
 			if sv != nil {
 				sv.Page(c)
@@ -306,6 +306,36 @@ func segThumb[K comparable](a *App, c *ui.Context, seg ui.Element, value *K, rin
 	ui.Box(c.Key("seg-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(RadiusSm).Background(p.BgMain).
 		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().ZIndex(-1).
 		Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: segMatch{value}})
+}
+
+// consoleDocPanes is DocArea's panes in the console (after its tab strip).
+func (a *App) consoleDocPanes(c *ui.Context, d EditorDoc) {
+	mainBody := func() {
+		if d.Kind == "" {
+			title := "没有打开的笔记"
+			if a.Section == SecJournal {
+				title = "没有打开的日记"
+			}
+			a.Empty(c, title, nil)
+			return
+		}
+		if a.editors != nil && a.editors.main != nil {
+			ui.WebView(c, a.editors.main).Grow(1)
+		}
+	}
+	splitBody := func() {
+		if a.editors != nil && a.editors.split != nil {
+			ui.WebView(c, a.editors.split).Grow(1)
+		}
+	}
+	a.consoleSplit(c, mainBody, splitBody)
+	if a.editors != nil {
+		a.editors.tell()
+	}
+	// Focus mode hides every way out; with nothing left to write in, leave it.
+	if a.Focus && d.Kind == "" {
+		a.Focus = false
+	}
 }
 
 // consoleSplit is the documents' panes in the console: the second pane
