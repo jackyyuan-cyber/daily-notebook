@@ -82,6 +82,8 @@ type App struct {
 	Store *store.Store
 	Win   *mygo.Window
 	Svc   Services
+	// Sync is the sync engine, nil until package main starts it.
+	Sync SyncService
 	UIState
 
 	Prefs     Prefs

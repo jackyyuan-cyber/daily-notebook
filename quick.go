@@ -7,6 +7,7 @@ package main
 // keyboard back when it hides.
 
 import (
+	"daily-notebook/gui"
 	"fmt"
 	"log"
 	"os"
@@ -20,11 +21,6 @@ import (
 // DefaultQuickShortcut summons the quick capture panel from anywhere, until
 // the user picks other keys (or none) in the settings.
 const DefaultQuickShortcut = "Alt+Space"
-
-// QuickNote carries a thought from the panel to the main window, which
-// appends it to today's journal: through the open editor when today's entry
-// is on screen, so its next save cannot overwrite the new line.
-var QuickNote = mygo.NewEvent[string]("quickNote")
 
 var (
 	winMu    sync.Mutex
@@ -51,7 +47,7 @@ func (Quick) Submit(text string) bool {
 	winMu.Lock()
 	w := mainWin
 	winMu.Unlock()
-	return w != nil && QuickNote.Emit(w, text) == nil
+	return w != nil && gui.QuickNote.Emit(w, text) == nil
 }
 
 func panel() *mygo.Window {
