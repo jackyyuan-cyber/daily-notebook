@@ -97,6 +97,8 @@ type Palette struct {
 
 	Accent, AccentHover, AccentSoft, AccentLine, AccentText ui.Color
 
+	// Hover, Active and Selected are translucent tints, so a selection reads
+	// the same over any surface and can glide across rows.
 	Hover, Active, Selected ui.Color
 	// GlassSel is the selection over glass (液态玻璃's sidebar rows and tabs).
 	GlassSel ui.Color
@@ -151,7 +153,7 @@ func NewPalette(dark bool, accent Accent, layout Layout) *Palette {
 		}
 		p.Hover = ui.RGBA(20, 22, 26, 0.04)
 		p.Active = ui.RGBA(20, 22, 26, 0.075)
-		p.Selected = mix(p.Accent, ui.Hex("#ffffff"), 0.11)
+		p.Selected = p.Accent.Alpha(0.11)
 		p.Green = ui.Hex("#2f8a52")
 		p.Red = ui.Hex("#c9443a")
 		p.Amber = ui.Hex("#b7791f")
@@ -181,7 +183,7 @@ func NewPalette(dark bool, accent Accent, layout Layout) *Palette {
 		p.AccentText = ui.Hex(TextOn(shades.Dark))
 		p.Hover = ui.RGBA(255, 255, 255, 0.045)
 		p.Active = ui.RGBA(255, 255, 255, 0.08)
-		p.Selected = mix(p.Accent, ui.Hex("#17181b"), 0.06)
+		p.Selected = p.Accent.Alpha(0.06)
 		p.Green = ui.Hex("#74c290")
 		p.Red = ui.Hex("#e8695d")
 		p.Amber = ui.Hex("#e5a03a")
@@ -195,7 +197,7 @@ func NewPalette(dark bool, accent Accent, layout Layout) *Palette {
 	p.GlassSel = p.Accent.Alpha(0.12)
 	if layout == LayoutGlass {
 		// Selections take a light accent tint, as the system's do in this style.
-		p.Selected = mix(p.Accent, p.BgMain, 0.12)
+		p.Selected = p.GlassSel
 	}
 	return &p
 }

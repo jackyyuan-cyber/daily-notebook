@@ -186,7 +186,8 @@ func TestGlassSnapshots(t *testing.T) {
 }
 
 // TestGlassMotion steps through 液态玻璃's motion: the panels sliding away
-// and back, the selection gliding, a tab closing and the palette coming in.
+// and back, the selection gliding (sidebar, todo table), a tab closing and
+// the palette coming in.
 func TestGlassMotion(t *testing.T) {
 	a := newGlassApp(t, "light")
 	tt := glassTester(a, 1280, 820)
@@ -226,6 +227,19 @@ func TestGlassMotion(t *testing.T) {
 	a.Go(SecLedger)
 	tt.Frame()
 	frames("glide", 0, 60, 120, 400)
+
+	a.Go(SecTodos)
+	a.SetTodoFilter("all")
+	todos, err := a.Store.ListTodos(store.TodosAll)
+	if err != nil || len(todos) < 3 {
+		t.Fatal("seeded todos:", len(todos), err)
+	}
+	a.TodoID = todos[0].ID
+	tt.Frame()
+	tt.Advance(time.Second)
+	a.TodoID = todos[2].ID
+	tt.Frame()
+	frames("todo-glide", 0, 60, 120, 400)
 
 	a.Go(SecNotes)
 	tt.Frame()

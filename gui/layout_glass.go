@@ -212,6 +212,17 @@ func (a *App) glassHighlight(c *ui.Context, scope any, radius float32, color ui.
 		Transition(ui.ElementTransition{Match: glassSelMatch{scope}, Animation: &glassGlide})
 }
 
+// glassRowMark marks a table's selected row, built first among its
+// children: in 液态玻璃 the selection, gliding within scope; elsewhere the
+// accent at the row's start.
+func (a *App) glassRowMark(c *ui.Context, scope any) {
+	if a.Layout() == LayoutGlass {
+		a.glassSelection(c, scope, RadiusLg)
+		return
+	}
+	ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(2).Background(a.P().Accent).PassThrough()
+}
+
 // glassListScope is the list column's selection: its own in each section
 // and ledger view, so that it glides within a list, never across lists.
 func (a *App) glassListScope() string {

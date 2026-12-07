@@ -330,10 +330,11 @@ func (s *todosView) row(c *ui.Context, t store.Todo, todos []store.Todo) {
 	row := ui.Row(c.Key(t.ID)).Height(32).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6)).Label(t.Title).
 		Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Colors: true, Exit: &ui.Motion{Collapse: true}})
+	glass := a.Layout() == LayoutGlass
 	switch {
-	case active:
+	case active && !glass:
 		row.Background(p.Selected)
-	case row.Hovered():
+	case !active && row.Hovered():
 		row.Background(p.Hover)
 	}
 	a.glassTableRow(row)
@@ -346,7 +347,7 @@ func (s *todosView) row(c *ui.Context, t store.Todo, todos []store.Todo) {
 	}
 	row.Children(func() {
 		if active {
-			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(2).Background(p.Accent).PassThrough()
+			a.glassRowMark(c, "todos:"+string(a.TodoFilter))
 		}
 		tip := "完成  X"
 		if done {
