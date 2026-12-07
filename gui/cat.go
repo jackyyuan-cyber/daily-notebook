@@ -71,17 +71,21 @@ func (a *App) CatPicker(c *ui.Context, txType string, value *string) bool {
 		cols = max(1, int((w+6)/(96+6)))
 	}
 	ui.Column(c).Gap(8).AlignItems(ui.Stretch).Children(func() {
+		// Borderless tiles: the colored icon marks each one, a neutral fill
+		// the chosen one.
 		ui.Grid(c).Columns(cols).Gap(6).Bind(&st.grid).Children(func() {
 			for _, g := range categories.Of(txType) {
 				on := active != nil && active.Key == g.Key
-				b := ui.ButtonBase(c.Key(g.Key)).Height(CtlLg).Padding(0, 8).Gap(8).Radius(Radius).
-					Justify(ui.Start).Border(1, p.BorderStrong).Background(p.BgMain).MinWidth(0)
+				b := ui.ButtonBase(c.Key(g.Key)).Height(CtlLg).Padding(0, 6).Gap(8).Radius(Radius).
+					Justify(ui.Start).MinWidth(0)
+				a.fadeHover(b)
 				color := p.Text2
-				if b.Hovered() {
+				switch {
+				case on:
+					b.Background(a.macTone().Sel)
+					color = p.Text
+				case b.Hovered():
 					b.Background(p.Hover)
-				}
-				if on {
-					b.BorderColor(p.Text)
 					color = p.Text
 				}
 				b.Children(func() {
@@ -99,8 +103,9 @@ func (a *App) CatPicker(c *ui.Context, txType string, value *string) bool {
 		if active == nil || len(active.Subs) == 0 {
 			return
 		}
-		// The chosen group's subcategories, under the grid.
-		ui.Row(c).Wrap().Gap(6).Padding(8).Radius(Radius).Background(p.Hover).Children(func() {
+		// The chosen group's subcategories, in a recessed track like the
+		// segmented control's, the chosen one raised.
+		ui.Row(c).Wrap().Gap(2).Padding(2).Radius(Radius + 2).Background(a.macTone().Field).Children(func() {
 			for _, s := range active.Subs {
 				on := *value == s.Key
 				if a.ledgerChip(c.Key(s.Key), on, func(color ui.Color) {
@@ -119,16 +124,17 @@ func (a *App) CatPicker(c *ui.Context, txType string, value *string) bool {
 	return changed
 }
 
-// ledgerChip is .chip-btn at 24px (.cat-subs .chip-btn): a small bordered
-// button, accent-tinted when on. content gets the text color.
+// ledgerChip is a subcategory in CatPicker's track: borderless, 24pt,
+// raised when on. content gets the text color.
 func (a *App) ledgerChip(c *ui.Context, on bool, content func(color ui.Color)) ui.Element {
 	p := a.P()
-	b := ui.ButtonBase(c).Height(CtlSm).Padding(0, 8).Gap(4).Radius(Radius).Border(1, p.BorderStrong).Background(p.BgMain)
+	b := ui.ButtonBase(c).Height(CtlSm).Padding(0, 8).Gap(4).Radius(Radius)
+	a.fadeHover(b)
 	color := p.Text2
 	switch {
 	case on:
-		b.BorderColor(p.AccentLine).Background(p.AccentSoft)
-		color = p.Accent
+		a.raised(b)
+		color = p.Text
 	case b.Hovered():
 		b.Background(p.Hover)
 		color = p.Text

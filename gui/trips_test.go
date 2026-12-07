@@ -198,7 +198,8 @@ func TestTripPlanAndExpense(t *testing.T) {
 func TestTripSettleUp(t *testing.T) {
 	a := ledgerViewApp(t, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
-	tt := newTester(a)
+	// Tall enough that the settle-up rows show under the figures and tables.
+	tt := ui.NewTesterWith(a.View, 1280, 1500, ui.TesterOptions{})
 	tt.Frame()
 	if !tt.HasText("AA 结算") || !tt.HasText("结清记录") {
 		t.Fatalf("group sections: %q", tt.Texts())

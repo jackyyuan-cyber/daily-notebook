@@ -62,62 +62,114 @@ func (a *App) trBtn(c *ui.Context, label, icon string, primary bool) ui.Element 
 	return b
 }
 
-// trSumCell is one figure of .lg-sum: a label, the value, and a small note.
+// trSumCell is one figure of a page's head: a label, the value, and a
+// small note.
 type trSumCell struct {
 	K, V, Small string
 	Neg         bool
 }
 
-// trSum is the strip of figures over a page: five in a row (three, then
-// two, under 640pt), or four (two and two under 520pt) when four.
+// trSum heads a page as the month's overview does: the first figure large,
+// with its note under it, and the rest smaller at the right (under it when
+// the page is narrow). width is the page's.
 func (a *App) trSum(c *ui.Context, width float32, cells []trSumCell) {
 	p := a.P()
-	n := len(cells)
-	if n == 4 && width > 0 && width < 520 {
-		n = 2
-	} else if n != 4 && width > 0 && width < 640 {
-		n = 3
+	if len(cells) == 0 {
+		return
 	}
-	grid := ui.Grid(c).Columns(n).FillWidth().BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	a.glassFlat(grid)
-	grid.Children(func() {
-		for i, s := range cells {
-			cell := ui.Column(c.Key(i)).Padding(12, 16).MinWidth(0).AlignItems(ui.Stretch).Gap(4)
-			left, top := float32(0), float32(0)
-			if i%n != 0 {
-				left = 1
+	hero, rest := cells[0], cells[1:]
+	// Up to three beside it; more go in a row under it.
+	var row ui.Element
+	if (width <= 0 || width >= 640) && len(rest) <= 3 {
+		row = ui.Row(c).Justify(ui.SpaceBetween).AlignItems(ui.End).Gap(24)
+	} else {
+		row = ui.Column(c).AlignItems(ui.Start).Gap(20)
+	}
+	row.Children(func() {
+		ui.Column(c).MinWidth(0).AlignItems(ui.Start).Children(func() {
+			Txt(c, hero.K, Fs, p.Text2).NoWrap()
+			color := p.Text
+			if hero.Neg {
+				color = p.Red
 			}
-			if i >= n {
-				top = 1
+			bigFigure(c, hero.V, color).Margin(2, 0, 0, 0)
+			if hero.Small != "" {
+				Money(Txt(c, hero.Small, Fs, p.Text2)).SingleLine().MinWidth(0).Margin(4, 0, 0, 0)
 			}
-			cell.BorderWidth(top, 0, 0, left).BorderColor(p.Border)
-			a.glassFlat(cell)
-			cell.Children(func() {
-				Txt(c, s.K, FsSm, p.Text3).NoWrap()
-				ui.Row(c).AlignItems(ui.Baseline).Gap(6).MinWidth(0).Children(func() {
-					color := p.Text
-					if s.Neg {
-						color = p.Red
-					}
-					Money(Txt(c, s.V, FsH3, color)).FontWeight(500).FixedLineHeight(24).SingleLine().MinWidth(0).Shrink(1)
-					if s.Small != "" {
-						Money(Txt(c, s.Small, FsSm, p.Text3)).NoWrap().Shrink(0)
-					}
+		})
+		if len(rest) == 0 {
+			return
+		}
+		ui.Row(c).Wrap().Gap(32).Padding(0, 0, 6, 0).Children(func() {
+			for i, s := range rest {
+				ui.Column(c.Key(i)).Gap(2).Children(func() {
+					Txt(c, s.K, FsSm, p.Text3).NoWrap()
+					ui.Row(c).Gap(6).AlignItems(ui.Baseline).Children(func() {
+						color := p.Text
+						if s.Neg {
+							color = p.Red
+						}
+						Money(Txt(c, s.V, FsLg, color)).FontWeight(500).NoWrap()
+						if s.Small != "" {
+							Money(Txt(c, s.Small, FsSm, p.Text3)).NoWrap()
+						}
+					})
 				})
-			})
+			}
+		})
+	})
+}
+
+// bigFigure is a figure in large type, as bigMoney: the whole part large,
+// what comes before it (¥, $) and after it (.50, / 月, 円) smaller.
+func bigFigure(c *ui.Context, s string, color ui.Color) ui.Element {
+	i := strings.IndexAny(s, "0123456789")
+	if i < 0 {
+		i = 0
+	}
+	j := i
+	for j < len(s) && (s[j] >= '0' && s[j] <= '9' || s[j] == ',') {
+		j++
+	}
+	pre, whole, post := strings.TrimSpace(s[:i]), s[i:j], s[j:]
+	if whole == "" {
+		whole, post = s, ""
+	}
+	return ui.Row(c).AlignItems(ui.Baseline).Children(func() {
+		if pre != "" {
+			Txt(c, pre, FsH2, color).FontWeight(500).Margin(0, 2, 0, 0).NoWrap()
+		}
+		Money(Txt(c, whole, 40, color).FontWeight(600).FixedLineHeight(48).LetterSpacing(-0.6).NoWrap())
+		if post != "" {
+			Money(Txt(c, post, FsH2, color).FontWeight(500).NoWrap())
 		}
 	})
 }
 
-// trSec is a section's head over a table: its name and a note.
+// trSec is a section's head: its name, and a note at its right.
 func (a *App) trSec(c *ui.Context, title, note string) {
 	p := a.P()
-	ui.Row(c).Padding(16, 16, 8, 16).Gap(8).AlignItems(ui.Baseline).Children(func() {
-		Txt(c, title, Fs, p.Text).FontWeight(600).NoWrap().Shrink(0)
+	ui.Row(c).Padding(32, 4, 8, 4).Gap(8).AlignItems(ui.Baseline).Children(func() {
+		Txt(c, title, FsLg, p.Text).FontWeight(600).NoWrap().Shrink(0).Grow(1)
 		if note != "" {
 			Money(Txt(c, note, FsSm, p.Text3)).SingleLine().MinWidth(0)
 		}
 	})
+}
+
+// trCard holds a section's table: a soft fill, rounded, its rows inset.
+func (a *App) trCard(c *ui.Context, body func()) ui.Element {
+	return ui.Column(c).Padding(4).Radius(RadiusLg).Background(a.P().Surface2).AlignItems(ui.Stretch).Children(body)
+}
+
+// trPage is the column a ledger page's figures and sections stand in,
+// 40pt from the page's sides (24 when narrow).
+func (a *App) trPage(c *ui.Context, width float32, body func()) {
+	pad := float32(40)
+	if width > 0 && width < 720 {
+		pad = 24
+	}
+	ui.Column(c).FillWidth().Padding(24, pad, 32, pad).AlignItems(ui.Stretch).Children(body)
 }
 
 // trCol is a column of a .dtab: its head, its width (0 takes the room
@@ -128,12 +180,12 @@ type trCol struct {
 	Right bool
 }
 
-// trCells lays out one row's cells by the columns, 12pt in, 16pt at the
-// table's edges (8 and 12 when the page is narrow).
+// trCells lays out one row's cells by the columns, 12pt in and at the
+// table's edges (8 when the page is narrow).
 func trCells(c *ui.Context, cols []trCol, narrow bool, cells []func()) {
-	pad, edge := float32(12), float32(16)
+	pad, edge := float32(12), float32(12)
 	if narrow {
-		pad, edge = 8, 12
+		pad, edge = 8, 8
 	}
 	for i, col := range cols {
 		l, r := pad, pad
@@ -160,7 +212,7 @@ func trCells(c *ui.Context, cols []trCol, narrow bool, cells []func()) {
 	}
 }
 
-// trTabHead is a table's head row.
+// trTabHead is a table's head row, in a trCard.
 func (a *App) trTabHead(c *ui.Context, cols []trCol, narrow bool) {
 	p := a.P()
 	cells := make([]func(), len(cols))
@@ -168,30 +220,26 @@ func (a *App) trTabHead(c *ui.Context, cols []trCol, narrow bool) {
 		t := col.Title
 		cells[i] = func() { Txt(c, t, FsSm, p.Text3).NoWrap() }
 	}
-	head := ui.Row(c).Height(28).AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	a.glassInset(head)
-	head.Children(func() {
+	ui.Row(c).Height(32).AlignItems(ui.Stretch).Children(func() {
 		trCells(c, cols, narrow, cells)
 	})
 }
 
-// trTabRow is a row of a table; hv rows highlight under the pointer and
-// take clicks (Clicked on the returned element). Like the head, it has no
-// FillWidth: the page's column stretches it, and 液态玻璃 insets it.
+// trTabRow is a row of a table in a trCard; hv rows highlight under the
+// pointer and take clicks (Clicked on the returned element).
 func (a *App) trTabRow(c *ui.Context, cols []trCol, narrow, hv bool, cells ...func()) ui.Element {
 	p := a.P()
 	var row ui.Element
 	if hv {
 		row = ui.ButtonBase(c).Justify(ui.Start)
+		a.fadeHover(row)
 		if row.Hovered() {
-			row.Background(p.Hover)
+			row.Background(p.Text.Alpha(0.05))
 		}
 	} else {
 		row = ui.Row(c)
 	}
-	row.Height(RowH).AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6))
-	a.glassInset(row)
-	row.Children(func() {
+	row.Height(40).Radius(Radius).AlignItems(ui.Stretch).Children(func() {
 		trCells(c, cols, narrow, cells)
 	})
 	return row
@@ -229,12 +277,13 @@ func (a *App) trMeter(c *ui.Context, value, plan, max int64, thin bool) {
 		return float32(min(100, float64(v)/float64(trMax(max, 1))*100))
 	}
 	h, r := float32(6), float32(3)
-	bar := ui.Box(c).FillWidth().Height(h).Radius(r).Background(p.Surface2)
+	if !thin {
+		h, r = 8, 4
+	}
+	bar := ui.Box(c).FillWidth().Height(h).Radius(r).Background(p.Text.Alpha(0.07))
 	if thin {
 		h = 3
-		bar.Height(h)
-	} else {
-		bar.InsetShadow(0, 0, 0, 1, p.Border)
+		bar.Height(h).Background(p.Surface2)
 	}
 	bar.Children(func() {
 		fill := p.Accent
@@ -324,15 +373,18 @@ func (a *App) trForm2(c *ui.Context, left, right func()) {
 	})
 }
 
-// chip is .chip-btn, .on when chosen; build its content in children.
+// chip is a borderless button on a soft fill, accent-tinted when chosen;
+// build its content in children.
 func (a *App) trChip(c *ui.Context, on bool, h float32, children func()) ui.Element {
 	p := a.P()
-	b := ui.ButtonBase(c).Height(h).Padding(0, 12).Gap(4).Radius(Radius).Border(1, p.BorderStrong).Background(p.BgMain).Shrink(0)
+	t := a.macTone()
+	b := ui.ButtonBase(c).Height(h).Padding(0, 12).Gap(4).Radius(Radius).Background(t.Field).Shrink(0)
+	a.fadeHover(b)
 	switch {
 	case on:
-		b.Border(1, p.AccentLine).Background(p.AccentSoft)
+		b.Background(p.AccentSoft)
 	case b.Hovered():
-		b.Background(p.Hover)
+		b.Background(t.Sel)
 	}
 	b.Children(children)
 	return b

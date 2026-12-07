@@ -132,10 +132,7 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 // when not nil, gives a segment its tooltip.
 func segControl[K comparable](a *App, c *ui.Context, scope any, value K, opts []SegOption[K], grow bool, tip func(K) string) (K, bool) {
 	p := a.P()
-	track, thumb := a.macTone().Field, ui.Hex("#ffffff")
-	if p.Dark {
-		thumb = ui.RGBA(255, 255, 255, 0.16)
-	}
+	track := a.macTone().Field
 	chosen, changed := value, false
 	row := ui.Row(c).Height(CtlSm + 4).Padding(2).Gap(2).Radius((CtlSm + 4) / 2).Background(track).FocusGroup(ui.Horizontal).Role(ui.RoleRadioGroup)
 	if grow {
@@ -161,11 +158,8 @@ func segControl[K comparable](a *App, c *ui.Context, scope any, value K, opts []
 			color = a.fadeColor(b, "fg", color)
 			b.Children(func() {
 				if on {
-					s := ui.Box(c.Key("seg-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(CtlSm / 2).Background(thumb).PassThrough().
-						Transition(ui.ElementTransition{Match: segMatch{scope}, Animation: &animSlide})
-					if !p.Dark {
-						s.Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06)).Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1))
-					}
+					a.raised(ui.Box(c.Key("seg-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).ZIndex(-1).Radius(CtlSm / 2).PassThrough().
+						Transition(ui.ElementTransition{Match: segMatch{scope}, Animation: &animSlide}))
 				}
 				if o.Icon != "" {
 					ui.Icon(c, Icon(o.Icon)).Size(13, 13).TextColor(color)
@@ -183,6 +177,15 @@ func segControl[K comparable](a *App, c *ui.Context, scope any, value K, opts []
 		}
 	})
 	return chosen, changed
+}
+
+// raised fills e as the chosen item over a recessed track (macTone().Field):
+// the segmented control's thumb, white with a hairline shadow in the light.
+func (a *App) raised(e ui.Element) ui.Element {
+	if a.P().Dark {
+		return e.Background(ui.RGBA(255, 255, 255, 0.16))
+	}
+	return e.Background(ui.Hex("#ffffff")).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.06)).Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1))
 }
 
 // Kbd shows a key, as the HTML kbd did.

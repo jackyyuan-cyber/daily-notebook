@@ -386,87 +386,105 @@ func (v *trView) overview(c *ui.Context, d *trData) {
 	width := sc.Bounds().W
 	narrow := width > 0 && width < 560
 	sc.Children(func() {
-		ui.Column(c).FillWidth().Padding(0, 0, 24, 0).AlignItems(ui.Stretch).Children(func() {
-			dash := func(v int64, ok bool) string {
-				if !ok {
-					return "–"
-				}
-				return store.Yuan(v)
-			}
+		a.trPage(c, width, func() {
 			spentK := "已花"
 			if group {
 				spentK = "全组已花"
 			}
-			a.trSum(c, width, []trSumCell{
-				{K: "预算", V: dash(t.Budget, t.Budget != 0)},
-				{K: "计划", V: store.Yuan(planned), Neg: t.Budget != 0 && planned > t.Budget},
-				{K: spentK, V: store.Yuan(spent), Small: fmt.Sprintf("%d 笔", len(d.Expenses))},
-				{K: "剩余预算", V: dash(left, t.Budget != 0), Neg: t.Budget != 0 && left < 0},
-				{K: "我的份额", V: store.Yuan(mine)},
-			})
+			// 已花 large; the budget, what is left of it, the plans and my
+			// share beside it, each only when there is one.
+			note := fmt.Sprintf("%d 笔", len(d.Expenses))
+			pct := func(v int64) int64 { return int64(float64(v)/float64(t.Budget)*100 + 0.5) }
 			if t.Budget > 0 {
-				ui.Column(c).Padding(16, 16, 0, 16).Gap(6).AlignItems(ui.Stretch).Children(func() {
-					a.trMeter(c, spent, planned, t.Budget, false)
-					pct := func(v int64) int64 { return int64(float64(v)/float64(t.Budget)*100 + 0.5) }
-					Money(Txt(c, fmt.Sprintf("已花 %d%% · 计划 %d%%", pct(spent), pct(planned)), FsSm, p.Text3))
-				})
+				note += fmt.Sprintf(" · 用了预算 %d%%", pct(spent))
 			}
-
-			// 计划
-			a.trSec(c, "计划", "")
-			planCols := []trCol{{Title: "项目"}, {Title: "计划", W: 150, Right: true}, {Title: "实际", W: 84, Right: true}, {Title: "差额", W: 84, Right: true}, {W: 52, Right: true}}
-			a.trTabHead(c, planCols, narrow)
-			for _, pl := range d.Plans {
-				pl := pl
-				pc := planCny(pl)
-				act := byPlan[pl.ID]
-				var logAct bool
-				r := a.trTabRow(c.Key("plan-"+pl.ID), planCols, narrow, true,
-					func() { a.trCatLine(c, pl.Category, trPlanTitle(pl)) },
-					func() {
-						orig := ""
-						if pl.Cur != "" {
-							orig = store.FormatCur(pl.Amount, pl.Cur)
-						}
-						a.trCellAmount(c, orig, store.Yuan(pc), p.Text)
-					},
-					func() {
-						if act != 0 {
-							a.trCellNum(c, store.Yuan(act), p.Text)
-						} else {
-							a.trCellNum(c, "–", p.Text3)
-						}
-					},
-					func() {
-						if act != 0 {
-							col := p.Text3
-							if act > pc {
-								col = p.Red
-							}
-							a.trCellNum(c, store.Yuan(pc-act), col)
-						}
-					},
-					func() {
-						if a.trTinyBtn(c, "记实际").Clicked() {
-							logAct = true
-						}
-					},
-				)
-				if logAct {
-					a.trOpenItem(&TripItem{Kind: "expense", PlanID: pl.ID})
-				} else if r.Clicked() {
-					a.trOpenItem(&TripItem{Kind: "plan", ID: pl.ID})
+			cells := []trSumCell{{K: spentK, V: store.Yuan(spent), Small: note, Neg: t.Budget > 0 && spent > t.Budget}}
+			if t.Budget != 0 {
+				cells = append(cells, trSumCell{K: "预算", V: store.Yuan(t.Budget)}, trSumCell{K: "剩余", V: store.Yuan(left), Neg: left < 0})
+			}
+			if len(d.Plans) > 0 {
+				pc := trSumCell{K: "计划", V: store.Yuan(planned), Neg: t.Budget != 0 && planned > t.Budget}
+				if t.Budget > 0 {
+					pc.Small = fmt.Sprintf("%d%%", pct(planned))
 				}
+				cells = append(cells, pc)
 			}
-			if unplanned > 0 {
-				a.trTabRow(c.Key("unplanned"), planCols, narrow, false,
-					func() { a.trCellText(c, "计划外", true) },
-					func() { a.trCellNum(c, "–", p.Text3) },
-					func() { a.trCellNum(c, store.Yuan(unplanned), p.Text) },
-				)
+			if group {
+				cells = append(cells, trSumCell{K: "我的份额", V: store.Yuan(mine)})
 			}
-			if a.trAddRow(c, "添加计划", narrow).Clicked() {
-				a.trOpenItem(&TripItem{Kind: "plan"})
+			a.trSum(c, width, cells)
+			var byGroup []trGroupSum
+			for _, e := range d.Expenses {
+				byGroup = trAddGroup(byGroup, categories.GroupOf(e.Category).Key, billCny(e))
+			}
+			a.trSpendBar(c, byGroup, spent, planned, t.Budget)
+
+			// 计划: with none, the header's button is the way to add one.
+			planCols := []trCol{{Title: "项目"}, {Title: "计划", W: 150, Right: true}, {Title: "实际", W: 84, Right: true}, {Title: "差额", W: 84, Right: true}, {W: 52, Right: true}}
+			if len(d.Plans) > 0 {
+				a.trSec(c, "计划", fmt.Sprintf("%d 项", len(d.Plans)))
+			}
+			if len(d.Plans) > 0 {
+				a.trCard(c, func() {
+					a.trTabHead(c, planCols, narrow)
+					for _, pl := range d.Plans {
+						pl := pl
+						pc := planCny(pl)
+						act := byPlan[pl.ID]
+						var logAct bool
+						r := a.trTabRow(c.Key("plan-"+pl.ID), planCols, narrow, true,
+							func() { a.trCatLine(c, pl.Category, trPlanTitle(pl)) },
+							func() {
+								orig := ""
+								if pl.Cur != "" {
+									orig = store.FormatCur(pl.Amount, pl.Cur)
+								}
+								a.trCellAmount(c, orig, store.Yuan(pc), p.Text)
+							},
+							func() {
+								if act != 0 {
+									a.trCellNum(c, store.Yuan(act), p.Text)
+								} else {
+									a.trCellNum(c, "–", p.Text3)
+								}
+							},
+							func() {
+								if act != 0 {
+									col := p.Text3
+									if act > pc {
+										col = p.Red
+									}
+									a.trCellNum(c, store.Yuan(pc-act), col)
+								}
+							},
+							func() {
+								if a.trTinyBtn(c, "记实际").Clicked() {
+									logAct = true
+								}
+							},
+						)
+						if logAct {
+							a.trOpenItem(&TripItem{Kind: "expense", PlanID: pl.ID})
+						} else if r.Clicked() {
+							a.trOpenItem(&TripItem{Kind: "plan", ID: pl.ID})
+						}
+					}
+					if unplanned > 0 {
+						a.trTabRow(c.Key("unplanned"), planCols, narrow, false,
+							func() {
+								ui.Row(c).Gap(8).AlignItems(ui.Center).MinWidth(0).Children(func() {
+									ui.Box(c).Size(24, 24).Shrink(0)
+									a.trCellText(c, "计划外", true)
+								})
+							},
+							func() { a.trCellNum(c, "–", p.Text3) },
+							func() { a.trCellNum(c, store.Yuan(unplanned), p.Text) },
+						)
+					}
+					if a.trAddRow(c, "添加计划", narrow).Clicked() {
+						a.trOpenItem(&TripItem{Kind: "plan"})
+					}
+				})
 			}
 
 			// 支出
@@ -475,90 +493,96 @@ func (v *trView) overview(c *ui.Context, d *trData) {
 			if group {
 				expCols = append(expCols, trCol{Title: "付款", W: 64}, trCol{Title: "我的份额", W: 84, Right: true})
 			}
-			a.trTabHead(c, expCols, narrow)
-			for _, e := range d.Expenses {
-				e := e
-				label := e.Note
-				if label == "" {
-					if pl := trPlanOf(d.Plans, trDeref(e.PlanID)); pl != nil {
-						label = pl.Title
-					}
+			a.trCard(c, func() {
+				if len(d.Expenses) == 0 {
+					a.trTabRow(c.Key("no-exp"), []trCol{{}}, narrow, false, func() { a.trCellText(c, "没有支出", true) })
+					return
 				}
-				if label == "" {
-					label = trCatLabel(e.Category)
-				}
-				cells := []func(){
-					func() { a.trCellNum(c, e.Date[5:], p.Text3) },
-					func() { a.trCatLine(c, e.Category, label) },
-					func() {
-						orig := ""
-						if trDeref(e.Cur) != "" {
-							orig = store.FormatCur(e.OrigAmount, *e.Cur)
+				a.trTabHead(c, expCols, narrow)
+				for _, e := range d.Expenses {
+					e := e
+					label := e.Note
+					if label == "" {
+						if pl := trPlanOf(d.Plans, trDeref(e.PlanID)); pl != nil {
+							label = pl.Title
 						}
-						a.trCellAmount(c, orig, store.Yuan(billCny(e)), p.Text)
-					},
-				}
-				if group {
-					payer := e.Payer
-					if payer == "" {
-						payer = store.Me
 					}
-					cells = append(cells,
-						func() { a.trCellText(c, trMemberName(members, payer), true) },
+					if label == "" {
+						label = trCatLabel(e.Category)
+					}
+					cells := []func(){
+						func() { a.trCellNum(c, e.Date[5:], p.Text3) },
+						func() { a.trCatLine(c, e.Category, label) },
 						func() {
-							if e.Amount != 0 {
-								a.trCellNum(c, store.Yuan(e.Amount), p.Text)
-							} else {
-								a.trCellNum(c, "不参与", p.Text3)
+							orig := ""
+							if trDeref(e.Cur) != "" {
+								orig = store.FormatCur(e.OrigAmount, *e.Cur)
 							}
-						})
+							a.trCellAmount(c, orig, store.Yuan(billCny(e)), p.Text)
+						},
+					}
+					if group {
+						payer := e.Payer
+						if payer == "" {
+							payer = store.Me
+						}
+						cells = append(cells,
+							func() { a.trCellText(c, trMemberName(members, payer), true) },
+							func() {
+								if e.Amount != 0 {
+									a.trCellNum(c, store.Yuan(e.Amount), p.Text)
+								} else {
+									a.trCellNum(c, "不参与", p.Text3)
+								}
+							})
+					}
+					if a.trTabRow(c.Key("exp-"+e.ID), expCols, narrow, true, cells...).Clicked() {
+						a.trOpenItem(&TripItem{Kind: "expense", ID: e.ID})
+					}
 				}
-				if a.trTabRow(c.Key("exp-"+e.ID), expCols, narrow, true, cells...).Clicked() {
-					a.trOpenItem(&TripItem{Kind: "expense", ID: e.ID})
-				}
-			}
-			if len(d.Expenses) == 0 {
-				a.trTabRow(c.Key("no-exp"), []trCol{{}}, narrow, false, func() { a.trCellText(c, "没有支出", true) })
-			}
+			})
 
 			if !group {
 				return
 			}
 			// AA 结算
-			note := ""
+			note = ""
 			if len(transfers) == 0 && len(d.Expenses) > 0 {
 				note = "已两清"
 			}
 			a.trSec(c, "AA 结算", note)
 			balCols := []trCol{{Title: "成员"}, {Title: "已付", W: 96, Right: true}, {Title: "应摊", W: 96, Right: true}, {Title: "待收 / 待付", W: 110, Right: true}}
-			a.trTabHead(c, balCols, narrow)
-			for _, b := range bal {
-				b := b
-				a.trTabRow(c.Key("bal-"+b.ID), balCols, narrow, false,
-					func() { a.trCellText(c, trMemberName(members, b.ID), false) },
-					func() { a.trCellNum(c, store.Yuan(b.Paid), p.Text) },
-					func() { a.trCellNum(c, store.Yuan(b.Owed), p.Text) },
-					func() {
-						switch {
-						case b.Net > 0:
-							a.trCellNum(c, "收 "+store.Yuan(b.Net), p.Green)
-						case b.Net < 0:
-							a.trCellNum(c, "付 "+store.Yuan(-b.Net), p.Red)
-						default:
-							a.trCellNum(c, "两清", p.Text3)
-						}
-					})
-			}
+			a.trCard(c, func() {
+				a.trTabHead(c, balCols, narrow)
+				for _, b := range bal {
+					b := b
+					a.trTabRow(c.Key("bal-"+b.ID), balCols, narrow, false,
+						func() { a.trCellText(c, trMemberName(members, b.ID), false) },
+						func() { a.trCellNum(c, store.Yuan(b.Paid), p.Text) },
+						func() { a.trCellNum(c, store.Yuan(b.Owed), p.Text) },
+						func() {
+							switch {
+							case b.Net > 0:
+								a.trCellNum(c, "收 "+store.Yuan(b.Net), p.Green)
+							case b.Net < 0:
+								a.trCellNum(c, "付 "+store.Yuan(-b.Net), p.Red)
+							default:
+								a.trCellNum(c, "两清", p.Text3)
+							}
+						})
+				}
+			})
+			// Who pays whom, each a row to mark done.
 			if len(transfers) > 0 {
-				ui.Column(c).Margin(12, 16, 0, 16).Gap(6).AlignItems(ui.Stretch).Children(func() {
+				ui.Column(c).Margin(8, 0, 0, 0).Gap(8).AlignItems(ui.Stretch).Children(func() {
 					for _, s := range transfers {
 						s := s
-						ui.Row(c.Key(s.FromID+">"+s.ToID)).Height(36).Padding(0, 6, 0, 12).Gap(8).AlignItems(ui.Center).
-							Radius(Radius).Border(1, p.Border).Background(p.Surface2).Children(func() {
+						ui.Row(c.Key(s.FromID+">"+s.ToID)).Height(48).Padding(0, 8, 0, 16).Gap(8).AlignItems(ui.Center).
+							Radius(RadiusLg).Background(p.Surface2).Children(func() {
 							Txt(c, trMemberName(members, s.FromID), Fs, p.Text).NoWrap()
 							ui.Icon(c, Icon("arrow-right")).Size(13, 13).TextColor(p.Text3)
 							Txt(c, trMemberName(members, s.ToID), Fs, p.Text).NoWrap()
-							Money(Txt(c, store.Yuan(s.Amount), Fs, p.Text)).FontWeight(500).Margin(0, 0, 0, 6).NoWrap()
+							Money(Txt(c, store.Yuan(s.Amount), FsMd, p.Text)).FontWeight(600).Margin(0, 0, 0, 8).NoWrap()
 							ui.Spacer(c)
 							if a.trBtn(c, "已结清", "check", false).Clicked() {
 								settle(c, s)
@@ -570,22 +594,99 @@ func (v *trView) overview(c *ui.Context, d *trData) {
 			if len(d.Settlements) > 0 {
 				a.trSec(c, "结清记录", "不计入支出")
 				setCols := []trCol{{W: 44}, {}, {W: 96, Right: true}, {W: 24, Right: true}}
-				for _, s := range d.Settlements {
-					s := s
-					a.trTabRow(c.Key("set-"+s.ID), setCols, narrow, false,
-						func() { a.trCellNum(c, s.Date[5:], p.Text3) },
-						func() {
-							a.trCellText(c, trMemberName(members, s.FromID)+" → "+trMemberName(members, s.ToID), false)
-						},
-						func() { a.trCellNum(c, store.Yuan(s.Amount), p.Text) },
-						func() {
-							if a.IconBtn(c, "x", "删除这条结清", CtlSm).Clicked() {
-								if a.Store.DeleteSettlement(s.ID) == nil {
-									c.ToastAction("已删除结清记录", "撤销", func() { _ = a.Store.RestoreSettlement(s.ID) })
+				a.trCard(c, func() {
+					for _, s := range d.Settlements {
+						s := s
+						a.trTabRow(c.Key("set-"+s.ID), setCols, narrow, false,
+							func() { a.trCellNum(c, s.Date[5:], p.Text3) },
+							func() {
+								a.trCellText(c, trMemberName(members, s.FromID)+" → "+trMemberName(members, s.ToID), false)
+							},
+							func() { a.trCellNum(c, store.Yuan(s.Amount), p.Text) },
+							func() {
+								if a.IconBtn(c, "x", "删除这条结清", CtlSm).Clicked() {
+									if a.Store.DeleteSettlement(s.ID) == nil {
+										c.ToastAction("已删除结清记录", "撤销", func() { _ = a.Store.RestoreSettlement(s.ID) })
+									}
 								}
-							}
-						})
+							})
+					}
+				})
+			}
+		})
+	})
+}
+
+// trGroupSum is what a trip spent in one category group.
+type trGroupSum struct {
+	key string
+	sum int64
+}
+
+// trAddGroup adds v to key's sum, keeping the largest first.
+func trAddGroup(gs []trGroupSum, key string, v int64) []trGroupSum {
+	i := 0
+	for i < len(gs) && gs[i].key != key {
+		i++
+	}
+	if i == len(gs) {
+		gs = append(gs, trGroupSum{key: key})
+	}
+	gs[i].sum += v
+	for ; i > 0 && gs[i].sum > gs[i-1].sum; i-- {
+		gs[i], gs[i-1] = gs[i-1], gs[i]
+	}
+	return gs
+}
+
+// trSpendBar is where the money went, in one bar: a stretch in each
+// group's color, against the budget when there is one (ticks where the
+// plans end and, once spent past it, where the budget does), with the
+// groups named under it.
+func (a *App) trSpendBar(c *ui.Context, groups []trGroupSum, spent, planned, budget int64) {
+	p := a.P()
+	if spent <= 0 && budget <= 0 {
+		return
+	}
+	scale := max(spent, budget, 1)
+	colorOf := func(key string) ui.Color {
+		if cat := categories.Get(key); isHex(cat.Color) {
+			return ui.Hex(cat.Color)
+		}
+		return p.Text3
+	}
+	pct := func(v int64) float32 { return float32(min(100, float64(v)/float64(scale)*100)) }
+	ui.Column(c).Margin(24, 0, 0, 0).Gap(12).AlignItems(ui.Stretch).Children(func() {
+		ui.Box(c).FillWidth().Height(10).Children(func() {
+			ui.Row(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(5).Clip().Gap(2).Background(p.Text.Alpha(0.07)).Children(func() {
+				for _, g := range groups {
+					if g.sum > 0 {
+						ui.Box(c.Key(g.key)).Height(10).Grow(float32(g.sum)).Basis(0).MinWidth(2).Background(colorOf(g.key)).
+							Tooltip(categories.Get(g.key).Label + " " + store.Yuan(g.sum))
+					}
 				}
+				if rest := scale - spent; rest > 0 {
+					ui.Box(c.Key("rest")).Height(10).Grow(float32(rest)).Basis(0)
+				}
+			})
+			tick := func(v int64, tip string) {
+				ui.Box(c.Key(tip)).Absolute().Top(-3).Bottom(-3).LeftPercent(pct(v)).Width(1.5).Margin(0, 0, 0, -1).
+					Background(p.Text2).Tooltip(tip + " " + store.Yuan(v))
+			}
+			if budget > 0 && planned > 0 {
+				tick(planned, "计划")
+			}
+			if budget > 0 && spent > budget {
+				tick(budget, "预算")
+			}
+		})
+		ui.Row(c).Wrap().Gap(16).Children(func() {
+			for _, g := range groups {
+				ui.Row(c.Key(g.key)).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Box(c).Size(8, 8).Radius(4).Background(colorOf(g.key))
+					Txt(c, categories.Get(g.key).Label, FsSm, p.Text2).NoWrap()
+					Money(Txt(c, store.Yuan(g.sum), FsSm, p.Text3)).NoWrap()
+				})
 			}
 		})
 	})
@@ -607,10 +708,10 @@ func trPlanTitle(pl store.TripPlan) string {
 	return trCatLabel(pl.Category)
 }
 
-// trCatLine is .dcat: a category's tile and a text.
+// trCatLine is a category's tile and a text, in a table's row.
 func (a *App) trCatLine(c *ui.Context, cat, text string) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).MinWidth(0).Children(func() {
-		a.CatIcon(c, cat, "xs", false)
+		a.CatIcon(c, cat, "md", false)
 		a.trCellText(c, text, false)
 	})
 }
@@ -1024,7 +1125,7 @@ func (v *trView) trPlanForm(c *ui.Context, d *trData, id string) {
 				Txt(c, "预计金额（全组）", FsSm, p.Text2).FontWeight(500)
 				a.trCurSwitch(c, t, &f.cur)
 			})
-			if a.trAmountInput(c, f.cur, &f.amount, t.Rate, [2]float32{12, 24}).Submitted() {
+			if a.trAmountInput(c, f.cur, &f.amount, t.Rate, [2]float32{12, 8}).Submitted() {
 				save(c, initial == nil)
 			}
 			a.trLabel(c, "分类", true)
@@ -1274,7 +1375,7 @@ func (v *trView) trExpenseFormWith(c *ui.Context, d *trData, id, planID string, 
 				ui.Spacer(c)
 				a.trCurSwitch(c, t, &f.cur)
 			})
-			in := a.trAmountInput(c, f.cur, &f.amount, t.Rate, [2]float32{12, 24}).AutoFocus()
+			in := a.trAmountInput(c, f.cur, &f.amount, t.Rate, [2]float32{12, 8}).AutoFocus()
 			if f.refocus {
 				in.Focus()
 				f.refocus = false
@@ -1317,13 +1418,30 @@ func (v *trView) trExpenseFormWith(c *ui.Context, d *trData, id, planID string, 
 			if group {
 				a.trAABox(c, f, members, total, totalOK, split, shares, customSum, cur)
 			}
-			// What it comes to.
-			ui.Row(c).MinHeight(20).Margin(16, 0, 0, 0).Children(func() {
+			// The buttons, and after them what it comes to.
+			ui.Row(c).Margin(24, 0, 0, 0).Gap(8).AlignItems(ui.Center).Children(func() {
+				b := a.PrimaryBtn(c, "保存", "").Disabled(errMsg != "")
+				if errMsg != "" {
+					b.Opacity(0.5)
+				}
+				if b.Clicked() {
+					save(c, false)
+				}
+				if id == "" {
+					b2 := a.Btn(c, "保存并继续", "").Disabled(errMsg != "")
+					if errMsg != "" {
+						b2.Opacity(0.5)
+					}
+					if b2.Clicked() {
+						save(c, true)
+					}
+				}
 				if !totalOK || total <= 0 {
 					return
 				}
+				ui.Spacer(c)
 				if errMsg != "" {
-					Txt(c, errMsg, FsSm, p.Red)
+					Txt(c, errMsg, FsSm, p.Red).SingleLine().MinWidth(0)
 					return
 				}
 				var s string
@@ -1343,25 +1461,7 @@ func (v *trView) trExpenseFormWith(c *ui.Context, d *trData, id, planID string, 
 				if f.date != today() {
 					s += " · " + store.FriendlyDate(f.date)
 				}
-				Money(Txt(c, s, FsSm, p.Text2))
-			})
-			ui.Row(c).Margin(12, 0, 0, 0).Gap(8).Children(func() {
-				b := a.PrimaryBtn(c, "保存", "").Disabled(errMsg != "")
-				if errMsg != "" {
-					b.Opacity(0.5)
-				}
-				if b.Clicked() {
-					save(c, false)
-				}
-				if id == "" {
-					b2 := a.Btn(c, "保存并继续", "").Disabled(errMsg != "")
-					if errMsg != "" {
-						b2.Opacity(0.5)
-					}
-					if b2.Clicked() {
-						save(c, true)
-					}
-				}
+				Money(Txt(c, s, FsSm, p.Text3)).SingleLine().MinWidth(0)
 			})
 		})
 	})
@@ -1386,7 +1486,7 @@ func (a *App) trAABox(c *ui.Context, f *trExpenseForm, members []store.Member, t
 			ui.Row(c).Grow(1).MinWidth(0).Wrap().Gap(6).AlignItems(ui.Center).Children(body)
 		})
 	}
-	ui.Column(c).Margin(20, 0, 0, 0).Padding(12, 16).Gap(12).Radius(RadiusLg).Border(1, p.Border).Background(p.Surface2).
+	ui.Column(c).Margin(24, 0, 0, 0).Padding(16).Gap(12).Radius(RadiusLg).Background(p.Surface2).
 		AlignItems(ui.Stretch).Children(func() {
 		line("谁付的", func() {
 			for _, m := range members {

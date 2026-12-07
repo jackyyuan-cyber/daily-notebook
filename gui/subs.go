@@ -271,7 +271,7 @@ func (v *subsView) overview(c *ui.Context) {
 	width := sc.Bounds().W
 	narrow := width > 0 && width < 560
 	sc.Children(func() {
-		ui.Column(c).FillWidth().Padding(0, 0, 24, 0).AlignItems(ui.Stretch).Children(func() {
+		a.trPage(c, width, func() {
 			a.trSum(c, width, []trSumCell{
 				{K: "折合每月", V: store.Yuan(monthly)},
 				{K: "折合每年", V: store.Yuan(yearly)},
@@ -281,33 +281,37 @@ func (v *subsView) overview(c *ui.Context) {
 
 			a.trSec(c, "即将扣款", "未来 60 天")
 			upCols := []trCol{{Title: "日期", W: 76}, {Title: "订阅"}, {Title: "金额", W: 150, Right: true}, {Title: "距今", W: 64, Right: true}}
-			a.trTabHead(c, upCols, narrow)
-			for _, u := range upcoming {
-				u := u
-				r := a.trTabRow(c.Key("up-"+u.s.ID+u.date), upCols, narrow, true,
-					func() { a.trCellNum(c, u.date[5:]+" "+store.Weekday(u.date), p.Text3) },
-					func() { a.subLine(c, u.s.Name, u.s.Category, u.s.Name) },
-					func() {
-						orig := ""
-						if u.s.Cur != "" {
-							orig = store.FormatCur(u.s.Amount, u.s.Cur)
-						}
-						a.trCellAmount(c, orig, store.Yuan(subCny(u.s.Subscription)), p.Text)
-					},
-					func() {
-						col := p.Text3
-						if u.date <= store.AddDays(t, subSoonDays) {
-							col = p.Accent
-						}
-						a.trCellNum(c, store.DaysFrom(t, u.date), col)
-					})
-				if r.Clicked() {
-					a.OpenSub(u.s.ID, false)
+			a.trCard(c, func() {
+				if len(upcoming) > 0 {
+					a.trTabHead(c, upCols, narrow)
 				}
-			}
-			if len(upcoming) == 0 {
-				a.trTabRow(c.Key("no-up"), []trCol{{}}, narrow, false, func() { a.trCellText(c, "60 天内没有扣款", true) })
-			}
+				for _, u := range upcoming {
+					u := u
+					r := a.trTabRow(c.Key("up-"+u.s.ID+u.date), upCols, narrow, true,
+						func() { a.trCellNum(c, u.date[5:]+" "+store.Weekday(u.date), p.Text3) },
+						func() { a.subLine(c, u.s.Name, u.s.Category, u.s.Name) },
+						func() {
+							orig := ""
+							if u.s.Cur != "" {
+								orig = store.FormatCur(u.s.Amount, u.s.Cur)
+							}
+							a.trCellAmount(c, orig, store.Yuan(subCny(u.s.Subscription)), p.Text)
+						},
+						func() {
+							col := p.Text3
+							if u.date <= store.AddDays(t, subSoonDays) {
+								col = p.Accent
+							}
+							a.trCellNum(c, store.DaysFrom(t, u.date), col)
+						})
+					if r.Clicked() {
+						a.OpenSub(u.s.ID, false)
+					}
+				}
+				if len(upcoming) == 0 {
+					a.trTabRow(c.Key("no-up"), []trCol{{}}, narrow, false, func() { a.trCellText(c, "60 天内没有扣款", true) })
+				}
+			})
 
 			a.trSec(c, "每月成本", "")
 			shareW := float32(64)
@@ -316,45 +320,46 @@ func (v *subsView) overview(c *ui.Context) {
 			}
 			costCols := []trCol{{Title: "订阅"}, {Title: "周期金额", W: 100, Right: true}, {Title: "折合每月", W: 84, Right: true},
 				{Title: "占比", W: shareW + 50}, {Title: "累计已付", W: 90, Right: true}}
-			a.trTabHead(c, costCols, narrow)
 			var paid int64
-			for _, s := range byCost {
-				s := s
-				m := mc(s)
-				paid += s.Paid
-				r := a.trTabRow(c.Key("cost-"+s.ID), costCols, narrow, true,
-					func() { a.subLine(c, s.Name, s.Category, s.Name) },
-					func() { a.trCellNum(c, subPerCycle(s.Subscription), p.Text3) },
-					func() { a.trCellNum(c, store.Yuan(m), p.Text) },
-					func() {
-						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-							w := max(2, float32(m)/float32(maxCost)*shareW)
-							ui.Box(c).Size(w, 6).Radius(1).Background(p.Accent).Opacity(0.8)
-							pct := float64(m) / float64(trMax(monthly, 1)) * 100
-							Money(Txt(c, strconv.FormatFloat(pct, 'f', 1, 64)+"%", FsSm, p.Text3)).NoWrap()
-						})
-					},
-					func() { a.trCellNum(c, store.Yuan(s.Paid), p.Text3) })
-				if r.Clicked() {
-					a.OpenSub(s.ID, false)
+			a.trCard(c, func() {
+				a.trTabHead(c, costCols, narrow)
+				for _, s := range byCost {
+					s := s
+					m := mc(s)
+					paid += s.Paid
+					r := a.trTabRow(c.Key("cost-"+s.ID), costCols, narrow, true,
+						func() { a.subLine(c, s.Name, s.Category, s.Name) },
+						func() { a.trCellNum(c, subPerCycle(s.Subscription), p.Text3) },
+						func() { a.trCellNum(c, store.Yuan(m), p.Text) },
+						func() {
+							ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+								w := max(2, float32(m)/float32(maxCost)*shareW)
+								ui.Box(c).Size(w, 6).Radius(1).Background(p.Accent).Opacity(0.8)
+								pct := float64(m) / float64(trMax(monthly, 1)) * 100
+								Money(Txt(c, strconv.FormatFloat(pct, 'f', 1, 64)+"%", FsSm, p.Text3)).NoWrap()
+							})
+						},
+						func() { a.trCellNum(c, store.Yuan(s.Paid), p.Text3) })
+					if r.Clicked() {
+						a.OpenSub(s.ID, false)
+					}
 				}
-			}
-			if len(byCost) > 0 {
-				r := a.trTabRow(c.Key("cost-total"), costCols, narrow, false,
-					func() { Txt(c, "合计", Fs, p.Text).FontWeight(500) },
-					nil, nil, nil,
-					func() { Money(Txt(c, store.Yuan(paid), Fs, p.Text)).FontWeight(500) })
-				r.BorderWidth(1, 0, 1, 0).BorderColor(p.BorderStrong)
-				a.glassFlat(r) // a total, set apart by its weight
-			}
+				if len(byCost) > 0 {
+					// The total, set apart by its weight.
+					a.trTabRow(c.Key("cost-total"), costCols, narrow, false,
+						func() { Txt(c, "合计", Fs, p.Text).FontWeight(500) },
+						nil, nil, nil,
+						func() { Money(Txt(c, store.Yuan(paid), Fs, p.Text)).FontWeight(500) })
+				}
+			})
 		})
 	})
 }
 
-// subLine is .dcat for a subscription: its tile (xs) and a text.
+// subLine is a subscription's tile and a text, in a table's row.
 func (a *App) subLine(c *ui.Context, name, category, text string) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).MinWidth(0).Children(func() {
-		a.SubIcon(c, name, category, "xs")
+		a.SubIcon(c, name, category, "md")
 		a.trCellText(c, text, false)
 	})
 }
@@ -440,7 +445,7 @@ func (v *subsView) page(c *ui.Context, id string) {
 	width := sc.Bounds().W
 	narrow := width > 0 && width < 560
 	sc.Children(func() {
-		ui.Column(c).FillWidth().Padding(0, 0, 24, 0).AlignItems(ui.Stretch).Children(func() {
+		a.trPage(c, width, func() {
 			each := trSumCell{K: "每次扣款", V: subPerCycle(*sub)}
 			if sub.Cur != "" {
 				each.Small = "≈ " + store.Yuan(subCny(*sub))
@@ -472,7 +477,7 @@ func (v *subsView) page(c *ui.Context, id string) {
 				{K: "累计已付", V: store.Yuan(paid), Small: fmt.Sprintf("%d 笔", len(charges))},
 			})
 			if sub.Note != "" {
-				Txt(c, sub.Note, Fs, p.Text2).LineHeight(1.6).Padding(12, 16, 0, 16)
+				Txt(c, sub.Note, Fs, p.Text2).LineHeight(1.6).Padding(16, 4, 0, 4)
 			}
 
 			note := ""
@@ -481,33 +486,37 @@ func (v *subsView) page(c *ui.Context, id string) {
 			}
 			a.trSec(c, "扣款记录", note)
 			cols := []trCol{{Title: "日期", W: 116}, {Title: "备注"}, {Title: "金额", W: 150, Right: true}}
-			a.trTabHead(c, cols, narrow)
-			for _, ch := range charges {
-				ch := ch
-				r := a.trTabRow(c.Key("ch-"+ch.ID), cols, narrow, true,
-					func() { a.trCellNum(c, ch.Date+" "+store.Weekday(ch.Date), p.Text3) },
-					func() {
-						text := ch.Note
-						if text == "" {
-							text = sub.Name
-						}
-						a.subLine(c, sub.Name, ch.Category, text)
-					},
-					func() {
-						orig := ""
-						if trDeref(ch.Cur) != "" && ch.OrigAmount != nil {
-							orig = store.FormatCur(*ch.OrigAmount, *ch.Cur)
-						}
-						a.trCellAmount(c, orig, store.Yuan(ch.Amount), p.Text)
-					})
-				r.Tooltip("在月度中编辑")
-				if r.Clicked() {
-					openCharge(ch)
+			a.trCard(c, func() {
+				if len(charges) > 0 {
+					a.trTabHead(c, cols, narrow)
 				}
-			}
-			if len(charges) == 0 {
-				a.trTabRow(c.Key("no-ch"), []trCol{{}}, narrow, false, func() { a.trCellText(c, "没有扣款", true) })
-			}
+				for _, ch := range charges {
+					ch := ch
+					r := a.trTabRow(c.Key("ch-"+ch.ID), cols, narrow, true,
+						func() { a.trCellNum(c, ch.Date+" "+store.Weekday(ch.Date), p.Text3) },
+						func() {
+							text := ch.Note
+							if text == "" {
+								text = sub.Name
+							}
+							a.subLine(c, sub.Name, ch.Category, text)
+						},
+						func() {
+							orig := ""
+							if trDeref(ch.Cur) != "" && ch.OrigAmount != nil {
+								orig = store.FormatCur(*ch.OrigAmount, *ch.Cur)
+							}
+							a.trCellAmount(c, orig, store.Yuan(ch.Amount), p.Text)
+						})
+					r.Tooltip("在月度中编辑")
+					if r.Clicked() {
+						openCharge(ch)
+					}
+				}
+				if len(charges) == 0 {
+					a.trTabRow(c.Key("no-ch"), []trCol{{}}, narrow, false, func() { a.trCellText(c, "没有扣款", true) })
+				}
+			})
 		})
 	})
 }
