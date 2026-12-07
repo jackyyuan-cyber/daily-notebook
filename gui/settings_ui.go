@@ -503,6 +503,22 @@ func (q *confirm) ask(question, ok string, run func()) {
 	*q = confirm{open: true, title: title, text: text, ok: ok, run: run}
 }
 
+// confirmGone asks before deleting what cannot be brought back, and runs
+// run on a yes: with the system's alert where the app has one, else with q
+// in the window.
+func (a *App) confirmGone(q *confirm, question, detail, ok string, run func()) {
+	native := a.Svc.Confirm
+	if native == nil {
+		q.ask(question+detail, ok, run)
+		return
+	}
+	go func() {
+		if native(question, detail, ok) {
+			a.Update(run)
+		}
+	}()
+}
+
 func (q *confirm) show(c *ui.Context) {
 	if !q.open {
 		return

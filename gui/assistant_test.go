@@ -1008,3 +1008,50 @@ func TestAssistantSessions(t *testing.T) {
 		t.Errorf("a later run shows %q", tb.Texts())
 	}
 }
+
+// TestHistoryAsksTheSystem: where the app has the system's alert, deleting
+// a conversation asks with it, and deletes on a yes only.
+func TestHistoryAsksTheSystem(t *testing.T) {
+	nativeOn(t)
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	_, other := assistantNotes(t, a)
+	kept := AssistantSession{ID: "20261201t080000-0a0b0c0d", Doc: AssistantDoc{Kind: "note", ID: other}, Title: "读书笔记", Updated: 1000,
+		Turns: []AssistantTurn{{Ask: "这本书讲了什么", State: "done"}}}
+	if err := f.SaveSession(kept); err != nil {
+		t.Fatal(err)
+	}
+	type asked struct{ question, detail, ok string }
+	questions := make(chan asked, 2)
+	yes := false
+	a.Svc.Confirm = func(question, detail, ok string) bool {
+		questions <- asked{question, detail, ok}
+		return yes
+	}
+	tt := newTester(a)
+	a.Settings = "history"
+	tt.Frame()
+	del := func() asked {
+		t.Helper()
+		clickRole(t, tt, ui.RoleButton, "删除这段对话")
+		select {
+		case q := <-questions:
+			tt.Frame()
+			return q
+		case <-time.After(5 * time.Second):
+			t.Fatal("the system was not asked")
+			return asked{}
+		}
+	}
+	if q := del(); q != (asked{"删除对话「这本书讲了什么」？", "删除后不能恢复。", "删除"}) {
+		t.Errorf("asked %+v", q)
+	}
+	// The window draws no question of its own, and a no deletes nothing.
+	if hasButton(tt, "取消") || !tt.HasText("这本书讲了什么") || len(f.keeps(t, 1)) != 1 {
+		t.Errorf("after a no: %q", tt.Texts())
+	}
+	yes = true
+	del()
+	f.keeps(t, 0)
+	waitFor(t, tt, "the row to go", func() bool { return !tt.HasText("这本书讲了什么") })
+}

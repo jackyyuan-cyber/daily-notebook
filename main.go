@@ -78,6 +78,7 @@ func main() {
 		SetTheme:        Shell{}.SetTheme,
 		ShowQuickPanel:  showQuick,
 		CheckForUpdates: func() { go Updates{}.Check() },
+		Confirm:         confirmGone,
 		Get:             func(name string) any { return views[name] },
 	})
 	sharing = startSharing(app, st, share, media)
@@ -116,6 +117,26 @@ func main() {
 		log.Fatal(err)
 	}
 	st.Close()
+}
+
+// confirmGone asks with the system's alert, on the main window, before
+// what cannot be undone: ok goes ahead, and is marked as what destroys;
+// Escape and Enter cancel.
+func confirmGone(question, detail, ok string) bool {
+	winMu.Lock()
+	w := mainWin
+	winMu.Unlock()
+	got, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Parent:             w,
+		Type:               mygo.MessageWarning,
+		Message:            question,
+		Detail:             detail,
+		Buttons:            []string{ok, "取消"},
+		DefaultButton:      1,
+		CancelButton:       1,
+		DestructiveButtons: []int{0},
+	})
+	return err == nil && got.Button == 0
 }
 
 // bindEditorPage binds what the editor page calls: Store and Editor, and
