@@ -372,8 +372,6 @@ export const Cloud = {
    * kept until PurgePlaintext deletes it.
    */
   enableEncryption: bind<[string], CloudSettings>("Cloud.EnableEncryption", (passphrase: string) => [passphrase]),
-  /** Get downloads and decrypts an object. */
-  get: bind<[string], string>("Cloud.Get", (key: string) => [key]),
   /**
    * List returns every synced object and the remote's id. It fails when
    * sync.json is gone, so a wiped bucket never reads as "everything deleted".

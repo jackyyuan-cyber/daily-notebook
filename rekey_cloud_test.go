@@ -114,7 +114,7 @@ func TestChangePassphraseTwoDevices(t *testing.T) {
 	if s, err := b.cloud.Connect(ctx, again); err != nil || s.Prefix != "daily-notebook-enc2/" || s.Moved {
 		t.Fatalf("B with the new password: %+v %v", s, err)
 	}
-	if got, _, err := b.cloud.Get(ctx, "data/notes/n1.json"); err != nil || got != `{"title":"plan"}` {
+	if got, _, err := b.cloud.getTagged(ctx, "data/notes/n1.json"); err != nil || got != `{"title":"plan"}` {
 		t.Fatalf("B reads %q %v", got, err)
 	}
 

@@ -177,10 +177,10 @@ func TestIOSInteropVerify(t *testing.T) {
 	if k, enc, err := setupEncryption(ctx, plain, ""); err != nil || enc || k != nil {
 		t.Fatalf("plain location: %v %v", enc, err)
 	}
-	// A record sealed by iOS, read through Cloud.Get as a sync would.
+	// A record sealed by iOS, read through Cloud.getTagged as a sync would.
 	_, _ = be.put(ctx, dataDir+"notes/n1.json", read("record.bin"))
 	c := &Cloud{loaded: true, be: be, key: key, settings: CloudSettings{Provider: ProviderCOS, Encrypted: true}}
-	got, err := c.Get(ctx, "notes/n1.json")
+	got, _, err := c.getTagged(ctx, "notes/n1.json")
 	if err != nil || got != meta.Record {
 		t.Fatalf("record: %q %v", got, err)
 	}
@@ -240,7 +240,7 @@ func TestIOSAppLocation(t *testing.T) {
 		t.Fatal("no objects")
 	}
 	for _, o := range listing.Objects {
-		body, err := c.Get(ctx, o.Key)
+		body, _, err := c.getTagged(ctx, o.Key)
 		if err != nil {
 			t.Fatalf("%s: %v", o.Key, err)
 		}

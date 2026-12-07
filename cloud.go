@@ -480,8 +480,11 @@ func (c *Cloud) checkMoved(ctx context.Context, be backend) error {
 	return movedError{to: to}
 }
 
-// Get downloads and decrypts an object, and returns its ETag with it.
-func (c *Cloud) Get(ctx context.Context, key string) (body, etag string, err error) {
+// getTagged downloads and decrypts an object, and returns its ETag with
+// it. It is not exported: the page, which the exported methods are bound
+// for (mygo.Bind), no longer syncs, and a bound method returns at most a
+// value and an error.
+func (c *Cloud) getTagged(ctx context.Context, key string) (body, etag string, err error) {
 	be, k, err := c.active()
 	if err != nil {
 		return "", "", err
