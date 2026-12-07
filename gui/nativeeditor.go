@@ -322,6 +322,7 @@ func (a *App) saveNative(nd *nativeDoc) {
 			return
 		}
 		nd.titleDirty, nd.storedTitle = false, nd.title
+		a.Rev++ // the lists show the title; and the next read is this
 	}
 	if !nd.dirty {
 		return
@@ -348,6 +349,10 @@ func (a *App) saveNative(nd *nativeDoc) {
 		return
 	}
 	nd.dirty, nd.stored = false, patch.Content
+	// What the store holds now is read again, as the page's Editor.Changed
+	// has it: the lists show it, and the pane doesn't take the old text
+	// read before for a change from elsewhere.
+	a.Rev++
 }
 
 // countWords is the page's countWords: CJK characters one by one, other

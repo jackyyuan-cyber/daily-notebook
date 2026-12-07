@@ -59,6 +59,10 @@ func TestNativeEditorNote(t *testing.T) {
 				t.Fatalf("typing left nothing to save; texts %q", tt.Texts())
 			}
 			pause(tt)
+			tt.Frame()
+			if s := nd.rt.Text().PlainText(); !strings.Contains(s, "写周报和 #计划") {
+				t.Fatalf("after saving the editor shows %q", s)
+			}
 			got, _ := a.Store.GetNote(id)
 			if !strings.Contains(got.Content, `"text":"写周报和 #计划"`) || !strings.Contains(got.Plain, "写周报和 #计划") || !strings.Contains(got.Tags, "计划") || !strings.Contains(got.OpenTasks, "写周报和 #计划") {
 				t.Errorf("saved %s\nplain %q tags %q open %q", got.Content, got.Plain, got.Tags, got.OpenTasks)
