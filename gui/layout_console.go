@@ -307,3 +307,62 @@ func segThumb[K comparable](a *App, c *ui.Context, seg ui.Element, value *K, rin
 		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().ZIndex(-1).
 		Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: segMatch{value}})
 }
+
+// consoleSplit is the documents' panes in the console: the second pane
+// opens by pushing the first to its share of the width, and closes the
+// same way back; dragging the divider follows the pointer.
+func (a *App) consoleSplit(c *ui.Context, mainBody, splitBody func()) {
+	p := a.P()
+	open := a.Split != nil
+	row := ui.Row(c.Key("panes")).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
+	st := ui.Local(row, "split", func() consoleListState { return consoleListState{off: !open} })
+	if st.off == open {
+		st.off, st.folding = !open, true
+	}
+	target := float32(1)
+	if open {
+		target = a.Prefs.SplitRatio
+	}
+	var share float32
+	if st.folding {
+		share = row.AnimateTo("share", target, animMove)
+		if row.Settled("share") {
+			st.folding = false
+		}
+	} else {
+		share = row.Jump("share", target)
+	}
+	row.Children(func() {
+		main := ui.Column(c.Key("pane-main")).MinWidth(0).AlignItems(ui.Stretch)
+		if !open && share > 0.999 {
+			main.Grow(1)
+		} else {
+			main.BasisPercent(share * 100).Grow(0).Shrink(1)
+		}
+		main.Children(mainBody)
+		if !open && share > 0.999 {
+			return
+		}
+		if open && !st.folding {
+			a.splitDivider(c)
+		}
+		ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
+			if open {
+				splitBody()
+			}
+		})
+	})
+}
+
+// focusExitMotion: focus mode's way out comes in once the bars have folded,
+// and rests at 60% until the pointer comes to it.
+func (a *App) focusExitMotion(b ui.Element) {
+	o := float32(0.6)
+	if b.Hovered() {
+		o = 1
+	}
+	b.Opacity(b.AnimateTo("o", o, animHover))
+	b.Transition(ui.ElementTransition{Duration: motionOverlay, Ease: easeStd, Colors: true,
+		Animation: &ui.Animation{Duration: motionOverlay, Ease: easeStd, Delay: motionMove},
+		Enter:     &ui.Motion{}, Exit: &ui.Motion{}, ExitDuration: motionExit, ExitDelay: -1})
+}

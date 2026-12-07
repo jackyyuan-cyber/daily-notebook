@@ -145,7 +145,11 @@ func (a *App) crumbs(c *ui.Context, strong bool) {
 			if i > 0 {
 				Txt(c, "/", size, p.Text4).Margin(0, 6).NoWrap()
 			}
-			t := Txt(c, s, size, p.Text3).SingleLine().MinWidth(0)
+			t := Txt(c.Key(i), s, size, p.Text3).SingleLine().MinWidth(0)
+			if a.consoleMotion() {
+				// Where you are changes with a short crossfade.
+				t.ContentTransition(ui.ContentTransition{})
+			}
 			if i == len(list)-1 {
 				t.TextColor(p.Text2)
 				if strong {

@@ -162,8 +162,10 @@ func (a *App) glassDock(c *ui.Context, off bool) {
 // focusExit is the way out of focus mode.
 func (a *App) focusExit(c *ui.Context) {
 	p := a.P()
-	b := ui.ButtonBase(c).Absolute().Top(8).Right(12).Padding(4, 8).Gap(6).Radius(Radius).Background(p.Surface2)
-	if !b.Hovered() {
+	b := ui.ButtonBase(c.Key("focus-exit")).Absolute().Top(8).Right(12).Padding(4, 8).Gap(6).Radius(Radius).Background(p.Surface2)
+	if a.consoleMotion() {
+		a.focusExitMotion(b)
+	} else if !b.Hovered() {
 		b.Opacity(0.6)
 	}
 	b.Children(func() {

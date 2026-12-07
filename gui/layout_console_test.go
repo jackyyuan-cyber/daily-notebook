@@ -175,6 +175,16 @@ func TestConsoleMotion(t *testing.T) {
 		t.Errorf("out of focus mode, the tab is at %v, not %v", got, open)
 	}
 
+	split := a.Tabs[0]
+	a.OpenSplit(&split)
+	tt.Frame()
+	tt.Advance(70 * time.Millisecond)
+	snapshot(t, tt, "motion-split-mid")
+	settle(tt)
+	snapshot(t, tt, "motion-split-open")
+	a.OpenSplit(nil)
+	settle(tt)
+
 	before := x("今天")
 	a.CloseTab(0)
 	tt.Frame()
