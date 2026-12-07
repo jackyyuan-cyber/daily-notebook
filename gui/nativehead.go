@@ -16,7 +16,8 @@ import (
 
 // nativeActions is the row of small buttons at the pane's top right: the
 // globe of a note shared, more, and the split's close. The width, the
-// outline and the pin are in the text's context menu (nativeViewItems).
+// outline and the pin are in the more menu and the context menu
+// (nativeViewItems).
 func (a *App) nativeActions(c *ui.Context, pane string, nd *nativeDoc, note *store.Note) {
 	primary := pane == "main"
 	exists := nd.id != "" && note != nil
@@ -37,7 +38,7 @@ func (a *App) nativeActions(c *ui.Context, pane string, nd *nativeDoc, note *sto
 		}
 		if exists {
 			a.IconBtn(c.Key("more"), "ellipsis", "更多", CtlSm).Menu(func(m *ui.Menu) {
-				a.nativeMore(c, m, pane, nd, shared)
+				a.nativeMore(c, m, pane, nd, note, shared)
 			})
 		}
 		if !primary {
@@ -48,9 +49,14 @@ func (a *App) nativeActions(c *ui.Context, pane string, nd *nativeDoc, note *sto
 	})
 }
 
-// nativeMore is the more menu: share, copy as Markdown (a note), open on
-// the right (the main pane), trash.
-func (a *App) nativeMore(c *ui.Context, m *ui.Menu, pane string, nd *nativeDoc, shared bool) {
+// nativeMore is the more menu: a note's settings first, apart (the wide
+// column, the outline, the pin), then share, copy as Markdown (a note),
+// open on the right (the main pane), trash.
+func (a *App) nativeMore(c *ui.Context, m *ui.Menu, pane string, nd *nativeDoc, note *store.Note, shared bool) {
+	if !nd.journal && note != nil {
+		a.nativeViewItems(m, nd, note)
+		m.Separator()
+	}
 	split := func() {
 		if pane != "main" {
 			return

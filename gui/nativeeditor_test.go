@@ -269,6 +269,10 @@ func TestNativeEditorHeader(t *testing.T) {
 
 	clickAccess(t, tt, "更多")
 	menu := tt.Menu()
+	// The note's settings first, then the rest.
+	if len(menu) < 3 || !slices.Equal(menu[:3], []string{"宽版", "显示目录", "置顶"}) {
+		t.Errorf("more menu %q doesn't start with the note's settings", menu)
+	}
 	for _, want := range []string{"分享为网页…", "复制为 Markdown", "在右侧打开", "移到回收站"} {
 		if !slices.Contains(menu, want) {
 			t.Errorf("more menu %q lacks %q", menu, want)
