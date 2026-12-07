@@ -122,6 +122,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		nd = &nativeDoc{id: d.ID, date: d.Date, journal: d.Kind == "journal", doc: doc, rt: richtext.NewDocument(doc.Text),
 			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
 		nd.images = a.nativeImages(doc.Text, textW)
+		a.nativeCards(doc.Text, textW)
 		if note != nil {
 			nd.id = note.ID
 		}
@@ -137,6 +138,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		}
 		nd.doc, nd.stored = doc, content
 		nd.images = a.nativeImages(doc.Text, textW)
+		a.nativeCards(doc.Text, textW)
 		nd.rt.SetText(doc.Text)
 	}
 	if nd.journal && !nd.dirty {

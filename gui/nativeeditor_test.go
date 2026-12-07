@@ -2,6 +2,7 @@ package gui
 
 import (
 	"bytes"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
@@ -137,19 +138,19 @@ func TestNativeEditorJournal(t *testing.T) {
 	}
 }
 
-// TestNativeEditorLeavesBlocks: a note with a video stays with the page.
+// TestNativeEditorLeavesBlocks: a note with a table stays with the page.
 func TestNativeEditorLeavesBlocks(t *testing.T) {
 	nativeOn(t)
 	a := newTestApp(t, LayoutConsole, "light")
-	id, _ := a.Store.CreateNote(store.NewNote{Title: "带视频"})
-	doc := `{"type":"doc","content":[{"type":"video","attrs":{"attachment":"x","src":null,"width":null,"height":null,"widthPct":null}}]}`
-	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, OpenTasks: []string{}})
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "带表格"})
+	doc := `{"type":"doc","content":[{"type":"table","content":[{"type":"tableRow","content":[{"type":"tableCell","attrs":{"colspan":1,"rowspan":1,"colwidth":null,"align":null},"content":[{"type":"paragraph","content":[{"type":"text","text":"格"}]}]}]}]}]}`
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "格", OpenTasks: []string{}})
 	a.Go(SecNotes)
 	a.OpenNote(id, false)
 	tt := newTester(a)
 	tt.Frame()
 	if a.nativeDocs()["note:"+id] != nil {
-		t.Error("a note with a video opened in the native editor")
+		t.Error("a note with a table opened in the native editor")
 	}
 }
 
@@ -391,5 +392,73 @@ func TestNativeEditorPicture(t *testing.T) {
 	n, _ := a.Store.GetNote(id)
 	if !strings.Contains(n.Content, block) || !strings.Contains(n.Content, `"text":"下面了"`) {
 		t.Errorf("saved %s", n.Content)
+	}
+}
+
+// cardBlocks are the blocks the native editor shows as cards, and a rule.
+var cardBlocks = []string{
+	`{"type":"video","attrs":{"media":null,"file":null,"src":null,"embed":"youtube","embedId":"abc","name":"演示","width":0,"height":0,"widthPct":null,"uploadKey":null}}`,
+	`{"type":"htmlBlock","attrs":{"code":"<div class=\"x\">&amp; <b>hi</b></div>","editing":false,"collapsed":true}}`,
+	`{"type":"sheet","attrs":{"media":null,"file":null,"name":"预算.xlsx","size":2048,"data":{"sheets":[{"name":"Sheet1","rows":[["a",1],["b",2]]}]},"active":0,"uploadKey":null}}`,
+	`{"type":"pdf","attrs":{"media":"m-1","file":null,"name":"resume.pdf","size":204800,"mime":"application/pdf","uploadKey":null,"pages":2,"text":"简历","collapsed":false}}`,
+	`{"type":"attachment","attrs":{"media":"m-2","file":null,"name":"notes.zip","size":9000,"mime":"application/zip","uploadKey":null}}`,
+	`{"type":"horizontalRule"}`,
+	`{"type":"linkCard","attrs":{"href":"https://example.com","view":"card","title":"Example","description":"","site":"example.com","image":"","imageAttachment":null,"icon":"","embeddable":true,"height":480}}`,
+}
+
+// TestNativeEditorCards: videos, HTML, spreadsheets, PDFs, files, link
+// cards and rules show as cards in the native editor and save as they
+// were.
+func TestNativeEditorCards(t *testing.T) {
+	nativeOn(t)
+	for _, theme := range []string{"light", "dark"} {
+		a := newTestApp(t, LayoutConsole, theme)
+		doc := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"附件"}]},` + strings.Join(cardBlocks, ",") + `]}`
+		id, _ := a.Store.CreateNote(store.NewNote{Title: "卡片"})
+		_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "附件", OpenTasks: []string{}})
+		a.Go(SecNotes)
+		a.OpenNote(id, false)
+		tt := newTester(a)
+		tt.Frame()
+		tt.Frame()
+		nd := a.nativeDocs()["note:"+id]
+		if nd == nil {
+			t.Fatal("a note with cards stayed with the page")
+		}
+		snapshot(t, tt, "native-cards-"+theme)
+		if theme == "dark" {
+			continue
+		}
+
+		// Typing keeps every block as it was.
+		clickAccess(t, tt, "正文")
+		nd.rt.SetSelection(2, 2)
+		tt.Type("们")
+		tt.Frame()
+		pause(tt)
+		n, _ := a.Store.GetNote(id)
+		for _, b := range cardBlocks {
+			if !strings.Contains(n.Content, b) {
+				t.Errorf("lost %s from %s", b, n.Content)
+			}
+		}
+	}
+}
+
+func TestCardOf(t *testing.T) {
+	want := []card{
+		{icon: "film", title: "演示", sub: "YouTube", link: "https://www.youtube.com/watch?v=abc"},
+		{icon: "file-code-corner", title: "HTML", sub: "& hi"},
+		{icon: "file-spreadsheet", title: "预算.xlsx", sub: "Excel · 2 KB"},
+		{icon: "file-text", title: "resume.pdf", sub: "PDF · 2 页 · 200 KB"},
+		{icon: "paperclip", title: "notes.zip", sub: "9 KB"},
+	}
+	for i, w := range want {
+		if got := cardOf(json.RawMessage(cardBlocks[i])); got != w {
+			t.Errorf("%s:\n got %+v\nwant %+v", cardBlocks[i], got, w)
+		}
+	}
+	if got := cardOf(json.RawMessage(cardBlocks[6])); got != (card{icon: "link", title: "Example", sub: "example.com", link: "https://example.com"}) {
+		t.Errorf("link card %+v", got)
 	}
 }
