@@ -1,6 +1,10 @@
 package gui
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"slices"
 	"strings"
 	"testing"
@@ -341,5 +345,51 @@ func TestNativeEditorSlash(t *testing.T) {
 	nd := a.nativeDocs()["note:"+id]
 	if s := nd.rt.Text().PlainText(); !strings.HasSuffix(s, "a/b /") {
 		t.Errorf("text %q", s)
+	}
+}
+
+// TestNativeEditorPicture: a note with a picture opens in the native
+// editor, showing it; typing around it keeps its block as it was.
+func TestNativeEditorPicture(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	img := image.NewRGBA(image.Rect(0, 0, 400, 200))
+	for y := range 200 {
+		for x := range 400 {
+			img.Set(x, y, color.RGBA{uint8(x / 2), 120, uint8(y), 255})
+		}
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	att, err := a.Store.SaveAttachment(store.AttachmentInput{Mime: "image/png", Data: buf.Bytes(), Width: 400, Height: 200})
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := `{"type":"image","attrs":{"attachment":"` + att + `","src":null,"alt":"渐变","width":400,"height":200,"widthPct":null}}`
+	doc := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"上面"}]},` + block + `,{"type":"paragraph","content":[{"type":"text","text":"下面"}]}]}`
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "带图"})
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "上面\n下面", OpenTasks: []string{}})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	tt.Frame()
+	nd := a.nativeDocs()["note:"+id]
+	if nd == nil {
+		t.Fatal("a note with a picture stayed with the page")
+	}
+	if len(nd.images) != 1 || nd.images[0].bmp == nil {
+		t.Fatalf("the picture was not read: %+v", nd.images)
+	}
+	tt.Frame()
+	snapshot(t, tt, "native-picture")
+	clickAccess(t, tt, "正文")
+	nd.rt.SetSelection(nd.rt.Text().Len(), nd.rt.Text().Len())
+	tt.Type("了")
+	tt.Frame()
+	pause(tt)
+	n, _ := a.Store.GetNote(id)
+	if !strings.Contains(n.Content, block) || !strings.Contains(n.Content, `"text":"下面了"`) {
+		t.Errorf("saved %s", n.Content)
 	}
 }

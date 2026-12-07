@@ -39,6 +39,7 @@ type nativeDoc struct {
 	journal  bool
 	doc      *richdoc.Doc
 	rt       *richtext.Document
+	images   []*nativeImage
 	// stored and storedTitle are what the store held when last read or
 	// written: a change from elsewhere (sync, the MCP server) shows when
 	// the store holds something else.
@@ -83,7 +84,7 @@ func docKey(d EditorDoc) string {
 }
 
 // nativePane shows the document of pane ("main" or "split") in the native
-// editor and reports true, when the switch is on and the editor can hold
+// editor and reports true, when the switch is on and the editor can show
 // every block of it; false leaves it to the page.
 func (a *App) nativePane(c *ui.Context, pane string) bool {
 	if !NativeEditor || a.Store == nil {
@@ -109,13 +110,18 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 	if note != nil {
 		content, title = note.Content, note.Title
 	}
+	textW := float32(720 - 96)
+	if d.Wide {
+		textW = 1120 - 96
+	}
 	if nd == nil {
 		doc := richdoc.Parse(content)
-		if carries(doc.Text) {
+		if pageOnly(doc.Text) {
 			return false
 		}
 		nd = &nativeDoc{id: d.ID, date: d.Date, journal: d.Kind == "journal", doc: doc, rt: richtext.NewDocument(doc.Text),
 			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
+		nd.images = a.nativeImages(doc.Text, textW)
 		if note != nil {
 			nd.id = note.ID
 		}
@@ -125,11 +131,12 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 	} else if content != nd.stored && !nd.dirty {
 		// Changed elsewhere, as by a sync: show what the store holds now.
 		doc := richdoc.Parse(content)
-		if carries(doc.Text) {
+		if pageOnly(doc.Text) {
 			delete(docs, key)
 			return false
 		}
 		nd.doc, nd.stored = doc, content
+		nd.images = a.nativeImages(doc.Text, textW)
 		nd.rt.SetText(doc.Text)
 	}
 	if nd.journal && !nd.dirty {
@@ -145,23 +152,13 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 	if v := nd.rt.Version(); v != nd.wordsAt || nd.wordsAt == 0 {
 		nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()), v
 	}
+	a.loadImages(c, nd.images)
 	a.nativeView(c, pane, d, nd, note)
 	a.flushNative(c.Now(), false)
 	if pane == "main" {
 		a.Doc = &DocStats{Words: nd.words, Saving: nd.dirty || nd.titleDirty}
 	}
 	return true
-}
-
-// carries reports whether t holds a block the native editor carries whole,
-// which only the page shows.
-func carries(t richtext.Text) bool {
-	for _, p := range t.Paragraphs() {
-		if _, ok := richdoc.Carried(p); ok {
-			return true
-		}
-	}
-	return false
 }
 
 // nativeLeave saves the documents no pane shows any more and forgets them;
