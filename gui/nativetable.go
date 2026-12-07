@@ -613,9 +613,10 @@ func (a *App) nativeCellEditor(c *ui.Context, nd *nativeDoc, box ui.Element, edF
 			a.saveCell(c, nd)
 		}
 	})
-	// The bar: rows and columns, over the table's top right.
+	// The bar: rows and columns, over the table's top right, or under it
+	// when its top is scrolled out of the pane.
 	top := nt.rect.Y - origin.Y - 34
-	if top < 0 {
+	if top < nd.scroll.Y-nd.textTop {
 		top = nt.rect.Y - origin.Y + nt.rect.H + 6
 	}
 	bar := ui.Row(c.Key("table-bar")).Absolute().Top(top).Right(origin.X+origin.W-nt.rect.X-nt.rect.W).Gap(2).Padding(2).

@@ -41,8 +41,9 @@ func headingsOf(t richtext.Text) []outlineHeading {
 }
 
 // outlineCurrent is the heading being read: the last one above the read
-// line, those scrolled out above the text included; -1 for none.
-func outlineCurrent(hs []outlineHeading, boxes []richtext.ParagraphBox) int {
+// line, those scrolled out above the text included; -1 for none. The
+// boxes' tops are shift below where they would be, the page unscrolled.
+func outlineCurrent(hs []outlineHeading, boxes []richtext.ParagraphBox, shift float32) int {
 	if len(boxes) == 0 {
 		return -1
 	}
@@ -52,7 +53,7 @@ func outlineCurrent(hs []outlineHeading, boxes []richtext.ParagraphBox) int {
 	}
 	at := -1
 	for i, h := range hs {
-		if t, ok := top[h.para]; h.para < boxes[0].Index || ok && t <= outlineReadLine {
+		if t, ok := top[h.para]; h.para < boxes[0].Index || ok && t+shift <= outlineReadLine {
 			at = i
 		}
 	}
@@ -66,7 +67,10 @@ func (a *App) nativeOutline(c *ui.Context, nd *nativeDoc) {
 		nd.headings, nd.headingsAt = headingsOf(nd.rt.Text()), v
 	}
 	hs := nd.headings
-	current := outlineCurrent(hs, nd.rt.VisibleParagraphs())
+	// The editor is as tall as its text, on the page the pane scrolls:
+	// the read line goes down the pane with the start of the text.
+	boxes := nd.rt.VisibleParagraphs()
+	current := outlineCurrent(hs, boxes, -nd.scroll.Y)
 	// No rule: 液态玻璃 keeps one, between the list and the text.
 	side := ui.Column(c.Key("outline")).Width(216).Shrink(0).MinHeight(0).Padding(40, 8, 16, 4).AlignItems(ui.Stretch).Label("目录")
 	side.Children(func() {
@@ -102,7 +106,13 @@ func (a *App) nativeOutline(c *ui.Context, nd *nativeDoc) {
 						Txt(c, h.text, Fs, color).MaxLines(1).Ellipsis("…").MinWidth(0)
 					})
 					if b.Clicked() {
-						nd.rt.ScrollToParagraph(h.para, ui.ScrollStart)
+						for _, bx := range boxes {
+							if bx.Index == h.para {
+								nd.scroll.ScrollTo(0, max(0, nd.textTop+bx.Top-24), ui.Smooth)
+								a.Invalidate()
+								break
+							}
+						}
 					}
 				}
 			})

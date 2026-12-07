@@ -66,6 +66,10 @@ type nativeDoc struct {
 	hover               *tableCell                         // the cell under the pointer
 	spots               map[*richtext.Attachment]*cardSpot // the HTML blocks' cards, which a click opens
 	html                *htmlEdit                          // the HTML block being edited
+	scroll              ui.ScrollState                     // the page's, heading and text
+	textTop             float32                            // where the text starts on the page
+	revealed            [3]uint64                          // the version and selection the page last scrolled to
+	keyed               bool                               // a key went to the text since
 }
 
 // codeLanguage is the language of paragraph i, a line of code: read for
@@ -310,100 +314,160 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 		maxW = 1120
 	}
 	side := max(float32(24), (col.LayoutBounds().W-maxW)/2+48)
+	// The heading and the text scroll as one page, in the app's scroll
+	// container, which glides on the wheel's notches as a browser does:
+	// the editor is as tall as its text, and draws only what shows.
 	col.Children(func() {
-		head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
-		head.Children(func() {
-			if nd.journal {
-				a.nativeDayHead(c, nd.date)
-				return
-			}
-			in := ui.TextInput(c.Key("title"), &nd.title).Placeholder("无标题").Label("标题").FontSize(FsH1).FontWeight(600).
-				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).Height(FsH1 * 1.3)
-			if nd.focusTitle {
-				in.Focus()
-				nd.focusTitle = false
-			}
-			if in.Changed() {
-				a.nativeChanged(c, nd, true)
-			}
-			if in.Submitted() {
-				// Return in the title goes on in the text.
-				nd.rt.SetSelection(0, 0)
-				nd.focusText = true
-			}
-			if note != nil {
-				a.nativeMeta(c, nd, note)
-			}
-		})
-		// 液态玻璃 keeps one rule, between the list and the text: room here
-		// where the page's doc-meta rule was.
-		ui.Box(c).Margin(0, side, 28, side).Shrink(0)
-		// Editor, not EditorBase, for its padding, which keeps the scroll
-		// bar at the pane's edge; its text area's look taken away.
-		opts := a.nativeOptions()
-		opts.Theme.Padding = [2]float32{side, 0}
-		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
-		opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
-		svc := c.Services()
-		opts.OnCommand = func(name string) bool { return name == "paste" && a.pasteMarkdown(svc, nd) }
-		slashKey := opts.OnKey
-		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
-			if key == ui.KeyV && mods == ui.Cmd && a.pasteMarkdown(svc, nd) {
-				return true
-			}
-			return slashKey(key, mods)
-		}
-		// Code colored by its block's language (nativecode.go), read again
-		// as the text changes, and only once a line of code is drawn.
-		colors, tags := codeColors(p), opts.Spans
-		opts.Spans = func(i int, st richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
-			if !st.CodeBlock {
-				return tags(i, st, spans)
-			}
-			return codeSpans(spans, nd.codeLanguage(i), colors)
-		}
-		opts.SpansVersion = nd.spansGen * 2
-		if p.Dark {
-			opts.SpansVersion++
-		}
-		box := ui.Box(c.Key("native-box-" + pane)).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
-		box.Children(func() {
-			ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).
-				Background(p.BgMain).Border(0, ui.Transparent).Radius(0)
-			if nd.focusText {
-				ed.Focus()
-				nd.focusText = false
-			}
-			if ed.Changed() {
-				a.nativeChanged(c, nd, false)
-			}
-			if ed.Focused() {
-				a.nativeSlash(c, nd, box)
-			}
-			if nd.slash.picked {
-				nd.slash.picked = false
-				a.nativeChanged(c, nd, false)
-			}
-			// Tables come with edits too, as a paste or the / menu's.
-			if v := nd.rt.Version(); v != nd.tablesAt {
-				nd.tablesAt = v
-				a.nativeTables(nd, nd.rt.Text(), nativeTextW(d.Wide))
-				a.nativeCards(nd, nd.rt.Text(), nativeTextW(d.Wide))
-			}
-			if at := nd.slash.table; at > 0 {
-				nd.slash.table = 0
-				if t := nd.rt.Text(); at-1 < t.Len() {
-					if att := t.AttributesAt(at - 1).Attachment; att != nil {
-						a.editCell(nd, att, 0, 0)
+		sc := ui.Scroll(c.Key("native-scroll-" + pane)).Grow(1).MinHeight(0).MinWidth(0).TrackScroll(&nd.scroll)
+		viewH := sc.LayoutBounds().H
+		sc.Children(func() {
+			page := ui.Column(c.Key("native-page")).FillWidth().AlignItems(ui.Stretch).MinHeight(viewH)
+			page.Children(func() {
+				head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
+				head.Children(func() {
+					if nd.journal {
+						a.nativeDayHead(c, nd.date)
+						return
 					}
+					in := ui.TextInput(c.Key("title"), &nd.title).Placeholder("无标题").Label("标题").FontSize(FsH1).FontWeight(600).
+						Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).Height(FsH1 * 1.3)
+					if nd.focusTitle {
+						in.Focus()
+						nd.focusTitle = false
+					}
+					if in.Changed() {
+						a.nativeChanged(c, nd, true)
+					}
+					if in.Submitted() {
+						// Return in the title goes on in the text.
+						nd.rt.SetSelection(0, 0)
+						nd.focusText = true
+					}
+					if note != nil {
+						a.nativeMeta(c, nd, note)
+					}
+				})
+				// 液态玻璃 keeps one rule, between the list and the text: room here
+				// where the page's doc-meta rule was.
+				ui.Box(c).Margin(0, side, 28, side).Shrink(0)
+				// Editor, not EditorBase, for its padding, which keeps the text
+				// in the column and the scroll bar at the pane's edge; its text
+				// area's look taken away.
+				opts := a.nativeOptions()
+				opts.Theme.Padding = [2]float32{side, 0}
+				opts.NoScrollbar = true
+				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
+				opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
+				svc := c.Services()
+				opts.OnCommand = func(name string) bool { return name == "paste" && a.pasteMarkdown(svc, nd) }
+				slashKey := opts.OnKey
+				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
+					nd.keyed = true // the caret moves by the keys: the page follows it
+					if key == ui.KeyV && mods == ui.Cmd && a.pasteMarkdown(svc, nd) {
+						return true
+					}
+					return slashKey(key, mods)
 				}
-			}
-			a.nativeBlockInput(c, nd, ed)
-			a.nativeCellEditor(c, nd, box, ed.Focused())
-			a.nativeHTMLDialog(c, nd)
-			a.nativePasteToast(c, nd)
+				// Code colored by its block's language (nativecode.go), read again
+				// as the text changes, and only once a line of code is drawn.
+				colors, tags := codeColors(p), opts.Spans
+				opts.Spans = func(i int, st richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
+					if !st.CodeBlock {
+						return tags(i, st, spans)
+					}
+					return codeSpans(spans, nd.codeLanguage(i), colors)
+				}
+				opts.SpansVersion = nd.spansGen * 2
+				if p.Dark {
+					opts.SpansVersion++
+				}
+				box := ui.Box(c.Key("native-box-" + pane)).Shrink(0).AlignItems(ui.Stretch)
+				// Where the text starts on the page, and how much of it the pane
+				// shows, as the last frame laid them out.
+				nd.textTop = box.Bounds().Y - page.Bounds().Y
+				shownTop := nd.scroll.Y - nd.textTop
+				shownBottom := shownTop + viewH
+				box.Children(func() {
+					h, ok := nd.rt.ContentHeight()
+					if !ok {
+						h = float32(nd.rt.Text().ParagraphCount()) * FsLg * 1.7 * 1.5 // till it's laid out
+					}
+					ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Height(h).
+						Background(p.BgMain).Border(0, ui.Transparent).Radius(0)
+					if nd.focusText {
+						ed.Focus()
+						nd.focusText = false
+					}
+					if ed.Changed() {
+						a.nativeChanged(c, nd, false)
+					}
+					if ed.Focused() {
+						a.nativeSlash(c, nd, shownTop, shownBottom)
+					}
+					a.revealCaret(nd, ed.Focused(), shownTop, viewH)
+					if nd.slash.picked {
+						nd.slash.picked = false
+						a.nativeChanged(c, nd, false)
+					}
+					// Tables come with edits too, as a paste or the / menu's.
+					if v := nd.rt.Version(); v != nd.tablesAt {
+						nd.tablesAt = v
+						a.nativeTables(nd, nd.rt.Text(), nativeTextW(d.Wide))
+						a.nativeCards(nd, nd.rt.Text(), nativeTextW(d.Wide))
+					}
+					if at := nd.slash.table; at > 0 {
+						nd.slash.table = 0
+						if t := nd.rt.Text(); at-1 < t.Len() {
+							if att := t.AttributesAt(at - 1).Attachment; att != nil {
+								a.editCell(nd, att, 0, 0)
+							}
+						}
+					}
+					a.nativeBlockInput(c, nd, ed)
+					a.nativeCellEditor(c, nd, box, ed.Focused())
+					a.nativeHTMLDialog(c, nd)
+					a.nativePasteToast(c, nd)
+				})
+				// The room under the text, a screen's at least, as the page's: a
+				// click there goes on at the end of the text.
+				end := ui.Box(c.Key("native-end")).Grow(1).MinHeight(160).Cursor(ui.CursorText)
+				if end.Clicked() {
+					n := nd.rt.Text().Len()
+					nd.rt.SetSelection(n, n)
+					nd.focusText = true
+					a.Invalidate()
+				}
+			})
 		})
 	})
+}
+
+// revealCaret scrolls the page to the caret, as a browser does while one
+// types in a page, when the text changed or a key moved the caret: not for
+// a click, which leaves the page where it is, nor for a selection made all
+// at once (⌘A), which shows from where it is.
+func (a *App) revealCaret(nd *nativeDoc, focused bool, shownTop, viewH float32) {
+	anchor, caret := nd.rt.Selection()
+	at := [3]uint64{nd.rt.Version(), uint64(anchor), uint64(caret)}
+	was, keyed := nd.revealed, nd.keyed
+	nd.revealed, nd.keyed = at, false
+	if !focused || at == was || at[0] == was[0] && (!keyed || at[1] != was[1] && anchor != caret) {
+		return
+	}
+	r, ok := nd.rt.CaretRect()
+	if !ok || viewH <= 0 {
+		return
+	}
+	const room = 48 // as much as shows around it
+	switch {
+	case r.Y-room < shownTop:
+		nd.scroll.Y = max(0, nd.scroll.Y+r.Y-room-shownTop)
+	case r.Y+r.H+room > shownTop+viewH:
+		nd.scroll.Y += r.Y + r.H + room - shownTop - viewH
+	default:
+		return
+	}
+	a.Invalidate()
 }
 
 // nativeOptions are the editor's look: the page's body of 15 on lines of

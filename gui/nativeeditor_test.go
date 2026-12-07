@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -587,16 +588,19 @@ func TestNativeEditorOutline(t *testing.T) {
 				continue
 			}
 			nd := a.nativeDocs()["note:"+id]
-			if cur := outlineCurrent(nd.headings, nd.rt.VisibleParagraphs()); cur != 0 {
+			if cur := outlineCurrent(nd.headings, nd.rt.VisibleParagraphs(), -nd.scroll.Y); cur != 0 {
 				t.Errorf("at the top the outline marks %d", cur)
 			}
-			if err := tt.Click("方案"); err != nil {
-				t.Fatal(err)
+			// The outline's 方案, not the heading's in the text.
+			info, ok := tt.AccessByRole(ui.RoleButton, "方案")
+			if !ok {
+				t.Fatal("no 方案 in the outline")
 			}
+			tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
 			tt.Advance(time.Second)
 			tt.Frame()
 			tt.Frame()
-			if cur := outlineCurrent(nd.headings, nd.rt.VisibleParagraphs()); cur != 1 {
+			if cur := outlineCurrent(nd.headings, nd.rt.VisibleParagraphs(), -nd.scroll.Y); cur != 1 {
 				t.Errorf("after a click on 方案 the outline marks %d", cur)
 			}
 			snapshot(t, tt, "native-outline-scrolled")
@@ -1004,5 +1008,89 @@ func TestNativeEditorCardButtons(t *testing.T) {
 	click(link, 0)
 	if urls := tt.OpenedURLs(); len(urls) != 1 || urls[0] != "https://example.com/a" {
 		t.Errorf("opened %q", urls)
+	}
+}
+
+// TestNativeEditorScroll: the title and the text scroll as one page, in
+// the pane's scroll container, which the wheel moves over the text; a
+// table scrolled partly out is cut at the pane's top, not drawn over the
+// tabs, and a click in it still finds its cell; typing at the bottom of
+// the pane keeps the caret in view.
+func TestNativeEditorScroll(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, "light")
+	var blocks []string
+	para := func(s string) string { return `{"type":"paragraph","content":[{"type":"text","text":"` + s + `"}]}` }
+	for i := range 20 {
+		blocks = append(blocks, para(fmt.Sprintf("第 %d 段，写一点内容。", i)))
+	}
+	table := strings.TrimSuffix(strings.TrimPrefix(tableDoc(), `{"type":"doc","content":[`), `]}`)
+	blocks = append(blocks, table)
+	for i := 20; i < 60; i++ {
+		blocks = append(blocks, para(fmt.Sprintf("第 %d 段，写一点内容。", i)))
+	}
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "长文"})
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: `{"type":"doc","content":[` + strings.Join(blocks, ",") + `]}`, Plain: "x", OpenTasks: []string{}})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	tt.Frame()
+	nd := a.nativeDocs()["note:"+id]
+	if nd.scroll.MaxY < 500 {
+		t.Fatalf("the page doesn't scroll: %+v", nd.scroll)
+	}
+	// The wheel over the text scrolls the page, title and all.
+	tt.Wheel(800, 400, 0, 900)
+	tt.Advance(time.Second)
+	tt.Frame()
+	if nd.scroll.Y < 300 {
+		t.Fatalf("the wheel over the text scrolled the page to %v", nd.scroll.Y)
+	}
+	// The table half out at the top: nothing of it over the tabs.
+	var nt *nativeTable
+	for _, v := range nd.tables {
+		nt = v
+	}
+	was := tt.Image()
+	if !nt.shown {
+		t.Fatal("the table isn't drawn")
+	}
+	nd.scroll.Y += nt.rect.Y + nt.rect.H/2 - 52 // 52: the pane's top, under the tabs
+	tt.Frame()
+	img := tt.Image()
+	snapshot(t, tt, "native-scroll-table")
+	s := float32(img.Bounds().Dx()) / 1280
+	for y := float32(4); y < 50; y += 4 {
+		for x := nt.rect.X; x < nt.rect.X+nt.rect.W; x += 4 {
+			px, py := int(x*s), int(y*s)
+			if img.RGBAAt(px, py) != was.RGBAAt(px, py) {
+				t.Fatalf("the table draws over the tabs at %v,%v", x, y)
+			}
+		}
+	}
+	// A click in its second row edits that cell.
+	r := nt.cellRect(1, 0)
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	if nd.cell == nil || nd.cell.row != 1 || nd.cell.col != 0 {
+		t.Fatalf("a click in the cell edits %+v", nd.cell)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+
+	// The caret at the end, the page at the top: typing scrolls to it.
+	nd.scroll.Y = 0
+	n := nd.rt.Text().Len()
+	nd.rt.SetSelection(n, n)
+	nd.focusText = true
+	tt.Frame()
+	tt.Frame()
+	tt.Type("末尾")
+	tt.Frame()
+	tt.Frame()
+	caret, ok := tt.TextCaret()
+	if !ok || caret.Y < 52 || caret.Y+caret.H > 820 {
+		t.Fatalf("typed at the end, the caret is at %+v (%v), the page at %v", caret, ok, nd.scroll.Y)
 	}
 }

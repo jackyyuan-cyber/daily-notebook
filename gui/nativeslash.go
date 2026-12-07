@@ -173,8 +173,9 @@ func (s *slashState) key(d *richtext.Document, key ui.Key, mods ui.Modifiers) bo
 }
 
 // nativeSlash draws the menu under the caret, or above it when it would
-// go out of the pane, in the box holding the editor.
-func (a *App) nativeSlash(c *ui.Context, nd *nativeDoc, box ui.Element) {
+// go out of the pane, in the box holding the editor: the pane shows the
+// box from top to bottom, in the box's coordinates.
+func (a *App) nativeSlash(c *ui.Context, nd *nativeDoc, top, bottom float32) {
 	p := a.P()
 	s := &nd.slash
 	caret, ok := nd.rt.CaretRect()
@@ -184,11 +185,11 @@ func (a *App) nativeSlash(c *ui.Context, nd *nativeDoc, box ui.Element) {
 	items := slashMatches(s.query)
 	const rowH, maxH = float32(32), float32(320)
 	h := min(maxH, float32(len(items))*rowH+8)
-	top := caret.Y + caret.H + 6
-	if top+h > box.LayoutBounds().H && caret.Y-6-h >= 0 {
-		top = caret.Y - 6 - h
+	at := caret.Y + caret.H + 6
+	if at+h > bottom && caret.Y-6-h >= top {
+		at = caret.Y - 6 - h
 	}
-	list := ui.Scroll(c.Key("slash")).Absolute().Left(caret.X).Top(top).Width(220).MaxHeight(maxH).Padding(4).
+	list := ui.Scroll(c.Key("slash")).Absolute().Left(caret.X).Top(at).Width(220).MaxHeight(maxH).Padding(4).
 		Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong).ZIndex(5).Label("插入")
 	p.Shadow.Apply(list).Children(func() {
 		ui.Column(c).AlignItems(ui.Stretch).Children(func() {
