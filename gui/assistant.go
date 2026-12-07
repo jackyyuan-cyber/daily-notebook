@@ -279,7 +279,7 @@ func (a *App) assistantPanel(c *ui.Context, d EditorDoc) {
 		case !status.Configured:
 			// No composer to take the caret: it is not owed to a later frame.
 			st.focus = false
-			a.Empty(c, "还没有设置 API 密钥", func() {
+			a.Empty(c, "还没有设置模型服务", func() {
 				if a.PrimaryBtn(c, "打开设置", "").Clicked() {
 					a.Settings = "assistant"
 				}

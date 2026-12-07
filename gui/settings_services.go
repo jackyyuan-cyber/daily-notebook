@@ -147,22 +147,35 @@ type ShareService interface {
 	Busy(noteID string) bool
 }
 
-// AssistantStatus is the note assistant's settings, without the key.
+// AssistantStatus is the note assistant's settings, without the keys.
 type AssistantStatus struct {
 	// Ready is false until the settings were read: the Keychain may ask first.
 	Ready bool
-	// Configured: an API key is saved.
+	// Configured: the provider in use has what a question needs.
 	Configured bool
-	// Model is the model in use, the default when none was chosen.
-	Model string
-	// BaseURL is a gateway's address, "" for Anthropic's own.
-	BaseURL string
+	// Provider is the service in use, an id of assistant.Providers.
+	Provider string
+	// Effort is "" for the service's own, or one of assistant.Efforts.
+	Effort string
+	// Instructions are the person's own for the answers.
+	Instructions string
+	// Saved is what each provider has saved, by id.
+	Saved map[string]AssistantSaved
 }
 
-// AssistantSetup is what the settings form saves. An empty APIKey keeps
-// the saved one.
+// AssistantSaved is one provider's saved settings. Model and BaseURL are ""
+// for the provider's own.
+type AssistantSaved struct {
+	HasKey         bool
+	Model, BaseURL string
+}
+
+// AssistantSetup is the settings form. An empty APIKey is the saved one of
+// its provider.
 type AssistantSetup struct {
+	Provider               string
 	APIKey, Model, BaseURL string
+	Effort, Instructions   string
 }
 
 // AssistantDoc is the document a question is about.
@@ -177,9 +190,14 @@ type AssistantDoc struct {
 type AssistantAPI interface {
 	// Status never waits: views call it every frame.
 	Status() AssistantStatus
+	// Configure saves the form and makes its provider the one in use.
 	Configure(AssistantSetup) (AssistantStatus, error)
-	// RemoveKey deletes the key from the Keychain.
-	RemoveKey() (AssistantStatus, error)
+	// RemoveKey deletes a provider's key from the Keychain.
+	RemoveKey(provider string) (AssistantStatus, error)
+	// Check asks the form's model for one word, saved or not, and Models
+	// lists what its service offers. Both wait for the service.
+	Check(ctx context.Context, in AssistantSetup) (assistant.Checked, error)
+	Models(ctx context.Context, in AssistantSetup) ([]string, error)
 	// Ask runs one turn about doc and returns the thread for the next one;
 	// it blocks until the reply ends or ctx is cancelled, calling emit from
 	// its own goroutine.

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -28,7 +29,9 @@ func assistantEnv(t *testing.T) {
 	t.Helper()
 	env, sec := currentEnv, secrets
 	t.Cleanup(func() {
-		_ = secrets.Delete(secretAssistantKey)
+		for _, p := range assistant.Providers {
+			_ = secrets.Delete(assistantKeyName(p.ID))
+		}
 		currentEnv, secrets = env, sec
 	})
 	id := make([]byte, 6)
@@ -55,21 +58,30 @@ func ready(t *testing.T, s *Assistant) gui.AssistantStatus {
 func TestAssistantSettings(t *testing.T) {
 	assistantEnv(t)
 	s := &Assistant{}
-	if st := ready(t, s); st.Configured || st.Model != assistant.DefaultModel || st.BaseURL != "" {
+	if st := ready(t, s); st.Configured || st.Provider != "anthropic" || len(st.Saved) != 0 {
 		t.Errorf("at first: %+v", st)
 	}
 	if _, err := s.Configure(gui.AssistantSetup{Model: "claude-sonnet-5-5"}); err == nil {
-		t.Error("saved without a key")
+		t.Error("saved Anthropic without a key")
 	}
 	if _, err := s.Configure(gui.AssistantSetup{APIKey: "sk-test-1", BaseURL: "http://gateway.example.com"}); err == nil {
 		t.Error("took a plain http address that is not this machine")
 	}
-	st, err := s.Configure(gui.AssistantSetup{APIKey: " sk-test-1 ", Model: "claude-sonnet-5-5", BaseURL: "https://gateway.example.com/claude/"})
+	if _, err := s.Configure(gui.AssistantSetup{APIKey: "sk-test-1", Effort: "frantic"}); err == nil {
+		t.Error("took an effort there is none of")
+	}
+	st, err := s.Configure(gui.AssistantSetup{
+		APIKey: " sk-test-1 ", Model: "claude-sonnet-5-5", BaseURL: "https://gateway.example.com/claude/",
+		Effort: "high", Instructions: " 回答用列表 ",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := gui.AssistantStatus{Ready: true, Configured: true, Model: "claude-sonnet-5-5", BaseURL: "https://gateway.example.com/claude"}
-	if st != want {
+	want := gui.AssistantStatus{
+		Ready: true, Configured: true, Provider: "anthropic", Effort: "high", Instructions: "回答用列表",
+		Saved: map[string]gui.AssistantSaved{"anthropic": {HasKey: true, Model: "claude-sonnet-5-5", BaseURL: "https://gateway.example.com/claude"}},
+	}
+	if !reflect.DeepEqual(st, want) {
 		t.Errorf("saved %+v, want %+v", st, want)
 	}
 	file, err := os.ReadFile(assistantSettingsPath())
@@ -80,21 +92,145 @@ func TestAssistantSettings(t *testing.T) {
 		t.Errorf("the Keychain holds %q", key)
 	}
 
-	if st := ready(t, &Assistant{}); st != want {
+	if st := ready(t, &Assistant{}); !reflect.DeepEqual(st, want) {
 		t.Errorf("after a restart %+v, want %+v", st, want)
 	}
 
-	// An empty key keeps the saved one; an empty model is the default.
-	st, err = s.Configure(gui.AssistantSetup{})
-	if err != nil || !st.Configured || st.Model != assistant.DefaultModel || st.BaseURL != "" {
+	// An empty key keeps the saved one; an empty model and address are the
+	// provider's own.
+	st, err = s.Configure(gui.AssistantSetup{Model: assistant.DefaultModel})
+	if err != nil || !st.Configured || st.Saved["anthropic"] != (gui.AssistantSaved{HasKey: true}) || st.Effort != "" {
 		t.Errorf("cleared model and address: %+v, %v", st, err)
 	}
-	st, err = s.RemoveKey()
+	st, err = s.RemoveKey("anthropic")
 	if err != nil || st.Configured {
 		t.Errorf("after removing the key: %+v, %v", st, err)
 	}
 	if st := ready(t, &Assistant{}); st.Configured {
 		t.Errorf("the key came back after a restart: %+v", st)
+	}
+}
+
+// TestAssistantProviders: each provider keeps its own key, model and
+// address, the one saved last is the one in use, and one that asks for no
+// key works without.
+func TestAssistantProviders(t *testing.T) {
+	assistantEnv(t)
+	s := &Assistant{}
+	ready(t, s)
+	if _, err := s.Configure(gui.AssistantSetup{APIKey: "sk-ant"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Configure(gui.AssistantSetup{Provider: "deepseek", APIKey: "sk-deep"}); err == nil {
+		t.Error("saved a Chat provider without a model")
+	}
+	if _, err := s.Configure(gui.AssistantSetup{Provider: "custom", Model: "m"}); err == nil {
+		t.Error("saved the custom provider without an address")
+	}
+	if _, err := s.Configure(gui.AssistantSetup{Provider: "nobody", APIKey: "k", Model: "m"}); err == nil {
+		t.Error("saved a provider there is none of")
+	}
+	st, err := s.Configure(gui.AssistantSetup{Provider: "deepseek", APIKey: "sk-deep", Model: "deepseek-chat", BaseURL: "https://api.deepseek.com/v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Provider != "deepseek" || !st.Configured ||
+		st.Saved["deepseek"] != (gui.AssistantSaved{HasKey: true, Model: "deepseek-chat"}) || !st.Saved["anthropic"].HasKey {
+		t.Errorf("after saving DeepSeek: %+v; want it in use, its own address not kept, and Anthropic's key still there", st)
+	}
+	if key, _ := secrets.Get(assistantKeyName("deepseek")); string(key) != "sk-deep" {
+		t.Errorf("DeepSeek's key in the Keychain is %q", key)
+	}
+	if key, _ := secrets.Get(secretAssistantKey); string(key) != "sk-ant" {
+		t.Errorf("Anthropic's key in the Keychain is %q", key)
+	}
+	// Ollama on this machine: no key, plain http.
+	st, err = s.Configure(gui.AssistantSetup{Provider: "ollama", Model: "qwen3"})
+	if err != nil || st.Provider != "ollama" || !st.Configured || st.Saved["ollama"].HasKey {
+		t.Errorf("Ollama without a key: %+v, %v", st, err)
+	}
+	if got := ready(t, &Assistant{}); !reflect.DeepEqual(got, st) {
+		t.Errorf("after a restart %+v, want %+v", got, st)
+	}
+	st, err = s.RemoveKey("deepseek")
+	if err != nil || st.Saved["deepseek"].HasKey || !st.Saved["anthropic"].HasKey || st.Saved["deepseek"].Model != "deepseek-chat" {
+		t.Errorf("after removing DeepSeek's key: %+v, %v", st, err)
+	}
+}
+
+// TestAssistantCheckAndModels: the form is checked as typed, before it is
+// saved, with the saved key when it gives none; nothing of it is kept.
+func TestAssistantCheckAndModels(t *testing.T) {
+	assistantEnv(t)
+	st, err := store.OpenIn(currentEnv.DataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	var mu sync.Mutex
+	var auths []string
+	var asked map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		auths = append(auths, r.Header.Get("Authorization"))
+		mu.Unlock()
+		switch r.URL.Path {
+		case "/v1/models":
+			io.WriteString(w, `{"data":[{"id":"qwen3"},{"id":"gemma"}]}`)
+		case "/v1/chat/completions":
+			body, _ := io.ReadAll(r.Body)
+			mu.Lock()
+			_ = json.Unmarshal(body, &asked)
+			mu.Unlock()
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, "data: {\"model\":\"qwen3:8b\",\"choices\":[{\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	s := &Assistant{store: st}
+	ready(t, s)
+	ctx := context.Background()
+	form := gui.AssistantSetup{Provider: "custom", BaseURL: srv.URL + "/v1", Model: "qwen3", Instructions: "简短"}
+
+	models, err := s.Models(ctx, gui.AssistantSetup{Provider: "custom", BaseURL: srv.URL + "/v1"})
+	if err != nil || !reflect.DeepEqual(models, []string{"gemma", "qwen3"}) {
+		t.Errorf("models %v, %v", models, err)
+	}
+	got, err := s.Check(ctx, form)
+	if err != nil || got.Model != "qwen3:8b" {
+		t.Fatalf("checked %+v, %v", got, err)
+	}
+	mu.Lock()
+	tools, _ := asked["tools"].([]any)
+	mu.Unlock()
+	if len(tools) == 0 || asked["model"] != "qwen3" {
+		t.Errorf("the check asked %v with %d tools, want the form's model and the notebook's tools", asked["model"], len(tools))
+	}
+	if now := s.Status(); now.Configured || len(now.Saved) != 0 {
+		t.Errorf("a check saved something: %+v", now)
+	}
+
+	// The typed key wins; with none typed, the saved one goes.
+	form.APIKey = "typed"
+	if _, err := s.Check(ctx, form); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Configure(form); err != nil {
+		t.Fatal(err)
+	}
+	form.APIKey = ""
+	if _, err := s.Check(ctx, form); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if want := []string{"", "", "Bearer typed", "Bearer typed"}; !reflect.DeepEqual(auths, want) {
+		t.Errorf("keys sent %q, want %q", auths, want)
+	}
+	if _, err := s.Check(ctx, gui.AssistantSetup{Provider: "deepseek", Model: "deepseek-chat"}); err == nil || !strings.Contains(err.Error(), "API 密钥") {
+		t.Errorf("a check with no key for a service that asks for one: %v", err)
 	}
 }
 

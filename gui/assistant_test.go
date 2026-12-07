@@ -21,6 +21,7 @@ type fakeAssistant struct {
 	mu     sync.Mutex
 	st     AssistantStatus
 	setups []AssistantSetup
+	checks []AssistantSetup
 	turns  chan *fakeTurn
 }
 
@@ -41,10 +42,11 @@ type fakeEnd struct {
 }
 
 func newFakeAssistant(configured bool) *fakeAssistant {
-	return &fakeAssistant{
-		st:    AssistantStatus{Ready: true, Configured: configured, Model: assistant.DefaultModel},
-		turns: make(chan *fakeTurn, 8),
+	st := AssistantStatus{Ready: true, Configured: configured, Provider: "anthropic", Saved: map[string]AssistantSaved{}}
+	if configured {
+		st.Saved["anthropic"] = AssistantSaved{HasKey: true}
 	}
+	return &fakeAssistant{st: st, turns: make(chan *fakeTurn, 8)}
 }
 
 func (f *fakeAssistant) Status() AssistantStatus {
@@ -60,19 +62,39 @@ func (f *fakeAssistant) Configure(in AssistantSetup) (AssistantStatus, error) {
 		return AssistantStatus{}, errors.New("保存密钥到钥匙串失败")
 	}
 	f.setups = append(f.setups, in)
-	f.st.Configured = f.st.Configured || in.APIKey != ""
-	f.st.Model, f.st.BaseURL = in.Model, in.BaseURL
-	if in.Model == "" {
-		f.st.Model = assistant.DefaultModel
-	}
+	saved := AssistantSaved{HasKey: f.st.Saved[in.Provider].HasKey || in.APIKey != "", Model: in.Model, BaseURL: in.BaseURL}
+	f.st.Saved[in.Provider] = saved
+	f.st.Provider, f.st.Effort, f.st.Instructions = in.Provider, in.Effort, in.Instructions
+	f.st.Configured = saved.HasKey || in.Provider == "ollama"
 	return f.st, nil
 }
 
-func (f *fakeAssistant) RemoveKey() (AssistantStatus, error) {
+func (f *fakeAssistant) RemoveKey(provider string) (AssistantStatus, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	saved := f.st.Saved[provider]
+	saved.HasKey = false
+	f.st.Saved[provider] = saved
 	f.st.Configured = false
 	return f.st, nil
+}
+
+// Check answers for any model but "gone".
+func (f *fakeAssistant) Check(_ context.Context, in AssistantSetup) (assistant.Checked, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.checks = append(f.checks, in)
+	if in.Model == "gone" {
+		return assistant.Checked{}, &assistant.Error{Reason: assistant.NotFound}
+	}
+	return assistant.Checked{Model: in.Model + "-0711", Took: 1200 * time.Millisecond}, nil
+}
+
+func (f *fakeAssistant) Models(_ context.Context, in AssistantSetup) ([]string, error) {
+	if in.Provider == "deepseek" {
+		return []string{"deepseek-chat", "deepseek-reasoner"}, nil
+	}
+	return nil, &assistant.Error{Reason: assistant.Network}
 }
 
 func (f *fakeAssistant) Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event)) (assistant.Thread, assistant.Outcome, error) {
@@ -107,7 +129,7 @@ func TestAssistantSettings(t *testing.T) {
 	tt := newTester(a)
 	a.Settings = "assistant"
 	tt.Frame()
-	if !tt.HasText("提问时，打开的笔记和助手查阅的其他内容会发送到模型服务。密钥只存在本机钥匙串") {
+	if !tt.HasText("提问时，打开的笔记和助手查阅的其他内容会发送到所选的模型服务。密钥只存在本机钥匙串") {
 		t.Errorf("no line about what is sent: %q", tt.Texts())
 	}
 	if tt.HasText("移除密钥") {
@@ -124,12 +146,15 @@ func TestAssistantSettings(t *testing.T) {
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("sk-ant-test")
 	typeIn(t, tt, "API 地址", "https://gateway.example.com")
+	click(t, tt, "深入")
+	typeIn(t, tt, "自定义指令", "回答用列表")
 	click(t, tt, "保存")
 	waitFor(t, tt, "saved", func() bool { return f.Status().Configured && tt.HasText("移除密钥") })
 	f.mu.Lock()
 	got := f.setups[len(f.setups)-1]
 	f.mu.Unlock()
-	if want := (AssistantSetup{APIKey: "sk-ant-test", Model: assistant.DefaultModel, BaseURL: "https://gateway.example.com"}); got != want {
+	want := AssistantSetup{Provider: "anthropic", APIKey: "sk-ant-test", BaseURL: "https://gateway.example.com", Effort: "high", Instructions: "回答用列表"}
+	if got != want {
 		t.Errorf("saved %+v, want %+v", got, want)
 	}
 	// The key is not shown again, and is never among the texts.
@@ -144,6 +169,72 @@ func TestAssistantSettings(t *testing.T) {
 	waitFor(t, tt, "removed", func() bool { return !f.Status().Configured && tt.HasText("已移除密钥") })
 	if _, ok := tt.AccessByRole(ui.RoleButton, "移除密钥"); ok {
 		t.Error("still offers to remove the key")
+	}
+}
+
+// TestAssistantSettingsCheck: 测试连接 asks the model of the form as typed,
+// before anything is saved, and says how it went; the answer goes when the
+// form changes.
+func TestAssistantSettingsCheck(t *testing.T) {
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	tt := newTester(a)
+	a.Settings = "assistant"
+	tt.Frame()
+	clickRole(t, tt, ui.RoleComboBox, "模型")
+	tt.Type("claude-sonnet-5-5")
+	click(t, tt, "测试连接")
+	waitFor(t, tt, "the answer", func() bool { return tt.HasText("连接正常 · claude-sonnet-5-5-0711 · 1.2 秒") })
+	settle(tt)
+	snapshot(t, tt, "settings-assistant-checked-light")
+	f.mu.Lock()
+	checked, saved := f.checks[0], len(f.setups)
+	f.mu.Unlock()
+	if checked.Provider != "anthropic" || checked.Model != "claude-sonnet-5-5" || saved != 0 {
+		t.Errorf("checked %+v after %d saves, want the typed model and nothing saved", checked, saved)
+	}
+
+	clickRole(t, tt, ui.RoleComboBox, "模型")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("gone")
+	tt.Frame()
+	if tt.HasText("连接正常 · claude-sonnet-5-5-0711 · 1.2 秒") {
+		t.Error("the answer of another model still shows")
+	}
+	click(t, tt, "测试连接")
+	waitFor(t, tt, "the failure", func() bool {
+		return tt.HasText("找不到模型或接口，请检查「设置 → AI 助手」里的模型和 API 地址")
+	})
+}
+
+// TestAssistantSettingsProvider: another provider has its own fields, its
+// models come from the service, and saving makes it the one in use.
+func TestAssistantSettingsProvider(t *testing.T) {
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	tt := newTester(a)
+	a.Settings = "assistant"
+	tt.Frame()
+	clickRole(t, tt, ui.RolePopUpButton, "服务商")
+	tt.Frame()
+	click(t, tt, "DeepSeek")
+	tt.Frame()
+	if tt.HasText("移除密钥") {
+		t.Error("offers to remove a key DeepSeek has none of")
+	}
+	typeIn(t, tt, "API 密钥", "sk-deep")
+	clickRole(t, tt, ui.RoleComboBox, "模型")
+	waitFor(t, tt, "the service's models", func() bool { return tt.HasText("deepseek-reasoner") })
+	settle(tt)
+	snapshot(t, tt, "settings-assistant-provider-light")
+	click(t, tt, "deepseek-reasoner")
+	click(t, tt, "保存")
+	waitFor(t, tt, "saved", func() bool { return f.Status().Provider == "deepseek" })
+	f.mu.Lock()
+	got := f.setups[len(f.setups)-1]
+	f.mu.Unlock()
+	if want := (AssistantSetup{Provider: "deepseek", APIKey: "sk-deep", Model: "deepseek-reasoner"}); got != want {
+		t.Errorf("saved %+v, want %+v", got, want)
 	}
 }
 
@@ -460,7 +551,7 @@ func TestAssistantNoKey(t *testing.T) {
 		tt.Frame()
 		a.RunCommand("assistant")
 		tt.Frame()
-		if !tt.HasText("还没有设置 API 密钥") {
+		if !tt.HasText("还没有设置模型服务") {
 			t.Fatalf("texts %q", tt.Texts())
 		}
 		if _, ok := tt.AccessByRole(ui.RoleTextField, "提问"); ok {
