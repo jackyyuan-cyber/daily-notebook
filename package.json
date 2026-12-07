@@ -11,15 +11,14 @@
     "dev:web": "vite",
     "build:web": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "bun test src && go test ./...",
+    "test": "bun test editor/src && go test ./...",
     "release": "bun scripts/release.ts",
     "release:keygen": "bun scripts/release.ts keygen",
     "dev:copy-data": "bun scripts/copy-data.ts dev",
     "package:try": "bun scripts/try.ts",
-    "check": "tsc --noEmit && bun test src && go vet . && go test ./..."
+    "check": "tsc --noEmit && bun test editor/src && go vet . ./gui && go test ./..."
   },
   "dependencies": {
-    "@mygo-plugins/sqlite": "0.10.0",
     "@tiptap/core": "3.35.1",
     "@tiptap/extension-code-block-lowlight": "3.35.1",
     "@tiptap/extension-highlight": "^3.35.1",
@@ -38,14 +37,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "simple-icons": "16.39.0",
-    "sql.js": "^1.17.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^6.3.0",
     "mygo-cli": "^0.10.0",
     "typescript": "^7",
