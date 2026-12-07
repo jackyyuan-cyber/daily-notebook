@@ -76,9 +76,9 @@ module's own struct (made once in its `registerSection` maker), or `Local(a, key
   its toolbar for you), a page's is `PageHeader` / `PageTitle`; rows in
   液态玻璃 round with `RadiusLg`. Check your
   views in all four layouts and both color modes.
-- The reference for each view is its `.tsx` and the CSS it uses under
-  `src/styles/`. Port behavior and look faithfully: the same texts, the same
-  states, the same keyboard behavior, the same empty states.
+- Each view was ported from the React app (deleted; `git show main:src/...`
+  has it, with the CSS under `src/styles/`). Keep its texts, states,
+  keyboard behavior and empty states when changing it.
 
 ### Testing views
 

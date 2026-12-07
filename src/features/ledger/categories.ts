@@ -116,7 +116,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import type { TxType } from "../../db/repo";
+type TxType = "expense" | "income";
 
 /**
  * Two levels: a group (餐饮) and its subcategories (午餐). A record stores one

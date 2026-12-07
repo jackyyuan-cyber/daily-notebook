@@ -1,6 +1,6 @@
 # Daily Notebook
 
-记录日常想法、学习笔记、待办和账目的本地优先笔记应用。基于 [MyGo](https://github.com/egoist/mygo)（Go + 系统 WebView），先做 macOS，之后扩展到 iPad / iPhone。
+记录日常想法、学习笔记、待办和账目的本地优先笔记应用。基于 [MyGo](https://github.com/egoist/mygo)：界面由 MyGo 的原生 UI 在 GPU（Metal）上绘制，只有文档编辑器是嵌在窗口里的网页（Tiptap）。先做 macOS，iPhone 有单独的原生应用（`ios/`）。
 
 ## 开发
 
@@ -9,7 +9,7 @@
 ```bash
 bun install
 bun run dev            # 开发版：原生 Mac 应用，热重载（Go 改动自动重启，前端改动即时生效）
-bun run dev:web        # 纯浏览器预览，数据存 localStorage（sql.js），用于快速调 UI
+bun run dev:web        # 在浏览器里单独调编辑器页面（假数据，不连 Go）
 bun run dev:copy-data  # 把正式版数据的快照复制进开发版（先退出开发版）
 bun run check          # 类型检查 + 前端测试 + Go vet / 测试
 bun run package:try    # 按发布的方式打包，并用独立的测试数据运行（--with-data 带上正式版数据快照）
@@ -52,7 +52,7 @@ bun run release        # 检查通过后打包、签名、发布更新（见「�
 | 其他文件 | 拖入任意文件：`.html` 变 HTML 块，`.txt` 直接成为正文，`.md` 会询问渲染为正文还是作为附件，Word/PPT/压缩包等成为附件卡片（快速查看、默认应用打开、另存为）；`/文件` 选择 |
 | HTML 块 | `/HTML` 插入，左写代码右实时预览，可运行 JS；在无同源权限的沙箱 iframe 中运行，碰不到笔记数据，也调不了 Go |
 | 待办 | 今天 / 计划 / 全部 / 已完成，表格视图，截止日期与优先级；快速添加识别「明天」「周五」「!高」；键盘 J/K 移动、X 完成、E 编辑、D 截止、P 优先级、⌫ 删除；笔记里未勾选的 `[ ]` 汇总在“笔记中” |
-| 记账 | 收支流水、分类；月度统计：收入/支出/结余/日均/环比一行汇总，每日支出柱状图（个别大额日会被截断并标注金额，不压扁其余柱子），分类表（金额、占比、笔数、近 6 个月折线，点击一行筛选流水），近 6 个月收支表；金额以分存储；⌘⇧L 单行录入：Tab 依次跳 金额→分类（拼音首字母过滤，如 cy=餐饮）→日期→备注，`+` 开头记为收入；备注里输入 `@` 选事项（如 `@东京`），这笔就记到该事项：我付、成员均分，事项有外币时默认按外币，标签上可切换人民币；在事项页按 ⌘⇧L 会预先选好当前事项 |
+| 记账 | 收支流水、分类；月度统计：收入/支出/结余/日均/环比一行汇总，累计支出图（本月支出按分类分层叠加成一条累计曲线，底边小柱是每天的支出，悬停或方向键看某一天），分类表（金额、占比、笔数、近 6 个月折线，点击一行筛选流水），近 6 个月收支表；金额以分存储；⌘⇧L 单行录入：Tab 依次跳 金额→分类（拼音首字母过滤，如 cy=餐饮）→日期→备注，`+` 开头记为收入；备注里输入 `@` 选事项（如 `@东京`），这笔就记到该事项：我付、成员均分，事项有外币时默认按外币，标签上可切换人民币；在事项页按 ⌘⇧L 会预先选好当前事项 |
 | 事项预算 | 记账列表顶部切到「事项预算」（或 ⌘K 输入 `>事项`）：为一次旅行、装修等建事项，设全组总预算、日期、同行的人，以及一种外币和手动汇率。**计划**逐条列预计花费（人民币或外币），花钱时点「记实际」生成支出并对应到计划，对比计划 / 实际 / 剩余；**AA**：每笔记谁付的，在选中的人里均分或逐人填金额。我的份额（换成人民币）作为普通流水计入月度统计，带事项标签，月度页可筛选「不含事项」或某个事项；**结算**按余额算出最少转账，点「已结清」记下（转账不算支出）。改汇率会重算所有外币账目；已有外币记录时不能更换币种；删除事项连同其计划和支出，可撤销 |
 | 分享 | 笔记或日记「⋯ → 分享为网页…」：生成静态网页上传到自己的服务器，链接随机不可猜；随时在「公开 / 私有」之间切换（私有即从服务器删除，链接 404）；可「更新网页」或打开编辑后自动更新；可更换链接让旧链接永久失效；移到回收站的笔记自动撤下。「设置 → 分享」连接服务器并列出所有分享；见「分享」 |
 | AI 接入（MCP） | Claude、Codex、Cursor 等支持 MCP 的 AI 应用和 agent 可以搜索、读取、新建、修改、删除笔记、日记、待办、账目和事项预算，改动立即显示在应用里并随同步上传；见「AI 接入（MCP）」 |
@@ -65,31 +65,30 @@ bun run release        # 检查通过后打包、签名、发布更新（见「�
 ## 架构
 
 ```
-main.go                 Go 壳：窗口、菜单、主题、注册 SQLite 插件（刻意保持很薄）
+main.go                 入口：窗口、菜单、主题，启动同步、分享、MCP、速记
 env.go                  环境：开发版 / 正式版 / 测试 profile 各自的数据目录、钥匙串、默认快捷键，以及同步位置保护
-update.go               软件更新：用同步的 COS 密钥读 releases/，检查、下载、重启（基于 mygo.Updater），状态通过 updateState 事件推给页面
-share.go                分享：把页面渲染好的 HTML 和文件上传到分享服务器（令牌在钥匙串），大文件直接从 media 目录流式上传、已有的不重传
+update.go               软件更新：用同步的 COS 密钥读 releases/，检查、下载、重启（基于 mygo.Updater）
+share.go                分享服务器客户端：上传 HTML 和文件（令牌在钥匙串），大文件直接从 media 目录流式上传、已有的不重传
 cmd/share-server/       分享服务器（Linux，只用标准库）与部署脚本 deploy.sh
-src/share/              笔记 → 静态网页（render.ts、style.ts），发布 / 撤下 / 自动更新（service.ts）
-mcp.go                  MCP：数据目录里的 mcp.sock（仅本人可读写），把请求交给页面；`<应用> mcp` 是给 AI 客户端启动的 stdio 中继
-quick.go                速记浮窗（Panel 窗口，/?quick）与全局快捷键（默认 ⌥Space，保存在数据目录的 quick-shortcut）
-src/db/driver.ts        SQL 驱动：MyGo 原生 SQLite，浏览器下回退到 sql.js
-src/db/schema.ts        表结构与迁移
-src/db/repo.ts          所有查询（组件不直接写 SQL）
-src/store/ui.ts         界面状态（zustand）：模块、标签页、分屏、专注；rev 计数驱动列表刷新
-src/commands.ts         所有命令（原生菜单、快捷键、⌘K 命令面板共用）
-src/components/         标题栏、图标轨、标签栏、状态栏、搜索/命令面板、编辑器（TipTap）
-src/mcp/                MCP 服务端：JSON-RPC（server.ts）、全部工具（tools.ts）、笔记 ↔ Markdown（markdown.ts）
-src/features/           journal / notes / todos / ledger 四个模块；笔记和日记共用 DocArea（标签页 + 分屏）
-src/styles/             设计变量（theme.css）与样式；shell.css 是工作台布局
-design/                 三版交互原型（a-paper / b-today / c-console），当前实现按 C
+mcp.go                  MCP：数据目录里的 mcp.sock（仅本人可读写），请求由 internal/mcptools 直接读写数据库；`<应用> mcp` 是给 AI 客户端启动的 stdio 中继
+quick.go                速记浮窗（原生 Panel 窗口）与全局快捷键（默认 ⌥Space，保存在数据目录的 quick-shortcut）
+gui_services.go         把上面这些服务交给界面（package gui 声明的接口）；sync_wire.go、share_wire.go 启动同步和分享
+gui/                    整个原生界面：四种布局、侧栏、列表、标签页、⌘K、待办、记账、设置……（见 docs/native-gui.md）
+editor/                 编辑器页面（Vite + React + Tiptap），每个编辑区是一个 WebView，通过绑定的 Store / Editor 调 Go
+internal/store/         数据层：表结构、迁移和所有查询（notebook.db，Go 独占）
+internal/syncer/        同步引擎与调度
+internal/sharer/        分享：发布 / 撤下 / 自动更新；internal/sharerender 把笔记渲染成静态网页
+internal/mcptools/      MCP 服务端：JSON-RPC、全部工具、笔记 ↔ Markdown
+internal/categories/    记账分类（categories.json）
+src/                    旧的 TypeScript 实现只留下 iOS 同步互通测试和 ios/tools/brands.ts 还在用的几个文件（同步引擎、表结构、品牌与分类表）
+design/                 交互原型；界面有工作台 / 备忘录 / 邮件 / 液态玻璃四种布局（设置 → 通用）
 ```
 
-**为什么逻辑放在 TypeScript 而不是 Go：** 数据模型、查询和同步引擎都在前端，Go 只提供平台能力。这样换到 iPad、iPhone，或者换壳（Tauri / Capacitor）时，界面和逻辑都不用重写。
+**为什么都在 Go 里：** 数据、同步、MCP 和界面都在一个 Go 进程里，界面直接调数据层，不经过网页和桥接；只有编辑器留在网页里，因为 Tiptap 的编辑能力没有原生替代。同步写出的远端对象和以前的 TypeScript 引擎逐字节相同（`internal/syncer/testdata/crosscheck.json`），iOS 应用照常互通。
 
 ## AI 接入（MCP）
 
-支持 [MCP](https://modelcontextprotocol.io)（Model Context Protocol）的 AI 应用和 agent 可以直接使用笔记本：搜索；读写笔记（Markdown，文件夹、标签、置顶、回收站）、日记（追加或改写，追加时像速记一样带上时间）、待办（含笔记里未勾选的任务）；记账（分类填名称即可，如「午餐」「打车」，月度统计）；事项预算（计划、AA 分摊、外币、结算）。共 32 个工具，金额单位为元，日期为 YYYY-MM-DD。
+支持 [MCP](https://modelcontextprotocol.io)（Model Context Protocol）的 AI 应用和 agent 可以直接使用笔记本：搜索；读写笔记（Markdown，文件夹、标签、置顶、回收站）、日记（追加或改写，追加时像速记一样带上时间）、待办（含笔记里未勾选的任务）；记账（分类填名称即可，如「午餐」「打车」，月度统计）；事项预算（计划、AA 分摊、外币、结算）。共 35 个工具，金额单位为元，日期为 YYYY-MM-DD。
 
 在「设置 → AI 接入」里开关（默认开启），并复制连接命令：
 
@@ -106,9 +105,8 @@ Claude Desktop、Cursor 等在 MCP 配置里加 `{"mcpServers": {"daily-notebook
 工作方式：
 
 1. 正在运行的应用在数据目录里监听 `mcp.sock`（只有本人能连接）；AI 客户端启动 `<应用> mcp`，它把 stdin / stdout 上的 JSON-RPC 转到这个 socket。应用没打开时会在后台打开它；应用重启（如更新后）会自动重连。数据不经过任何服务器。
-2. 请求交给页面里的 `src/mcp` 处理，用的是和界面相同的查询（`repo.ts`）和编辑器的 Markdown 转换，所以 AI 写的笔记和粘贴 Markdown 的结果一样；改动后列表刷新、打开的编辑器先保存再重新载入（不会互相覆盖），并触发同步，右下角提示「AI 助手……」。
-3. 主窗口关着时由隐藏的速记浮窗页面处理，不会弹出窗口。
-4. 删除笔记只是移到回收站；不提供永久删除。
+2. 请求由应用里的 `internal/mcptools` 直接处理，用的是和界面相同的数据层，Markdown 转换和编辑器粘贴 Markdown 的结果一样；改动后列表刷新、打开的编辑器先保存再重新载入（不会互相覆盖），并触发同步，右下角提示「AI 助手……」。主窗口关着也能处理，不会弹出窗口。
+3. 删除笔记只是移到回收站；不提供永久删除。
 
 开发版的命令是开发版那个二进制（设置页里显示），连接开发版的数据；测试 profile 带 `DN_PROFILE`。也可以 `go run . mcp` 连接正在运行的开发版。
 
@@ -143,7 +141,7 @@ SSH_KEY=~/.ssh/<私钥> cmd/share-server/deploy.sh root@<服务器 IP> <域名>
 
 可选**端到端加密**：密钥由密码经 PBKDF2-SHA256（60 万轮）派生，数据用 AES-256-GCM 加密后才上传，云端只存密文。SecretKey 和加密密钥只存在 macOS 钥匙串里，不落盘。
 
-工作方式（`src/sync/engine.ts`）：
+工作方式（`internal/syncer`）：
 
 1. 每条记录一个对象 `data/<表>/<id>.json`，另有 `sync.json` 记录加密方式和远端 ID，没有共享索引文件，多台设备同时同步不会互相覆盖。
 2. 按 ETag 只下载变化的对象；本地 `updated_at` 新于上次同步的才上传。
