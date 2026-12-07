@@ -66,8 +66,7 @@ func (m *monthView) scopeLabel() string {
 var planeMenuIcon *mygo.MenuIcon
 
 // ListActions are the header's tools beside the month: 本月 (away from
-// this month, where there is room), ‹ ›, the scope filter and 记一笔, all
-// quiet icon buttons as the other lists' are.
+// this month, where there is room), ‹ ›, the scope filter and 记一笔.
 func (m *monthView) ListActions(c *ui.Context) {
 	a := m.a
 	p := a.P()
@@ -97,7 +96,25 @@ func (m *monthView) ListActions(c *ui.Context) {
 		}
 	})
 	m.scopeFilter(c)
-	if a.IconBtn(c, "plus", "记一笔  ⌘⇧L", CtlSm).Shrink(0).Clicked() {
+	// 记一笔 stays the column's one filled button; it keeps only its + as
+	// the list narrows.
+	label := a.Prefs.ListW >= 244
+	add := ui.ButtonBase(c).Height(CtlSm).Padding(0, 8).Gap(4).Radius(Radius).Background(p.Accent).Shrink(0).
+		Tooltip("记一笔  ⌘⇧L").Label("记一笔")
+	if !label {
+		add.Width(CtlSm).Padding(0)
+	}
+	if add.Hovered() || add.Pressed() {
+		add.Background(p.AccentHover)
+	}
+	a.fadeHover(add)
+	add.Children(func() {
+		ui.Icon(c, Icon("plus")).Size(14, 14).TextColor(p.AccentText)
+		if label {
+			Txt(c, "记一笔", FsSm, p.AccentText).FontWeight(500).NoWrap()
+		}
+	})
+	if add.Clicked() {
 		a.QuickTxOpen = true
 	}
 }

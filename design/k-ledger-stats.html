@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记账统计页 · 三版</title>
+<style>
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --fs-xs: 11px; --fs-sm: 12px; --fs: 13px; --fs-md: 14px; --fs-lg: 15px; --fs-h3: 18px; --fs-h2: 22px; --fs-h1: 28px;
+  --radius-sm: 3px; --radius: 5px; --radius-lg: 8px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --desk: #dfe1e4;
+  --rail: #eef0f2; --list: #f6f7f8; --main: #ffffff; --surface-2: #f2f3f5;
+  --border: #e5e7ea; --border-strong: #d1d4d9;
+  --text: #17181a; --text-2: #4a4e55; --text-3: #868b93; --text-4: #b2b6bc;
+  --hover: rgba(20,22,26,.04); --active: rgba(20,22,26,.075);
+  --green: #2f8a52; --red: #c9443a;
+  --shade: rgba(20,22,26,.07);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --desk: #08090a;
+  --rail: #0f1012; --list: #17181b; --main: #121315; --surface-2: #222328;
+  --border: #25272b; --border-strong: #34363c;
+  --text: #e7e6e2; --text-2: #abacaf; --text-3: #74767c; --text-4: #50525a;
+  --hover: rgba(255,255,255,.045); --active: rgba(255,255,255,.08);
+  --green: #74c290; --red: #e8695d;
+  --shade: rgba(255,255,255,.08);
+}
+:root[data-theme="light"][data-accent="amber"] { --accent: #b7791f; }
+:root[data-theme="dark"][data-accent="amber"] { --accent: #e5a03a; }
+:root[data-theme="light"][data-accent="blue"] { --accent: #1f6fd6; }
+:root[data-theme="dark"][data-accent="blue"] { --accent: #5a9cf8; }
+:root { --selected: color-mix(in srgb, var(--accent) 11%, transparent); }
+:root[data-theme="dark"] { --selected: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); font: var(--fs)/1.4 var(--font-ui); color: var(--text); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- the board ---------- */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px;
+  background: color-mix(in srgb, var(--desk) 88%, transparent); backdrop-filter: blur(12px); }
+.bar h1 { font-size: var(--fs-md); font-weight: 600; margin: 0 8px 0 0; white-space: nowrap; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 14px; background: var(--shade); }
+.seg button { all: unset; cursor: pointer; white-space: nowrap; height: 24px; padding: 0 12px; border-radius: 12px; font-size: var(--fs-sm); color: var(--text-2); display: flex; align-items: center; }
+.seg button[aria-pressed="true"] { background: var(--main); color: var(--text); font-weight: 500; box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.1); }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { background: rgba(255,255,255,.16); box-shadow: none; }
+.bar .note { color: var(--text-3); font-size: var(--fs-sm); }
+.stage { padding: 8px 20px 40px; }
+.caption { max-width: 1280px; margin: 8px auto 12px; display: flex; gap: 12px; align-items: baseline; }
+.caption b { font-size: var(--fs-lg); font-weight: 600; }
+.caption span { color: var(--text-3); font-size: var(--fs); }
+.fit { width: 100%; max-width: 1280px; margin: 0 auto; }
+.fit > .win { transform-origin: 0 0; }
+
+/* ---------- the window (工作台) ---------- */
+.win { width: 1280px; height: 820px; display: grid; grid-template: 36px 1fr 24px / 44px 292px 1fr; border-radius: 10px; overflow: hidden;
+  background: var(--main); box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 20px 50px rgba(0,0,0,.18); }
+.title { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 76px; background: var(--rail); border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); }
+.lights { position: absolute; display: flex; gap: 8px; margin-left: -64px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.search { margin: 0 auto; width: 440px; height: 24px; border-radius: var(--radius); background: var(--main); border: 1px solid var(--border); display: flex; align-items: center; padding: 0 8px; color: var(--text-3); gap: 6px; }
+.rail { background: var(--rail); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; }
+.rail i { width: 30px; height: 30px; border-radius: var(--radius); display: grid; place-items: center; color: var(--text-3); }
+.rail i.on { background: var(--selected); color: var(--accent); }
+.status { grid-column: 1 / -1; background: var(--rail); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-3); display: flex; align-items: center; padding: 0 12px; }
+svg.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the list column, as it is now */
+.list { background: var(--list); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.lhead { height: 36px; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 12px; }
+.lhead b { font-weight: 600; flex: 1; }
+.ib { width: 24px; height: 24px; display: grid; place-items: center; color: var(--text-3); border-radius: var(--radius); }
+.add { height: 24px; padding: 0 8px; margin-left: 4px; border-radius: var(--radius); background: var(--accent); color: #fff; display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 500; }
+.lseg { margin: 2px 4px 8px; }
+.lseg .seg { display: flex; } .lseg .seg button { flex: 1; justify-content: center; }
+.row { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0 4px; border-radius: var(--radius); min-height: 40px; }
+.row.on { background: var(--selected); }
+.tile { width: 24px; height: 24px; border-radius: var(--radius); display: grid; place-items: center; flex: none; }
+.tile svg { width: 14px; height: 14px; }
+.row .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .t em { font-style: normal; color: var(--text-3); margin-left: 6px; }
+.day { display: flex; justify-content: space-between; padding: 18px 12px 4px; color: var(--text-3); font-size: var(--fs-sm); }
+.day b { font-weight: 500; }
+
+/* ---------- the page ---------- */
+.page { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.phead { height: 36px; flex: none; display: flex; align-items: baseline; gap: 8px; padding: 9px 16px 0; border-bottom: 1px solid var(--border); }
+.phead b { font-weight: 600; }
+.phead span { color: var(--text-3); font-size: var(--fs-sm); }
+.body { flex: 1; overflow: hidden; }
+.k { color: var(--text-3); font-size: var(--fs-sm); }
+.h { font-weight: 600; font-size: var(--fs); }
+.dim { color: var(--text-3); }
+.faint { color: var(--text-4); }
+.up { color: var(--red); } .down { color: var(--green); }
+
+/* category rows, shared by A and B */
+.cats { display: flex; flex-direction: column; }
+.cat { display: grid; grid-template-columns: 20px 52px 1fr 92px 44px; align-items: center; gap: 10px; height: 32px; padding: 0 8px; margin: 0 -8px; border-radius: var(--radius); }
+.cat:hover { background: var(--hover); }
+.cat .tile { width: 20px; height: 20px; } .cat .tile svg { width: 12px; height: 12px; }
+.cat .track { height: 4px; border-radius: 2px; background: var(--shade); position: relative; }
+.cat .track i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; }
+.cat .amt { text-align: right; }
+.cat .pct { text-align: right; color: var(--text-3); font-size: var(--fs-sm); }
+
+/* A: one figure leads */
+.A .body { padding: 24px 32px; }
+.A .hero { display: flex; align-items: flex-end; gap: 40px; }
+.A .lead .v { font-size: var(--fs-h1); font-weight: 600; line-height: 34px; letter-spacing: -.01em; margin-top: 2px; }
+.A .lead .d { font-size: var(--fs-sm); margin-top: 2px; }
+.A .fig .v { font-size: var(--fs-lg); font-weight: 500; margin-top: 2px; }
+.A .chart { margin: 20px 0 0; }
+.A .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; margin-top: 28px; }
+.A .sec { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.mbars { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; height: 150px; gap: 8px; }
+.mbars div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.mbars i { width: 22px; border-radius: 3px 3px 1px 1px; background: var(--shade); min-height: 2px; }
+.mbars .on i { background: var(--accent); }
+.mbars span { font-size: var(--fs-xs); color: var(--text-3); }
+.mbars .on span { color: var(--text); font-weight: 500; }
+.mbars em { font-style: normal; font-size: var(--fs-xs); color: var(--text-3); }
+
+/* B: figures in an inspector */
+.B .body { display: grid; grid-template-columns: 1fr 272px; }
+.B .main { padding: 20px 28px; min-width: 0; }
+.B .insp { background: var(--list); padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.B .insp .k2 { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; margin: 0 0 4px; }
+.B .kv { display: flex; justify-content: space-between; align-items: baseline; height: 28px; }
+.B .kv span:first-child { color: var(--text-2); }
+.B .kv.big { height: 40px; }
+.B .kv.big span:last-child { font-size: var(--fs-h2); font-weight: 600; letter-spacing: -.01em; }
+.B .kv span:last-child { font-weight: 500; }
+.B .gap { height: 20px; }
+.B .mrow { display: grid; grid-template-columns: 36px 1fr 64px; gap: 10px; align-items: center; height: 28px; }
+.B .mrow i { height: 6px; border-radius: 3px; background: var(--border-strong); display: block; }
+.B .mrow.on i { background: var(--accent); }
+.B .mrow span:last-child { text-align: right; }
+.B .sec { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+
+/* C: the report, tidied */
+.C .strip { display: flex; gap: 48px; padding: 16px 24px 16px; border-bottom: 1px solid var(--border); }
+.C .strip .v { font-size: var(--fs-h3); font-weight: 500; line-height: 24px; margin-top: 4px; }
+.C .chartsec { padding: 16px 24px 8px; }
+.C .cols { display: grid; grid-template-columns: 1.35fr 1fr; border-top: 1px solid var(--border); }
+.C .cols > div { padding: 16px 24px; min-width: 0; }
+.C .cols > div + div { border-left: 1px solid var(--border); }
+.C table { width: 100%; border-collapse: collapse; }
+.C th { font-weight: 400; font-size: var(--fs-xs); color: var(--text-3); text-align: right; height: 28px; }
+.C th:first-child, .C td:first-child { text-align: left; }
+.C td { height: 32px; text-align: right; border-top: 1px solid var(--border); }
+.C tr.on td { background: var(--selected); }
+.C .cn { display: flex; align-items: center; gap: 8px; }
+.C .cn .tile { width: 20px; height: 20px; } .C .cn .tile svg { width: 12px; height: 12px; }
+.C .bar4 { display: inline-block; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.C .sec { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>记账统计页</h1>
+  <div class="seg" id="pick">
+    <button data-v="A" aria-pressed="true">A 一个数领头</button>
+    <button data-v="B" aria-pressed="false">B 数字靠右</button>
+    <button data-v="C" aria-pressed="false">C 报表整理</button>
+    <button data-v="all" aria-pressed="false">三版并排</button>
+  </div>
+  <div class="seg" id="theme"><button data-v="light" aria-pressed="true">浅色</button><button data-v="dark" aria-pressed="false">深色</button></div>
+  <div class="seg" id="accent"><button data-v="amber" aria-pressed="true">琥珀</button><button data-v="blue" aria-pressed="false">蓝</button></div>
+  <span class="note">三版的图表都一样（分层累计 + 底边小柱），差在图表周围怎么摆</span>
+</div>
+<div class="stage" id="stage"></div>
+
+<script>
+// ---------- data: the test month (December 2026, through the 6th) ----------
+const CATS = [
+  { k: '居住', c: '#8b7fd6', ic: 'home', amt: 3800.00, n: 1 },
+  { k: '交通', c: '#5b8bd6', ic: 'bus', amt: 2074.67, n: 2 },
+  { k: '餐饮', c: '#d97757', ic: 'utensils', amt: 608.00, n: 9 },
+  { k: '购物', c: '#d26ba0', ic: 'bag', amt: 220.50, n: 1 },
+  { k: '娱乐', c: '#4aa58f', ic: 'film', amt: 68.00, n: 1 },
+];
+const EXPENSE = 6771.17, INCOME = 18500, ELAPSED = 6, DAYS = 31;
+// a day's spending per layer of the chart: 居住, 交通, the rest together
+const DAYS6 = [[3800, 0, 46], [0, 0, 104], [0, 2074.67, 98], [0, 0, 305.5], [0, 0, 236], [0, 0, 107]];
+const LAYERS = ['居住', '交通', '其他'];
+const MONTHS = [['7月', 0, 0], ['8月', 0, 300], ['9月', 0, 321], ['10月', 0, 465], ['11月', 0, 9233], ['12月', 18500, 6771.17]];
+
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 18v3M16 18v3"/><circle cx="8" cy="14.5" r=".6"/><circle cx="16" cy="14.5" r=".6"/>',
+  utensils: '<path d="M4 3v7a2 2 0 0 0 2 2h1v9M8 3v6M6 3v6M17 21V3c-2 0-3 2-3 6v5h3"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  chart: '<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-7"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  book: '<path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z"/><path d="M12 6v14"/>',
+  check: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h1"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+  left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  plane: '<path d="M10 14 3 11l1-2 8 1 5-6h2l-2 7 4 1 1 2-6 1-4 6H10l1-5z"/>',
+};
+const ic = (n, s = '') => `<svg class="ic" viewBox="0 0 24 24" ${s}>${ICONS[n]}</svg>`;
+const yuan = (v, d = 2) => '¥' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fig = (v, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tile = (c, n) => `<span class="tile" style="background:${c}29;color:${c}">${ic(n)}</span>`;
+
+// ---------- the chart (K2): running total from 0, layers fading down, a bar a day ----------
+function chart(w, h) {
+  const padL = 16, padR = 16, top = 26, floor = h - 26;
+  const x = d => padL + (w - padL - padR) * d / DAYS;
+  const total = DAYS6.reduce((s, d) => s + d[0] + d[1] + d[2], 0);
+  const y = v => floor - (floor - top) * v / total;
+  // cumulative per layer boundary: b[k][d] = sum of layers 0..k through day d
+  const bounds = [0, 1, 2].map(k => {
+    const out = [0]; let s = 0;
+    DAYS6.forEach(d => { for (let j = 0; j <= k; j++) s += d[j]; out.push(s); s = 0; out[out.length - 1] = out.length > 1 ? out[out.length - 1] : 0; });
+    return out;
+  });
+  // recompute cleanly
+  for (let k = 0; k < 3; k++) { let run = 0; bounds[k] = [0]; DAYS6.forEach(d => { for (let j = 0; j <= k; j++) run += d[j]; bounds[k].push(run); }); }
+  // calm: lean each day on its neighbours (keeping the total) so the curve flows
+  const calmed = bounds.map(b => {
+    const inc = b.slice(1).map((v, i) => v - b[i]);
+    const sm = inc.map((v, i) => (inc[i - 1] ?? v) * .15 + v * .7 + (inc[i + 1] ?? v) * .15);
+    const k = inc.reduce((a, c) => a + c, 0) / (sm.reduce((a, c) => a + c, 0) || 1);
+    const out = [0]; sm.forEach(v => out.push(out[out.length - 1] + v * k)); return out;
+  });
+  const path = pts => {
+    // monotone cubic (Fritsch–Carlson)
+    const n = pts.length, dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); m.push((pts[i + 1][1] - pts[i][1]) / dx[i]); }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < n - 1; i++) d += ` C${pts[i][0] + dx[i] / 3},${pts[i][1] + t[i] * dx[i] / 3} ${pts[i + 1][0] - dx[i] / 3},${pts[i + 1][1] - t[i + 1] * dx[i] / 3} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+    return d;
+  };
+  const line = k => calmed[k].map((v, d) => [x(d), y(v)]);
+  const endX = x(ELAPSED);
+  let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">
+  <defs>${[0, 1, 2].map(k => `<linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="var(--accent)" stop-opacity="${[.34, .26, .2][k]}"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient>`).join('')}</defs>`;
+  for (let k = 2; k >= 0; k--) {
+    const up = line(k), low = k ? line(k - 1).slice().reverse() : [[endX, floor], [x(0), floor]];
+    s += `<path d="${path(up)} L${low.map(p => p.join(',')).join(' L')} Z" fill="url(#g${k})"/>`;
+    if (k < 2) s += `<path d="${path(up)}" fill="none" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1"/>`;
+  }
+  s += `<path d="${path(line(2))}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>`;
+  s += `<line x1="${padL}" x2="${w - padR}" y1="${floor}" y2="${floor}" stroke="var(--border)"/>`;
+  // a bar a day, by area
+  const daily = DAYS6.map(d => d[0] + d[1] + d[2]); const scale = 600;
+  daily.forEach((v, i) => { const bh = Math.max(2, Math.min(22, Math.sqrt(v / scale) * 14)); const cx = (x(i) + x(i + 1)) / 2;
+    s += `<rect x="${cx - 1.5}" y="${floor - bh}" width="3" height="${bh}" rx="1" fill="var(--text-4)"/>`; });
+  // names inside the layers, at the end of the curve
+  const names = [['居住', 3800], ['交通', 2074.67], ['其他', 896.5]];
+  for (let k = 0; k < 3; k++) {
+    const lo = k ? calmed[k - 1][ELAPSED] : 0, hi = calmed[k][ELAPSED];
+    const ym = y((lo + hi) / 2) + 4;
+    s += `<text x="${endX + 10}" y="${ym}" font-size="12" fill="var(--text-2)">${names[k][0]} <tspan fill="var(--text-3)" class="num">${fig(names[k][1], 0)}</tspan></text>`;
+  }
+  s += `<circle cx="${endX}" cy="${y(calmed[2][ELAPSED])}" r="7" fill="var(--accent)" fill-opacity=".18"/><circle cx="${endX}" cy="${y(calmed[2][ELAPSED])}" r="3.5" fill="var(--accent)"/>`;
+  [[1, '1日'], [10, '10'], [20, '20'], [31, '31']].forEach(([d, t]) => {
+    const tx = d === 1 ? (x(0) + x(1)) / 2 : x(d);
+    s += `<text x="${tx}" y="${floor + 18}" font-size="11" fill="var(--text-3)" text-anchor="${d === 31 ? 'end' : 'middle'}">${t}</text>`; });
+  return s + '</svg>';
+}
+
+// ---------- the window ----------
+function listCol() {
+  const rows = [
+    ['今天 周日', '-107.00', [['餐饮', '一兰拉面', '#d97757', 'utensils', '-72.00', '东京 · 12 月'], ['午餐', '', '#d97757', 'utensils', '-35.00']]],
+    ['昨天 周六', '-236.00', [['电影演出', '电影', '#4aa58f', 'film', '-68.00'], ['午餐', '', '#d97757', 'utensils', '-168.00']]],
+    ['12月4日 周五', '-305.50', [['购物', '', '#d26ba0', 'bag', '-220.50'], ['午餐', '', '#d97757', 'utensils', '-85.00']]],
+    ['12月3日 周四', '-2,172.67', [['交通', '机票', '#5b8bd6', 'bus', '-2,066.67', '东京 · 12 月'], ['餐饮', '拉面', '#d97757', 'utensils', '-60.00', '东京'], ['公交地铁', '', '#5b8bd6', 'bus', '-8.00'], ['午餐', '', '#d97757', 'utensils', '-38.00']]],
+  ];
+  return `<div class="list">
+    <div class="lhead"><b>2026年12月</b><span class="ib">${ic('left')}</span><span class="ib">${ic('right')}</span><span class="ib">${ic('filter')}</span><span class="add">${ic('plus', 'style="width:14px;height:14px"')}记一笔</span></div>
+    <div class="lseg"><div class="seg"><button aria-pressed="true">月度</button><button>事项预算</button><button>订阅</button></div></div>
+    <div class="row on">${tile('#868b93', 'chart')}<span class="t">概览</span></div>
+    ${rows.map(([d, t, rs]) => `<div class="day"><b>${d}</b><span class="num">${t}</span></div>` + rs.map(r => `<div class="row">${tile(r[2], r[3])}<span class="t">${r[0]}${r[1] ? `<em>${r[1]}</em>` : ''}${r[5] ? `<em style="font-size:11px">✈ ${r[5]}</em>` : ''}</span><span class="num">${r[4]}</span></div>`).join('')).join('')}
+  </div>`;
+}
+function win(v, page) {
+  return `<div class="win ${v}">
+    <div class="title"><span class="lights"><i></i><i></i><i></i></span>${ic('book')}<span>记账 / 2026年12月</span><div class="search">${ic('search')}搜索或输入 &gt; 执行命令<span style="margin-left:auto;font-size:11px">⌘K</span></div></div>
+    <div class="rail"><i>${ic('cal')}</i><i>${ic('book')}</i><i>${ic('check')}</i><i class="on">${ic('wallet')}</i></div>
+    ${listCol()}
+    <div class="page"><div class="phead"><b>2026年12月</b><span class="num">截至 12-06 · 15 笔</span></div><div class="body">${page}</div></div>
+    <div class="status">已同步 · 5 分钟前</div>
+  </div>`;
+}
+const catRows = () => `<div class="cats">${CATS.map(c => `<div class="cat">${tile(c.c, c.ic)}<span>${c.k}</span>
+  <span class="track"><i style="width:${(c.amt / CATS[0].amt * 100).toFixed(1)}%;background:${c.c}"></i></span>
+  <span class="amt num">${yuan(c.amt)}</span><span class="pct num">${(c.amt / EXPENSE * 100).toFixed(1)}%</span></div>`).join('')}</div>`;
+
+// A: 支出 leads, the other figures beside it; the chart under them with no
+// heading of its own; categories and six months as bars, no table chrome.
+function pageA() {
+  const max = Math.max(...MONTHS.map(m => m[2]));
+  return `<div class="hero">
+      <div class="lead"><div class="k">支出</div><div class="v num">${yuan(EXPENSE)}</div><div class="d down num">比上月少 26.7%</div></div>
+      <div class="fig"><div class="k">收入</div><div class="v num" style="color:var(--green)">${yuan(INCOME)}</div></div>
+      <div class="fig"><div class="k">结余</div><div class="v num">${yuan(INCOME - EXPENSE)}</div></div>
+      <div class="fig"><div class="k">日均支出</div><div class="v num">${yuan(1128.53)}</div></div>
+    </div>
+    <div class="chart">${chart(880, 230)}</div>
+    <div class="cols">
+      <div><div class="sec"><span class="h">分类</span><span class="dim num">5 类</span></div>${catRows()}</div>
+      <div><div class="sec"><span class="h">近 6 个月</span><span class="dim">支出</span></div>
+        <div class="mbars">${MONTHS.map((m, i) => `<div class="${i === 5 ? 'on' : ''}"><em class="num">${i === 5 ? '' : m[2] ? fig(m[2], 0) : ''}</em><i style="height:${Math.max(2, m[2] / max * 100)}px"></i><span>${m[0]}</span></div>`).join('')}</div>
+      </div>
+    </div>`;
+}
+
+// B: the chart and the categories take the page; the figures and six
+// months stand in a quiet column at the right, as an inspector.
+function pageB() {
+  const max = Math.max(...MONTHS.map(m => m[2]));
+  return `<div class="main">
+      <div class="sec"><span class="h">累计支出</span></div>
+      ${chart(600, 250)}
+      <div class="sec" style="margin-top:28px"><span class="h">分类</span><span class="dim num">5 类</span></div>
+      ${catRows()}
+    </div>
+    <div class="insp">
+      <div class="k2">本月</div>
+      <div class="kv big"><span>支出</span><span class="num">${yuan(EXPENSE)}</span></div>
+      <div class="kv"><span>收入</span><span class="num" style="color:var(--green)">${yuan(INCOME)}</span></div>
+      <div class="kv"><span>结余</span><span class="num">${yuan(INCOME - EXPENSE)}</span></div>
+      <div class="kv"><span>日均支出</span><span class="num">${yuan(1128.53)}</span></div>
+      <div class="kv"><span>比上月</span><span class="num down">−26.7%</span></div>
+      <div class="gap"></div>
+      <div class="k2">近 6 个月支出</div>
+      ${MONTHS.slice().reverse().map((m, i) => `<div class="mrow ${i === 0 ? 'on' : ''}"><span class="${i === 0 ? '' : 'dim'}">${m[0]}</span><i style="width:${Math.max(2, m[2] / max * 100)}%"></i><span class="num ${m[2] ? '' : 'faint'}">${m[2] ? fig(m[2], 0) : '–'}</span></div>`).join('')}
+    </div>`;
+}
+
+// C: today's page, tidied: the strip without its walls, lighter tables,
+// zeros as a dash, no accent bar on the month row, no 笔数 column.
+function pageC() {
+  const dash = v => v ? fig(v, 0) : '<span class="faint">–</span>';
+  return `<div class="strip">
+      ${[['收入', yuan(INCOME), 'color:var(--green)'], ['支出', yuan(EXPENSE), ''], ['结余', yuan(INCOME - EXPENSE), ''], ['日均支出', yuan(1128.53), ''], ['比上月', '−26.7%', 'color:var(--green)']]
+        .map(([k, v, st]) => `<div><div class="k">${k}</div><div class="v num" style="${st}">${v}</div></div>`).join('')}
+    </div>
+    <div class="chartsec"><div class="sec"><span class="h">累计支出</span></div>${chart(880, 210)}</div>
+    <div class="cols">
+      <div><div class="sec"><span class="h">支出分类</span></div>
+        <table><tr><th>分类</th><th>金额</th><th style="width:150px;text-align:left;padding-left:16px">占比</th></tr>
+        ${CATS.map(c => `<tr><td><span class="cn">${tile(c.c, c.ic)}${c.k}</span></td><td class="num">${yuan(c.amt)}</td>
+          <td style="text-align:left;padding-left:16px" class="num"><span class="bar4" style="width:${(c.amt / CATS[0].amt * 70).toFixed(0)}px;background:${c.c}"></span><span class="dim">${(c.amt / EXPENSE * 100).toFixed(1)}%</span></td></tr>`).join('')}</table></div>
+      <div><div class="sec"><span class="h">近 6 个月</span></div>
+        <table><tr><th>月份</th><th>收入</th><th>支出</th><th>结余</th></tr>
+        ${MONTHS.slice().reverse().map((m, i) => `<tr class="${i === 0 ? 'on' : ''}"><td>${m[0]}</td><td class="num" style="${m[1] ? 'color:var(--green)' : ''}">${dash(m[1])}</td><td class="num">${dash(m[2])}</td>
+          <td class="num" style="${m[1] - m[2] < 0 ? 'color:var(--red)' : ''}">${m[1] - m[2] ? fig(m[1] - m[2], 0) : '<span class="faint">–</span>'}</td></tr>`).join('')}</table></div>
+    </div>`;
+}
+
+const PAGES = { A: ['A 一个数领头', '支出做主角，其余数字跟在旁边；图表直接接在下面；分类和近 6 个月都不用表格', pageA],
+  B: ['B 数字靠右', '图表和分类占据主体；所有数字收进右侧一栏，像检查器', pageB],
+  C: ['C 报表整理', '结构不变，只去掉竖线和多余列，0 显示成 –，选中的月份不再加色条', pageC] };
+
+function render(v) {
+  const list = v === 'all' ? ['A', 'B', 'C'] : [v];
+  document.getElementById('stage').innerHTML = list.map(k => `<div class="caption"><b>${PAGES[k][0]}</b><span>${PAGES[k][1]}</span></div><div class="fit">${win(k, PAGES[k][2]())}</div>`).join('');
+  fit();
+}
+function fit() {
+  document.querySelectorAll('.fit').forEach(f => { const s = Math.min(1, f.clientWidth / 1280); const w = f.firstElementChild; w.style.transform = `scale(${s})`; f.style.height = 820 * s + 'px'; });
+}
+function seg(id, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); });
+}
+seg('pick', render);
+seg('theme', v => document.documentElement.dataset.theme = v);
+seg('accent', v => document.documentElement.dataset.accent = v);
+addEventListener('resize', fit);
+render(location.hash.slice(1) || 'A');
+</script>
+</body>
+</html>
