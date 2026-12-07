@@ -447,17 +447,19 @@ func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc, note *store.N
 		m.Separator()
 	}
 	m.EditItems()
-	a.nativeViewItems(m, nd, note)
+	if !nd.journal && note != nil {
+		m.Separator()
+		a.nativeViewItems(m, nd, note)
+	}
 }
 
-// nativeViewItems are a note's settings, under the editing in the context
-// menu and apart from it, each checked while on: the wide column, the
-// outline and the pin.
+// nativeViewItems are a note's settings, each checked while on: the wide
+// column, the outline and the pin. The text's context menu has them under
+// the editing, apart from it; the rest of the page's, alone.
 func (a *App) nativeViewItems(m *ui.Menu, nd *nativeDoc, note *store.Note) {
 	if nd.journal || nd.id == "" || note == nil {
 		return
 	}
-	m.Separator()
 	if nlIcon(m.Item("宽版").ID("wide").Checked(a.WideDoc), "unfold-horizontal").Chosen() {
 		a.WideDoc = !a.WideDoc
 	}

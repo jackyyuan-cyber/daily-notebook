@@ -322,6 +322,11 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 		viewH := sc.LayoutBounds().H
 		sc.Children(func() {
 			page := ui.Column(c.Key("native-page")).FillWidth().AlignItems(ui.Stretch).MinHeight(viewH)
+			// The page around the text, as under a short note, has the
+			// note's settings for a context menu; the text has them too.
+			if !nd.journal && note != nil {
+				page.ContextMenu(func(m *ui.Menu) { a.nativeViewItems(m, nd, note) })
+			}
 			page.Children(func() {
 				head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
 				head.Children(func() {

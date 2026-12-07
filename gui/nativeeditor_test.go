@@ -241,6 +241,16 @@ func TestNativeEditorHeader(t *testing.T) {
 	if !a.WideDoc {
 		t.Error("宽版 left the column narrow")
 	}
+	// Under the text, where a short note leaves the page empty, the menu
+	// has them alone.
+	ed, _ := tt.Access("正文")
+	tt.RightClickAt(ed.Bounds.X+40, ed.Bounds.Y+ed.Bounds.H+100)
+	tt.Frame()
+	if m := tt.Menu(); !slices.Equal(m, []string{"宽版", "显示目录", "置顶"}) {
+		t.Fatalf("the menu under the text: %q", m)
+	}
+	tt.CloseMenu()
+	tt.Frame()
 	if tt.HasText("置顶") || tt.HasText("宽版") {
 		t.Errorf("the buttons are still at the top: %q", tt.Texts())
 	}
