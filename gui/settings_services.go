@@ -1,0 +1,188 @@
+package gui
+
+import (
+	"context"
+	"time"
+)
+
+// The services the settings dialog and the share dialog call in package
+// main, which this package cannot import. Package main hands each one out
+// through Services.Get under the name given here, as a small adapter over
+// its own type that converts to the mirror types below; a nil or missing
+// one shows its page as unavailable.
+
+// CloudSettings mirrors main.CloudSettings: the sync storage, without secrets.
+type CloudSettings struct {
+	Provider  string // "" when not connected, "cos"
+	Bucket    string
+	Region    string
+	Prefix    string
+	SecretID  string
+	Encrypted bool
+	// PlainLeft: the plaintext copy from before encryption is still at PlainPrefix.
+	PlainLeft   bool
+	PlainPrefix string
+	// NeedsKey: this build's Keychain has no SecretKey yet.
+	NeedsKey bool
+	// OldLeft: the copy sealed with the old passphrase is still at OldPrefix.
+	OldLeft   bool
+	OldPrefix string
+	// Moved: another device changed the passphrase and moved the data.
+	Moved bool
+}
+
+// CloudSetup mirrors main.CloudSetup, what the connect form sends.
+type CloudSetup struct {
+	Provider, Bucket, Region, Prefix, SecretID, SecretKey, Passphrase string
+}
+
+// CloudVerifyReport mirrors main.VerifyReport.
+type CloudVerifyReport struct {
+	Records, Files, Sampled int
+	Problems                []string
+}
+
+// CloudCheckItem mirrors main.CheckItem, one line of the security check.
+type CloudCheckItem struct {
+	ID, Label string
+	Status    string // ok, warn, fail, info
+	Detail    string
+}
+
+// CloudAPI is main.Cloud (cloud.go, security.go, rekey.go), Services.Get("cloud").
+type CloudAPI interface {
+	Settings() (CloudSettings, error)
+	Connect(ctx context.Context, in CloudSetup) (CloudSettings, error)
+	Disconnect() error
+	EnableEncryption(ctx context.Context, passphrase string) (CloudSettings, error)
+	Verify(ctx context.Context) (CloudVerifyReport, error)
+	PurgePlaintext(ctx context.Context) (int, error)
+	ChangePassphrase(ctx context.Context, oldPass, newPass string) (CloudSettings, error)
+	PurgeOldLocation(ctx context.Context) (int, error)
+	SecurityCheck(ctx context.Context) ([]CloudCheckItem, error)
+	// EnvKind is which copy of the app this is: "release", "dev" or "profile".
+	EnvKind() string
+}
+
+// UpdateInfo mirrors main.UpdateState.
+type UpdateInfo struct {
+	Current string
+	Enabled bool
+	Reason  string
+	// Status is idle, checking, latest, available, downloading, ready or error.
+	Status     string
+	Version    string
+	Notes      string // Markdown
+	Date       string
+	Downloaded int64
+	Total      int64
+	Error      string
+	CheckedAt  string // RFC 3339, "" before a check
+	AutoCheck  bool
+}
+
+// UpdatesAPI is main.Updates (update.go), Services.Get("updates").
+type UpdatesAPI interface {
+	State() UpdateInfo
+	Check() (UpdateInfo, error)
+	Install() error
+	Restart()
+	SetAutoCheck(on bool) error
+}
+
+// MCPStatus mirrors main.MCPStatus.
+type MCPStatus struct {
+	Enabled, Listening bool
+	Error              string
+	Clients            int
+	Command            string
+	Args               []string
+	Env                map[string]string
+	Name               string
+}
+
+// MCPAPI is main.MCP (mcp.go), Services.Get("mcp").
+type MCPAPI interface {
+	Status() MCPStatus
+	SetEnabled(on bool) error
+}
+
+// QuickShortcut mirrors main.ShortcutState.
+type QuickShortcut struct {
+	Keys   string // "Alt+Space"; "" when off
+	Active bool
+}
+
+// QuickAPI is main.Quick's shortcut (quick.go), Services.Get("quick").
+type QuickAPI interface {
+	Shortcut() QuickShortcut
+	SetShortcut(keys string) error
+}
+
+// ShareSettings is the share server this Mac publishes to.
+type ShareSettings struct {
+	URL       string
+	Connected bool
+}
+
+// ShareService publishes notes as web pages (src/share/service.ts in Go),
+// Services.Get("shares"). It records each share in the store (SaveShare),
+// so the views follow it through Load.
+type ShareService interface {
+	Settings() ShareSettings
+	Connect(url, token string) (ShareSettings, error)
+	Disconnect() error
+	// Publish uploads the note (or updates its page) and returns its link,
+	// with warnings about what the page left out.
+	Publish(noteID string) (url string, warnings []string, err error)
+	// Unpublish takes the page down.
+	Unpublish(noteID string) error
+	// Rotate gives the note a new link, the old one gone for good; url is
+	// "" when the note is private (the new link applies once published).
+	Rotate(noteID string) (url string, err error)
+	SetAutoUpdate(noteID string, on bool) error
+	// Busy reports an upload or take-down of the note running now.
+	Busy(noteID string) bool
+}
+
+func svcOf[T any](a *App, name string) T {
+	var zero T
+	if a.Svc.Get == nil {
+		return zero
+	}
+	v, _ := a.Svc.Get(name).(T)
+	return v
+}
+
+func (a *App) cloudAPI() CloudAPI     { return svcOf[CloudAPI](a, "cloud") }
+func (a *App) updatesAPI() UpdatesAPI { return svcOf[UpdatesAPI](a, "updates") }
+func (a *App) mcpAPI() MCPAPI         { return svcOf[MCPAPI](a, "mcp") }
+func (a *App) quickAPI() QuickAPI     { return svcOf[QuickAPI](a, "quick") }
+func (a *App) shareSvc() ShareService { return svcOf[ShareService](a, "shares") }
+
+// waitSync starts a sync and waits until it ran: the cloud settings
+// changed (connect, encryption, a new passphrase), so the engine restarts
+// first. It returns the state the run ended in.
+func (a *App) waitSync(restart bool) SyncState {
+	s := a.Sync
+	if s == nil {
+		return SyncState{Status: "unavailable"}
+	}
+	before := s.State().LastSyncAt
+	if restart {
+		s.Restart()
+	}
+	s.SyncNow()
+	// Wait for the run to start (or to have finished already), then to end.
+	started := false
+	for i := 0; ; i++ {
+		st := s.State()
+		if st.Status == "syncing" {
+			started = true
+		}
+		if st.Status != "syncing" && (started || st.LastSyncAt != before || st.Status == "error" || i > 40) {
+			return st
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
