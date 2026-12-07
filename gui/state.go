@@ -140,6 +140,9 @@ type UIState struct {
 	QuickTxOpen  bool
 	Settings     SettingsPage // "" when closed
 
+	// ShareNoteID opens the share dialog of a note ("" when closed).
+	ShareNoteID string
+
 	Doc *DocStats
 	// Rev is bumped after every write so views re-query.
 	Rev int
