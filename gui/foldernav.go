@@ -63,7 +63,9 @@ func (a *App) FolderNav(c *ui.Context, tags bool) {
 	a.unfoldTo(st, tree)
 
 	var root ui.Element
-	if look.mac {
+	if look.mac || a.Section == SecNotes {
+		// The console's notes list puts the folders in a pane of its own
+		// (folderPane), which scrolls them and rules them off.
 		root = ui.Column(c.Key("folder-nav")).AlignItems(ui.Stretch)
 	} else {
 		root = ui.Scroll(c.Key("folder-nav")).Shrink(1).MaxHeightPercent(42).Padding(4, 4, 8, 4).
@@ -405,6 +407,8 @@ func (a *App) tagChips(c *ui.Context) {
 				b.BorderColor(p.BorderStrong)
 				color = p.Text
 			}
+			a.fadeHover(b)
+			color = a.fadeColor(b, "fg", color)
 			b.Children(func() { Txt(c, "#"+t.Tag, FsXs, color).SingleLine().MinWidth(0) })
 			if b.Clicked() {
 				if on {

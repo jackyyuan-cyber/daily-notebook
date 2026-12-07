@@ -469,7 +469,9 @@ type railTile struct{}
 func (a *App) rail(c *ui.Context) {
 	p := a.P()
 	n := a.counts()
-	ui.Column(c.Key("rail")).Width(RailW).Shrink(0).Padding(8, 0).Gap(4).AlignItems(ui.Center).Background(p.BgRail).
+	// 1 DIP at the top centers the first tile on the column headers' line
+	// (TabsH 34 against a 32 tile).
+	ui.Column(c.Key("rail")).Width(RailW).Shrink(0).Padding(1, 0, 8, 0).Gap(4).AlignItems(ui.Center).Background(p.BgRail).
 		BorderWidth(0, 1, 0, 0).BorderColor(p.Border).Children(func() {
 		for _, m := range railModules {
 			b := a.railBtn(c.Key(m.Sec), m.Icon, m.Label, m.Label+"  "+m.Keys, 18, a.Section == m.Sec)
@@ -601,7 +603,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
 		if active && !drop && a.consoleMotion() {
-			a.selTile(c, r, "nav", Radius, false)
+			a.navTile(c, r)
 		}
 		if lead != nil {
 			lead(hovered)
