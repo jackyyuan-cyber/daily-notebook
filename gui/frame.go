@@ -75,7 +75,8 @@ func (a *App) workspace(c *ui.Context) {
 }
 
 // listCol is the module's list, its header included unless the 邮件
-// toolbar shows it. Collapsed, it keeps its state (scroll, a search typed).
+// toolbar shows it; 液态玻璃 has its own (glassListCol). Collapsed, it
+// keeps its state (scroll, a search typed).
 func (a *App) listCol(c *ui.Context, off, header bool) {
 	p := a.P()
 	sv := a.SectionView(a.Section)
@@ -84,9 +85,7 @@ func (a *App) listCol(c *ui.Context, off, header bool) {
 		bg = p.BgMain // .app.mac .list-col
 	}
 	col := ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(bg).AlignItems(ui.Stretch).Hidden(off)
-	if a.Layout() != LayoutGlass {
-		col.BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
-	}
+	col.BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
 	col.Children(func() {
 		if sv == nil {
 			return
@@ -95,10 +94,6 @@ func (a *App) listCol(c *ui.Context, off, header bool) {
 			a.ColHeaderCount(c, sv.ListTitle(), listCount(sv), func() { sv.ListActions(c) })
 		}
 		ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
-		if a.Layout() == LayoutGlass {
-			// The line between the list and the page starts under the toolbar row.
-			ui.Box(c).Absolute().Top(a.Layout().Titlebar()).Bottom(0).Right(0).Width(1).Background(p.Border).PassThrough()
-		}
 	})
 	if !off {
 		a.resizer(c, "list", &a.Prefs.ListW, 200, 560)
