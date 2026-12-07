@@ -54,6 +54,8 @@ type nativeDoc struct {
 	focusTitle          bool // a new note: the caret starts in its title
 	trashed             bool // moved to the trash, not left empty
 	slash               slashState
+	headings            []outlineHeading // the outline's, read at headingsAt
+	headingsAt          uint64
 }
 
 // empty reports whether the document holds nothing: no title, no text, no
@@ -127,6 +129,9 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
 		nd.images = a.nativeImages(doc.Text, textW)
 		a.nativeCards(doc.Text, textW)
+		// It opens at its top: a new Document has its caret at the end,
+		// which the editor would scroll to.
+		nd.rt.SetSelection(0, 0)
 		if note != nil {
 			nd.id = note.ID
 		}
@@ -245,7 +250,23 @@ func (a *App) toPage(nd *nativeDoc) {
 // in the page's column, with the buttons at the pane's top right.
 func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc, note *store.Note) {
 	p := a.P()
-	col := ui.Column(c.Key("native-" + pane)).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch).Background(p.BgMain)
+	// The pane: the text, and a note's outline to its right when shown and
+	// there is room for both (the page's doc-body, under 640 wide).
+	row := ui.Row(c.Key("native-" + pane)).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch).Background(p.BgMain)
+	outline := a.Outline && !nd.journal && !a.Focus && row.LayoutBounds().W > 640
+	row.Children(func() {
+		a.nativeColumn(c, pane, d, nd, note)
+		if outline {
+			a.nativeOutline(c, nd)
+		}
+		a.nativeActions(c, pane, nd, note)
+	})
+}
+
+// nativeColumn is the text's column, with its heading.
+func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc, note *store.Note) {
+	p := a.P()
+	col := ui.Column(c.Key("native-col-" + pane)).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch)
 	// The text's column: 720 wide less the page's padding of 48, or 1120 in
 	// 宽版, centered, the scroll bar at the pane's edge.
 	maxW := float32(720)
@@ -315,7 +336,6 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc,
 				a.nativeChanged(c, nd, false)
 			}
 		})
-		a.nativeActions(c, pane, nd, note)
 	})
 }
 

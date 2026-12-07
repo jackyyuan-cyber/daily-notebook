@@ -40,6 +40,13 @@ func (a *App) nativeActions(c *ui.Context, pane string, nd *nativeDoc, note *sto
 				if a.IconBtn(c.Key("wide"), icon, tip, CtlSm).Clicked() {
 					a.WideDoc = !a.WideDoc
 				}
+				tip = "显示目录"
+				if a.Outline {
+					tip = "隐藏目录"
+				}
+				if a.IconBtnOn(c.Key("outline"), "table-of-contents", tip, CtlSm, a.Outline).Clicked() {
+					a.Outline = !a.Outline
+				}
 			}
 			pinned := note.Pinned != 0
 			tip := "置顶"

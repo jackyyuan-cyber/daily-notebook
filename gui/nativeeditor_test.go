@@ -544,3 +544,66 @@ func TestNativeEditorQuickNote(t *testing.T) {
 		t.Errorf("the editor shows %q", s)
 	}
 }
+
+// TestNativeEditorOutline: 显示目录 shows a note's headings to the right of
+// its text, the one being read marked; a click scrolls to one.
+func TestNativeEditorOutline(t *testing.T) {
+	nativeOn(t)
+	for _, layout := range []Layout{LayoutConsole, LayoutGlass} {
+		for _, theme := range []string{"light", "dark"} {
+			a := newTestApp(t, layout, theme)
+			var blocks []string
+			for i, h := range []string{"背景", "方案", "风险", "排期"} {
+				level := 1 + i%2
+				blocks = append(blocks, `{"type":"heading","attrs":{"level":`+string(rune('0'+level))+`},"content":[{"type":"text","text":"`+h+`"}]}`)
+				for range 12 {
+					blocks = append(blocks, `{"type":"paragraph","content":[{"type":"text","text":"这一段写`+h+`的细节，足够长，占一行。"}]}`)
+				}
+				if i == 0 {
+					blocks = append(blocks, `{"type":"codeBlock","attrs":{"language":"go"},"content":[{"type":"text","text":"func main() {\n\tfmt.Println(\"你好\", 42) // 打招呼\n}"}]}`)
+				}
+			}
+			doc := `{"type":"doc","content":[` + strings.Join(blocks, ",") + `]}`
+			id, _ := a.Store.CreateNote(store.NewNote{Title: "方案评审"})
+			_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "x", OpenTasks: []string{}})
+			a.Go(SecNotes)
+			a.OpenNote(id, false)
+			a.Outline = true
+			tt := newTester(a)
+			tt.Frame()
+			tt.Frame()
+			for _, s := range []string{"目录", "背景", "方案", "风险", "排期"} {
+				if !tt.HasText(s) {
+					t.Fatalf("%s/%s: no %q in %q", layout, theme, s, tt.Texts())
+				}
+			}
+			snapshot(t, tt, "native-outline-"+string(layout)+"-"+theme)
+			if layout != LayoutConsole || theme != "light" {
+				continue
+			}
+			nd := a.nativeDocs()["note:"+id]
+			if cur := outlineCurrent(nd.headings, nd.rt.VisibleParagraphs()); cur != 0 {
+				t.Errorf("at the top the outline marks %d", cur)
+			}
+			if err := tt.Click("方案"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Advance(time.Second)
+			tt.Frame()
+			tt.Frame()
+			if cur := outlineCurrent(nd.headings, nd.rt.VisibleParagraphs()); cur != 1 {
+				t.Errorf("after a click on 方案 the outline marks %d", cur)
+			}
+			snapshot(t, tt, "native-outline-scrolled")
+
+			// 隐藏目录 hides it.
+			clickAccess(t, tt, "隐藏目录")
+			if a.Outline {
+				t.Error("隐藏目录 left the outline on")
+			}
+			if tt.HasText("排期") {
+				t.Errorf("the outline shows: %q", tt.Texts())
+			}
+		}
+	}
+}
