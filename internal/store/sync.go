@@ -206,22 +206,29 @@ func (s *Store) RowsChangedSince(table string, since int64) ([]Row, error) {
 
 // SyncState is what a row looked like at its last sync: the remote ETag
 // seen and the updated_at agreed on. A row is dirty when updated_at > Base.
+// Trail is the remote versions that one was made from, as the sync engine
+// wrote it (a JSON list of ETags); "" when that is not known.
 type SyncState struct {
-	Tbl  string `json:"tbl"`
-	ID   string `json:"id"`
-	Etag string `json:"etag"`
-	Base int64  `json:"base"`
+	Tbl   string `json:"tbl"`
+	ID    string `json:"id"`
+	Etag  string `json:"etag"`
+	Base  int64  `json:"base"`
+	Trail string `json:"trail"`
 }
 
 // SyncStates is every row's sync state.
 func (s *Store) SyncStates() ([]SyncState, error) {
-	return queryAll[SyncState](s, `SELECT tbl, id, etag, base FROM sync_state`)
+	return queryAll[SyncState](s, `SELECT tbl, id, etag, base, COALESCE(trail, '') AS trail FROM sync_state`)
 }
 
 // SetSyncState records a row's sync state.
 func (s *Store) SetSyncState(st SyncState) error {
-	_, err := s.lockedExec(`INSERT INTO sync_state(tbl, id, etag, base) VALUES (?, ?, ?, ?)
-       ON CONFLICT(tbl, id) DO UPDATE SET etag = excluded.etag, base = excluded.base`, st.Tbl, st.ID, st.Etag, st.Base)
+	var trail any
+	if st.Trail != "" {
+		trail = st.Trail
+	}
+	_, err := s.lockedExec(`INSERT INTO sync_state(tbl, id, etag, base, trail) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(tbl, id) DO UPDATE SET etag = excluded.etag, base = excluded.base, trail = excluded.trail`, st.Tbl, st.ID, st.Etag, st.Base, trail)
 	return err
 }
 

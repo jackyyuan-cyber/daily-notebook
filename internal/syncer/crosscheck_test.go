@@ -3,7 +3,9 @@ package syncer
 // Replays testdata/crosscheck.json, recorded from the TypeScript engine by
 // testdata/crosscheck.ts, with the Go engine: every sync's counts, the
 // remote objects (keys, ETags and bodies) and both devices' tables must come
-// out the same, byte for byte.
+// out the same, byte for byte. The TypeScript engine wrote no trail
+// (trail.go), so the two fields the Go engine ends a body with are left out
+// of the comparison, and of the ETags, which hash the body.
 
 import (
 	"context"
@@ -12,6 +14,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,6 +22,11 @@ import (
 
 	"daily-notebook/internal/store"
 )
+
+var trailEnd = regexp.MustCompile(`,"sync_sum":"[0-9a-f]+","sync_trail":\[[^\]]*\]\}$`)
+
+// untrailed is a body as the TypeScript engine wrote it: without the trail.
+func untrailed(body string) string { return trailEnd.ReplaceAllString(body, "}") }
 
 type ccStep struct {
 	Op       string            `json:"op"`
@@ -163,7 +171,7 @@ func TestCrossCheckWithTypeScriptEngine(t *testing.T) {
 	var clock int64
 	ids := 0
 	remote := newMemRemote()
-	remote.id, remote.hashEtags = "remote-1", true
+	remote.id, remote.hashEtags, remote.etagBody = "remote-1", true, untrailed
 	devs := map[string]*device{"a": newDevice(t), "b": newDevice(t)}
 	syncs, checks := 0, 0
 	for i, s := range fx.Steps {
@@ -182,7 +190,7 @@ func TestCrossCheckWithTypeScriptEngine(t *testing.T) {
 			}
 		case "newRemote":
 			remote = newMemRemote()
-			remote.id, remote.hashEtags = s.ID, true
+			remote.id, remote.hashEtags, remote.etagBody = s.ID, true, untrailed
 		case "sync":
 			syncs++
 			r, err := Run(context.Background(), devs[s.Dev].st, remote, Options{
@@ -214,7 +222,7 @@ func TestCrossCheckWithTypeScriptEngine(t *testing.T) {
 			var got [][3]string
 			for _, k := range remote.keys {
 				o := remote.objects[k]
-				got = append(got, [3]string{k, o.etag, o.body})
+				got = append(got, [3]string{k, o.etag, untrailed(o.body)})
 			}
 			slices.SortFunc(got, func(x, y [3]string) int { return strings.Compare(x[0], y[0]) })
 			if len(got) != len(want.Remote) {

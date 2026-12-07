@@ -128,6 +128,8 @@ var secrets = mygo.Secrets
 type backend interface {
 	list(ctx context.Context, prefix string) ([]RemoteObject, error)
 	get(ctx context.Context, key string) ([]byte, error)
+	// getTagged is get with the ETag of the object it returned.
+	getTagged(ctx context.Context, key string) ([]byte, string, error)
 	put(ctx context.Context, key string, data []byte) (string, error)
 	del(ctx context.Context, key string) error
 	// keys lists every object under the prefix, relative to it.
@@ -478,22 +480,22 @@ func (c *Cloud) checkMoved(ctx context.Context, be backend) error {
 	return movedError{to: to}
 }
 
-// Get downloads and decrypts an object.
-func (c *Cloud) Get(ctx context.Context, key string) (string, error) {
+// Get downloads and decrypts an object, and returns its ETag with it.
+func (c *Cloud) Get(ctx context.Context, key string) (body, etag string, err error) {
 	be, k, err := c.active()
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	data, err := be.get(ctx, dataDir+key)
+	data, etag, err := be.getTagged(ctx, dataDir+key)
 	if err != nil {
-		return "", friendly(err)
+		return "", "", friendly(err)
 	}
 	if k != nil {
 		if data, err = open(k, data); err != nil {
-			return "", fmt.Errorf("解密 %s 失败：%w", key, err)
+			return "", "", fmt.Errorf("解密 %s 失败：%w", key, err)
 		}
 	}
-	return string(data), nil
+	return string(data), etag, nil
 }
 
 // Put encrypts and uploads an object, returning its new ETag.
@@ -620,15 +622,21 @@ func (b *cosBackend) list(ctx context.Context, sub string) ([]RemoteObject, erro
 }
 
 func (b *cosBackend) get(ctx context.Context, key string) ([]byte, error) {
+	data, _, err := b.getTagged(ctx, key)
+	return data, err
+}
+
+func (b *cosBackend) getTagged(ctx context.Context, key string) ([]byte, string, error) {
 	resp, err := b.c.Object.Get(ctx, b.prefix+key, nil)
 	if err != nil {
 		if cos.IsNotFoundError(err) {
-			return nil, errNotFound
+			return nil, "", errNotFound
 		}
-		return nil, err
+		return nil, "", err
 	}
 	defer resp.Body.Close()
-	return io.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
+	return data, strings.Trim(resp.Header.Get("ETag"), `"`), err
 }
 
 func (b *cosBackend) put(ctx context.Context, key string, data []byte) (string, error) {

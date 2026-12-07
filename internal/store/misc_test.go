@@ -131,7 +131,7 @@ func TestSyncPrimitives(t *testing.T) {
 	ok(t, s.SetNoteTitle(n, "edited"))
 	dirty = must[[]Row](t)(s.DirtyRows("notes"))
 	eq(t, dirty[0]["synced"], any(int64(1)))
-	eq(t, must[[]SyncState](t)(s.SyncStates()), []SyncState{{"notes", n, "e1", row["updated_at"].(int64)}})
+	eq(t, must[[]SyncState](t)(s.SyncStates()), []SyncState{{"notes", n, "e1", row["updated_at"].(int64), ""}})
 
 	// A row as it arrives from JSON.
 	var wire Row

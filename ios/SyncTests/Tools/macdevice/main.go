@@ -151,12 +151,12 @@ func (r *memRemote) List(context.Context) (syncer.Listing, error) {
 	return l, nil
 }
 
-func (r *memRemote) Get(_ context.Context, key string) (string, error) {
+func (r *memRemote) Get(_ context.Context, key string) (string, string, error) {
 	body, ok := r.objects[key]
 	if !ok {
-		return "", errors.New("not found " + key)
+		return "", "", errors.New("not found " + key)
 	}
-	return body, nil
+	return body, r.etags[key], nil
 }
 
 func (r *memRemote) Put(_ context.Context, key, body string) (string, error) {
@@ -398,9 +398,10 @@ func (r dirRemote) List(context.Context) (syncer.Listing, error) {
 	return l, err
 }
 
-func (r dirRemote) Get(_ context.Context, key string) (string, error) {
+func (r dirRemote) Get(_ context.Context, key string) (string, string, error) {
 	b, err := os.ReadFile(r.data(key))
-	return string(b), err
+	sum := md5.Sum(b)
+	return string(b), hex.EncodeToString(sum[:]), err
 }
 
 func (r dirRemote) Put(_ context.Context, key, body string) (string, error) {

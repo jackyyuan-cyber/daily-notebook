@@ -414,7 +414,7 @@ func TestFieldsOfANewerVersionTravelBackUntouched(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	text := p.remote.objects["todos/t1.json"].body
-	if !strings.Contains(text, `"title":"Buy oat milk"`) || !strings.HasSuffix(text, `,"remind_at":1700000000000,"tags":["a",{"b":1}]}`) {
+	if !strings.Contains(text, `"title":"Buy oat milk"`) || !strings.Contains(text, `"deleted_at":null,"remind_at":1700000000000,"tags":["a",{"b":1}],"sync_sum":"`) {
 		t.Fatal(text)
 	}
 }

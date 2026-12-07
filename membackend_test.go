@@ -75,6 +75,14 @@ func (b *memBackend) get(_ context.Context, key string) ([]byte, error) {
 	return bytes.Clone(v), nil
 }
 
+func (b *memBackend) getTagged(ctx context.Context, key string) ([]byte, string, error) {
+	data, err := b.get(ctx, key)
+	if err != nil {
+		return nil, "", err
+	}
+	return data, memETag(data), nil
+}
+
 func (b *memBackend) put(_ context.Context, key string, data []byte) (string, error) {
 	b.s.mu.Lock()
 	defer b.s.mu.Unlock()

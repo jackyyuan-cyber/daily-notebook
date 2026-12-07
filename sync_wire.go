@@ -28,7 +28,9 @@ func (r cloudRemote) List(ctx context.Context) (syncer.Listing, error) {
 	return out, nil
 }
 
-func (r cloudRemote) Get(ctx context.Context, key string) (string, error) { return r.c.Get(ctx, key) }
+func (r cloudRemote) Get(ctx context.Context, key string) (string, string, error) {
+	return r.c.Get(ctx, key)
+}
 func (r cloudRemote) Put(ctx context.Context, key, body string) (string, error) {
 	return r.c.Put(ctx, key, body)
 }

@@ -81,10 +81,10 @@ func TestMigrationsFreshAndIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	s, err := OpenIn(dir)
 	ok(t, err)
-	eq(t, must[int](t)(s.schemaVersion()), 12)
-	eq(t, SchemaVersion(), 12)
+	eq(t, must[int](t)(s.schemaVersion()), 13)
+	eq(t, SchemaVersion(), 13)
 	eq(t, count(t, s, `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name LIKE '%_clock'`), int64(11))
-	eq(t, must[string](t)(func() (string, error) { v, _, err := s.GetMeta("schema_version"); return v, err }()), "12")
+	eq(t, must[string](t)(func() (string, error) { v, _, err := s.GetMeta("schema_version"); return v, err }()), "13")
 	jm := must[sqlite.Rows](t)(s.query(`PRAGMA journal_mode`))
 	eq(t, jm.Values[0][0], any("wal"))
 	ok(t, s.Close())
@@ -92,7 +92,7 @@ func TestMigrationsFreshAndIdempotent(t *testing.T) {
 	s, err = OpenIn(dir)
 	ok(t, err)
 	defer s.Close()
-	eq(t, must[int](t)(s.schemaVersion()), 12)
+	eq(t, must[int](t)(s.schemaVersion()), 13)
 }
 
 func TestMigrationUpgradeFromOlderVersion(t *testing.T) {
@@ -114,7 +114,7 @@ func TestMigrationUpgradeFromOlderVersion(t *testing.T) {
 	s, err := Open(path)
 	ok(t, err)
 	defer s.Close()
-	eq(t, must[int](t)(s.schemaVersion()), 12)
+	eq(t, must[int](t)(s.schemaVersion()), 13)
 	n := must[*Note](t)(s.GetNote("n1"))
 	eq(t, *n.Thumb, "att:a1") // backfilled on open
 	eq(t, n.ImageCount, int64(1))
@@ -137,7 +137,7 @@ func TestDatabaseMigratedByTypeScriptIsUpToDate(t *testing.T) {
 	ok(t, err)
 	_, err = db.Execute(context.Background(), `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`)
 	ok(t, err)
-	_, err = db.Execute(context.Background(), `INSERT INTO meta VALUES ('schema_version', '12')`)
+	_, err = db.Execute(context.Background(), `INSERT INTO meta VALUES ('schema_version', '13')`)
 	ok(t, err)
 	_, err = db.Execute(context.Background(), `CREATE TABLE notes (id TEXT PRIMARY KEY, thumb TEXT, content TEXT)`)
 	ok(t, err)

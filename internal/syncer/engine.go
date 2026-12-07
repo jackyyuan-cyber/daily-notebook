@@ -23,11 +23,22 @@
 // counts as unsynced; and fields a newer version wrote that this one does not
 // know are kept in sync_extra and sent back with the row.
 //
+// A third keeps two devices that sync at the same moment from losing them.
+// The remote cannot refuse an upload over an object that changed since this
+// device listed it, so such an upload replaces a version its writer never
+// saw. Every uploaded row therefore carries its trail: the ETags of the
+// remote versions it was made from, newest first (sync_trail). A device
+// that downloads a row whose trail passes one of its own version's
+// ancestors without passing its own version knows the writer had not seen
+// it, and treats the row as changed on both sides even though nothing here
+// is unsent. See trail.go.
+//
 // Other devices (the TypeScript app, the iOS app) read the same objects, so
-// the format is the TypeScript engine's byte for byte: the same keys, rows
-// written by JSON.stringify (see jsjson.go) with the columns in the order of
-// store.SyncTables and unknown fields after them in sorted order, attachment
-// bytes as standard base64, and the same ETag / base bookkeeping.
+// the format is the TypeScript engine's byte for byte but for the trail:
+// the same keys, rows written by JSON.stringify (see jsjson.go) with the
+// columns in the order of store.SyncTables, unknown fields after them in
+// sorted order and then sync_sum and sync_trail, attachment bytes as
+// standard base64, and the same ETag / base bookkeeping.
 package syncer
 
 import (
@@ -64,7 +75,9 @@ type Listing struct {
 // or a fake in tests. Keys are relative to the data folder.
 type Remote interface {
 	List(ctx context.Context) (Listing, error)
-	Get(ctx context.Context, key string) (string, error)
+	// Get returns an object's body and the ETag of what it returned, which
+	// is newer than the listing's when the object was replaced since.
+	Get(ctx context.Context, key string) (body, etag string, err error)
 	// Put stores an object and returns its new ETag.
 	Put(ctx context.Context, key, body string) (string, error)
 	// Delete removes an object; a missing one is fine.
@@ -112,6 +125,9 @@ func KeyOf(table, id string) string { return table + "/" + id + ".json" }
 type rowState struct {
 	etag string
 	base int64
+	// trail is the remote versions the one at etag was made from; nil when
+	// that is not known.
+	trail []string
 }
 
 // pool runs fn over items with up to size at once; the first error stops
@@ -230,7 +246,7 @@ func extraOf(table string, row *Obj) *Obj {
 	sort.SliceStable(keys, func(i, j int) bool { return lessUTF16(keys[i], keys[j]) })
 	out := NewObj()
 	for _, k := range keys {
-		if !slices.Contains(known, k) {
+		if !slices.Contains(known, k) && k != trailField && k != sumField {
 			v, _ := row.Get(k)
 			out.Set(k, v)
 		}
@@ -284,7 +300,9 @@ func adoptKnownExtras(st *store.Store) error {
 				set[c] = values[c]
 			}
 		}
-		if len(set) == 0 {
+		// A trail kept by a version that did not know trails says nothing
+		// about the row as it is now.
+		if len(set) == 0 && !extra.Has(trailField) && !extra.Has(sumField) {
 			continue
 		}
 		if err := st.UpdateRowColumns(r.Tbl, r.ID, set); err != nil {
@@ -392,7 +410,7 @@ func Run(ctx context.Context, st *store.Store, remote Remote, opts Options) (Res
 		if _, ok := state[k]; !ok {
 			stateOrder = append(stateOrder, k)
 		}
-		state[k] = rowState{s.Etag, s.Base}
+		state[k] = rowState{s.Etag, s.Base, decodeTrail(s.Trail)}
 	}
 	purgedRows, err := st.PurgedRows()
 	if err != nil {
@@ -416,9 +434,12 @@ func Run(ctx context.Context, st *store.Store, remote Remote, opts Options) (Res
 	done, total := 0, len(toPull)
 	err = pool(toPull, conc, func(o listed) error {
 		k := o.tbl + "/" + o.id
-		body, err := remote.Get(ctx, KeyOf(o.tbl, o.id))
+		body, etag, err := remote.Get(ctx, KeyOf(o.tbl, o.id))
 		if err != nil {
 			return err
+		}
+		if etag == "" {
+			etag = o.etag
 		}
 		remoteRow, err := ParseObj(body)
 		if err != nil {
@@ -456,7 +477,9 @@ func Run(ctx context.Context, st *store.Store, remote Remote, opts Options) (Res
 			// Nothing to do; just remember the ETag.
 		default:
 			lUpdated := toNumber(local["updated_at"])
-			localDirty := !hasBase || lUpdated > float64(s.base)
+			// Unsent here, or written over what this device last synced by
+			// someone who had not seen it: changed on both sides.
+			localDirty := !hasBase || lUpdated > float64(s.base) || unseen(remoteRow, s)
 			if !localDirty {
 				if err := upsert(st, o.tbl, remoteRow); err != nil {
 					return err
@@ -494,8 +517,8 @@ func Run(ctx context.Context, st *store.Store, remote Remote, opts Options) (Res
 			return err
 		}
 		// Base is what the remote holds now: a newer local row still uploads.
-		ns := rowState{o.etag, baseOf(rUpdated)}
-		if err := st.SetSyncState(store.SyncState{Tbl: o.tbl, ID: o.id, Etag: ns.etag, Base: ns.base}); err != nil {
+		ns := rowState{etag, baseOf(rUpdated), trailIn(remoteRow)}
+		if err := st.SetSyncState(store.SyncState{Tbl: o.tbl, ID: o.id, Etag: ns.etag, Base: ns.base, Trail: encodeTrail(ns.trail)}); err != nil {
 			return err
 		}
 		mu.Lock()
@@ -575,11 +598,18 @@ func Run(ctx context.Context, st *store.Store, remote Remote, opts Options) (Res
 				v, _ := extra.Get(k)
 				body.Set(k, v)
 			}
+			mu.Lock()
+			s, synced := state[tbl+"/"+id]
+			mu.Unlock()
+			trail, err := sign(body, s, synced)
+			if err != nil {
+				return err
+			}
 			etag, err := remote.Put(ctx, KeyOf(tbl, id), Stringify(body))
 			if err != nil {
 				return err
 			}
-			if err := st.SetSyncState(store.SyncState{Tbl: tbl, ID: id, Etag: etag, Base: baseOf(toNumber(row["updated_at"]))}); err != nil {
+			if err := st.SetSyncState(store.SyncState{Tbl: tbl, ID: id, Etag: etag, Base: baseOf(toNumber(row["updated_at"])), Trail: encodeTrail(trail)}); err != nil {
 				return err
 			}
 			mu.Lock()

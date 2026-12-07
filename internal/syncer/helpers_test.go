@@ -75,6 +75,8 @@ type memRemote struct {
 	n       int
 	// hashEtags makes ETags depend on the body only (the cross-check).
 	hashEtags bool
+	// etagBody, when set, is what of a body its hashed ETag covers.
+	etagBody func(body string) string
 }
 
 type memObject struct{ body, etag string }
@@ -103,14 +105,14 @@ func (r *memRemote) List(context.Context) (Listing, error) {
 	return l, nil
 }
 
-func (r *memRemote) Get(_ context.Context, key string) (string, error) {
+func (r *memRemote) Get(_ context.Context, key string) (string, string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	o, ok := r.objects[key]
 	if !ok {
-		return "", errors.New("not found " + key)
+		return "", "", errors.New("not found " + key)
 	}
-	return o.body, nil
+	return o.body, o.etag, nil
 }
 
 func (r *memRemote) Put(_ context.Context, key, body string) (string, error) {
@@ -119,7 +121,11 @@ func (r *memRemote) Put(_ context.Context, key, body string) (string, error) {
 	r.log = append(r.log, "put:"+key)
 	var etag string
 	if r.hashEtags {
-		h := sha256.Sum256([]byte(body))
+		hashed := body
+		if r.etagBody != nil {
+			hashed = r.etagBody(body)
+		}
+		h := sha256.Sum256([]byte(hashed))
 		etag = "e" + hex.EncodeToString(h[:6])
 	} else {
 		r.n++

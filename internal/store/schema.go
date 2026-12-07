@@ -210,6 +210,11 @@ var migrations = [][]string{
 		`CREATE INDEX IF NOT EXISTS notes_live_folder ON notes(kind, folder_id) WHERE deleted_at IS NULL AND folder_id IS NOT NULL`,
 		`CREATE INDEX IF NOT EXISTS notes_live_tags ON notes(kind, tags) WHERE deleted_at IS NULL AND tags <> ''`,
 	},
+	{
+		// The remote versions a synced row was made from (a JSON list of
+		// ETags, newest first); NULL when that is not known.
+		`ALTER TABLE sync_state ADD COLUMN trail TEXT`,
+	},
 }
 
 // clockTables are the tables migration 11 gives an updated_at clock trigger.
