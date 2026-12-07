@@ -289,7 +289,7 @@ func (a *App) glassAppear(c *ui.Context, e ui.Element, panel bool) {
 	from := ui.Pose{Fade: 1}
 	if panel {
 		from.Scale, from.Y = 0.97, -4
-		e.Radius(GlassRadius)
+		e.Radius(GlassRadius).Clip()
 	}
 	glassEnter(c, e, from, glassPop)
 }
