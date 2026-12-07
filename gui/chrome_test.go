@@ -551,7 +551,7 @@ func TestMailBars(t *testing.T) {
 	f := newChromeApp(t, LayoutMail, "light")
 	a := f.a
 	tt := chromeTester(a)
-	if !tt.HasText("搜索全部内容") || !tt.HasText("笔记 / 旅行") || !tt.HasText("1280 字 · 已保存") {
+	if !tt.HasText("搜索全部内容") || !tt.HasText("1280 字 · 已保存") {
 		t.Errorf("mail bars: %q", tt.Texts())
 	}
 	a.PanelCollapsed = true

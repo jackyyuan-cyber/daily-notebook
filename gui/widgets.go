@@ -132,13 +132,13 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 			on := *value == o.Value
 			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(RadiusSm).Disabled(o.Disabled)
 			color := p.Text2
-			console := a.consoleMotion()
+			glide := a.consoleMotion() || a.Layout() == LayoutMail // the thumb slides (segThumb)
 			ring := p.Border
 			if p.Dark {
 				ring = p.BorderStrong
 			}
 			if on {
-				if !console {
+				if !glide {
 					b.Background(p.BgMain).Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
 				}
 				color = p.Text
@@ -147,7 +147,7 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 			}
 			color = a.fadeColor(b, "fg", color)
 			b.Children(func() {
-				if on && console {
+				if on && glide {
 					segThumb(a, c, b, value, ring)
 				}
 				if o.Icon != "" {
@@ -279,6 +279,12 @@ func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
 	}
 	console := a.consoleMotion()
 	switch {
+	case a.Layout() == LayoutMail:
+		r.Children(func() {
+			a.mailRowLook(c, r, active, Radius)
+			children()
+		})
+		return r
 	case active && console:
 		// The console's selection is a tile sliding from row to row (selTile).
 	case active:
@@ -317,6 +323,10 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	case active && a.Layout() == LayoutGlass:
 		r.Background(p.GlassSel)
 		color, iconColor = p.Text, p.Accent
+	case a.Layout() == LayoutMail:
+		if active {
+			color, iconColor = p.Text, p.Accent
+		}
 	case active && a.consoleMotion():
 		color, iconColor = p.Text, p.Accent
 	case active:
@@ -329,7 +339,10 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	a.fadeHover(r)
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
-		if active && a.consoleMotion() {
+		switch {
+		case a.Layout() == LayoutMail:
+			a.mailRowLook(c, r, active, Radius)
+		case active && a.consoleMotion():
 			a.navTile(c, r, "nav")
 		}
 		if icon != "" {

@@ -582,10 +582,20 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		color = p.Text3
 	}
 	weight := 400
+	mail := a.Layout() == LayoutMail
 	switch {
 	case drop:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.Accent)
 		color, iconColor = p.Accent, p.Accent
+	case mail:
+		// 邮件: the selection glides between rows, no hover fill (layout_mail.go).
+		if active {
+			color, weight = p.Text, 500
+			r.ZIndex(-1) // the selection glides under the other rows (mailSel)
+		} else if r.Pressed() {
+			r.Background(a.macTone().Hover)
+		}
+		r.Transition(mailHoverT)
 	case active && look.mac && glass:
 		r.Background(p.GlassSel)
 		color, weight = p.Text, 500
@@ -606,7 +616,10 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 	a.fadeHover(r)
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
-		if active && !drop && a.consoleMotion() {
+		switch {
+		case mail && active && !drop:
+			a.mailSel(c, "side", a.macTone().Sel, Radius)
+		case active && !drop && a.consoleMotion():
 			a.navTile(c, r, "nav")
 		}
 		if lead != nil {
@@ -706,6 +719,9 @@ func (a *App) macSidebar(c *ui.Context, width float32) {
 	n := a.counts()
 	side.Children(func() {
 		top, inset := layout.Titlebar(), insetLeft(c, 0)+8
+		if layout == LayoutMail {
+			top = MailBarH
+		}
 		if glass {
 			top -= 2 * GlassGap
 			inset = max(8, inset-GlassGap)
@@ -802,75 +818,6 @@ func (a *App) footStatus(c *ui.Context) {
 }
 
 // ---------- 邮件 and the documents' bars ----------
-
-// mailToolbar is 邮件's toolbar across everything right of the sidebar: the
-// list's own header over the list, then the page's view buttons and search.
-func (a *App) mailToolbar(c *ui.Context) {
-	p := a.P()
-	sv := a.SectionView(a.Section)
-	collapsed := a.PanelCollapsed || a.Focus
-	bar := ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).AlignItems(ui.Center).Background(p.BgMain).
-		BorderWidth(0, 0, 1, 0).BorderColor(p.Border).DragWindow()
-	if collapsed {
-		bar.Padding(0, 0, 0, insetLeft(c, 0)+8)
-	}
-	bar.Children(func() {
-		if a.PanelCollapsed && !a.Focus {
-			if a.toolBtn(c, "panel-left", "显示边栏和列表  ⌘\\", shapeSm, false).Clicked() {
-				a.PanelCollapsed = false
-			}
-		}
-		ui.Row(c).Width(a.Prefs.ListW).Shrink(0).FillHeight().ClipX().Hidden(collapsed).AlignItems(ui.Stretch).Children(func() {
-			if sv != nil {
-				a.ColHeader(c, sv.ListTitle(), func() { sv.ListActions(c) }).Grow(1).MinWidth(0)
-			}
-		})
-		ui.Row(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 8).Gap(2).AlignItems(ui.Center).Children(func() {
-			if a.PanelCollapsed {
-				a.crumbs(c, true)
-			}
-			ui.Spacer(c)
-			if isDocSection(a.Section) {
-				a.splitFocusBtns(c, shapeSm)
-			}
-			a.searchBox(c, "搜索全部内容", 220).Margin(0, 0, 0, 8)
-		})
-	})
-}
-
-// mailPathBar is 邮件's path bar under the page: where the document lives,
-// its words, its state.
-func (a *App) mailPathBar(c *ui.Context) {
-	p := a.P()
-	d := a.docFor("main")
-	var place string
-	switch d.Kind {
-	case "journal":
-		place = "日记 / " + store.LongDate(d.Date)
-	case "note":
-		place = "笔记 / 未归档"
-		if a.Store != nil {
-			n := Load(a, "note:"+d.ID, func() (*store.Note, error) { return a.Store.GetNote(d.ID) })
-			if n != nil && n.FolderID != nil {
-				if f := a.folderTree().ByID[*n.FolderID]; f != nil {
-					place = "笔记 / " + f.PathLabel()
-				}
-			}
-		}
-	}
-	ui.Row(c).Height(StatusH).Shrink(0).Padding(0, 12).Gap(6).AlignItems(ui.Center).BorderWidth(1, 0, 0, 0).BorderColor(p.Border).Children(func() {
-		if place != "" {
-			ui.Row(c).Gap(4).MinWidth(0).Shrink(1).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, Icon("folder")).Size(12, 12).Shrink(0).TextColor(p.Text3)
-				Txt(c, place, FsXs, p.Text3).SingleLine().MinWidth(0)
-			})
-		}
-		ui.Spacer(c)
-		if a.Doc != nil {
-			Txt(c, a.docStateText(), FsXs, p.Text3).NoWrap().FontFeatures("tnum")
-		}
-	})
-}
 
 // docState is the document's word count and save state, as the status bar
 // has them, for the macOS layouts' toolbars.
