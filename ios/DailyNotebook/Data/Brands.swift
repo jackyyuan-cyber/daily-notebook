@@ -1,5 +1,5 @@
 // Well-known subscriptions, recognized by name, as on the Mac
-// (src/features/ledger/brands.tsx): each has a tile, the category its charges
+// (gui/brands.go; written from ios/tools/ledger/brands.tsx): each has a tile, the category its charges
 // go to, and the currency it is usually billed in. The table itself is in
 // BrandTable.swift.
 import Foundation

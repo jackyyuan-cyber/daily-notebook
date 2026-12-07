@@ -80,7 +80,6 @@ internal/syncer/        同步引擎与调度
 internal/sharer/        分享：发布 / 撤下 / 自动更新；internal/sharerender 把笔记渲染成静态网页
 internal/mcptools/      MCP 服务端：JSON-RPC、全部工具、笔记 ↔ Markdown
 internal/categories/    记账分类（categories.json）
-src/                    旧的 TypeScript 实现只留下 iOS 同步互通测试和 ios/tools/brands.ts 还在用的几个文件（同步引擎、表结构、品牌与分类表）
 design/                 交互原型；界面有工作台 / 备忘录 / 邮件 / 液态玻璃四种布局（设置 → 通用）
 ```
 

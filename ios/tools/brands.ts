@@ -1,12 +1,12 @@
 // Writes the iOS app's copy of the subscription brands from the Mac app's
-// table (src/features/ledger/brands.tsx): the Swift table, one template image
+// table (ios/tools/ledger/brands.tsx): the Swift table, one template image
 // per logo, and one image in its own colours per mark of brandMarks.ts. Run
 // after that table changes:
 //
 //   bun ios/tools/brands.ts
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRANDS, KINDS } from "../../src/features/ledger/brands";
+import { BRANDS, KINDS } from "./ledger/brands";
 
 const app = join(import.meta.dir, "../DailyNotebook");
 const assets = join(app, "Assets.xcassets/Brands");
@@ -85,10 +85,10 @@ for (const b of BRANDS) {
 
 writeFileSync(
   join(app, "Data/BrandTable.swift"),
-  `// Written by ios/tools/brands.ts from src/features/ledger/brands.tsx; edit
+  `// Written by ios/tools/brands.ts from ios/tools/ledger/brands.tsx; edit
 // that table and run the tool again. Logos are simple-icons paths (CC0) as
 // template images in Assets/Brands; the art-… images are the marks of
-// src/features/ledger/brandMarks.ts, which says where each comes from. The
+// ios/tools/ledger/brandMarks.ts, which says where each comes from. The
 // marks belong to their owners.
 extension Brand {
     /// The shelves the apps are picked from, in order.

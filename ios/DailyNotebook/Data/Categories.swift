@@ -1,5 +1,5 @@
 // Ledger categories, the same keys as the Mac app
-// (src/features/ledger/categories.ts): a group (餐饮) and its subcategories
+// (internal/categories/categories.json): a group (餐饮) and its subcategories
 // (午餐). A record stores one key, a group's or a sub's.
 import Foundation
 

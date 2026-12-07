@@ -1,5 +1,5 @@
-// Package categories is the ledger's category tree (src/features/ledger/
-// categories.ts): two levels, a group (餐饮) and its subcategories (午餐). A
+// Package categories is the ledger's category tree (ported from
+// ios/tools/ledger/categories.ts): two levels, a group (餐饮) and its subcategories (午餐). A
 // record stores one key, a group's ("未细分") or a sub's. Keys are unique
 // across both levels and both types, and the old flat keys (food, snack,
 // salary…) are kept as groups or subs, so old records still resolve.

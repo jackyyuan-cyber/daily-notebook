@@ -6,20 +6,20 @@ iOS 同步代码在 `ios/DailyNotebook/Sync/`。这个 SwiftPM 包把其中不�
 cd ios/SyncTests && swift test
 ```
 
-不带任何环境变量时，跑的是：引擎用例（对照 `src/sync/engine.test.ts`）、线格式、加解密、连接流程，以及用仓库里的固定样本做的跨端对照。下面三组变量各打开一部分额外检查。
+不带任何环境变量时，跑的是：引擎用例（对照 `internal/syncer/engine_test.go`）、线格式、加解密、连接流程，以及用仓库里的固定样本做的跨端对照。下面三组变量各打开一部分额外检查。
 
 ## 和 Mac 端代码互相对照
 
 `Tests/SyncCoreTests/Fixtures/` 里的两个样本是 Mac 端的真实代码生成的：
 
-- `mac-objects.json`：`src/sync/engine.ts` 上传的 75 个对象。iOS 拉下来再传上去，必须逐字节相同。
+- `mac-objects.json`：Mac 端同步引擎（`internal/syncer`）上传的 75 个对象。iOS 拉下来再传上去，必须逐字节相同。
 - `go-fixture.json`：Go 端生成的 `sync.json`、密钥、密封的记录和文件流、COS 签名。
 
 Mac 端格式有变动时重新生成（在仓库根目录执行）：
 
 ```bash
 mkdir -p /tmp/dn-interop/go /tmp/dn-interop/swift
-bun ios/SyncTests/Tools/ts-write.ts ios/SyncTests/Tests/SyncCoreTests/Fixtures/mac-objects.json
+go run ./ios/SyncTests/Tools/macdevice write ios/SyncTests/Tests/SyncCoreTests/Fixtures/mac-objects.json
 cp ios/SyncTests/Tools/mac_interop_test.go.txt zz_ios_interop_test.go
 DN_IOS_OUT=/tmp/dn-interop/go go test -run TestIOSInteropWrite -count=1 .
 cp /tmp/dn-interop/go/fixture.json ios/SyncTests/Tests/SyncCoreTests/Fixtures/go-fixture.json
@@ -30,7 +30,7 @@ cp /tmp/dn-interop/go/fixture.json ios/SyncTests/Tests/SyncCoreTests/Fixtures/go
 ```bash
 cd ios/SyncTests && DN_IOS_INTEROP_IN=/tmp/dn-interop/go DN_IOS_INTEROP_OUT=/tmp/dn-interop/swift swift test
 cd ../.. && DN_IOS_IN=/tmp/dn-interop/swift go test -run TestIOSInteropVerify -count=1 .
-bun ios/SyncTests/Tools/ts-verify.ts /tmp/dn-interop/swift/objects.json
+go run ./ios/SyncTests/Tools/macdevice verify /tmp/dn-interop/swift/objects.json
 rm zz_ios_interop_test.go
 ```
 
@@ -63,10 +63,10 @@ Debug 的模拟器构建里，设了 `DN_FAKE_COS_DIR` 就把这个文件夹当�
 SIMCTL_CHILD_DN_FAKE_COS_DIR=/tmp/dn-bucket xcrun simctl launch booted app.dailynotebook.ios.dev
 ```
 
-`Tools/mac-device.ts` 用 Mac 端的引擎对同一个文件夹同步，充当另一台设备（只支持未加密的位置）：
+`Tools/macdevice` 用 Mac 端的数据层和同步引擎对同一个文件夹同步，充当另一台设备（只支持未加密的位置；在仓库根目录执行）：
 
 ```bash
-bun ios/SyncTests/Tools/mac-device.ts /tmp/dn-bucket daily-notebook-dev /tmp/dn-mac.db sync
+go run ./ios/SyncTests/Tools/macdevice device /tmp/dn-bucket daily-notebook-dev /tmp/dn-mac.db sync
 ```
 
 其余命令：`todo <标题>`、`trash <标题>`、`note <标题> <正文>`、`spend <分> <备注>`、`list`。

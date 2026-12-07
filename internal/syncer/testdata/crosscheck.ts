@@ -3,7 +3,9 @@
 // byte, and both devices' tables. crosscheck_test.go replays the same steps
 // with the Go engine and must produce the same.
 //
-// Regenerate (from the repository root, with node_modules installed):
+// The TypeScript engine is no longer in the tree. To regenerate, bring it
+// back for the run (git checkout d4ef123 -- src; bun add -d sql.js), then from
+// the repository root:
 //   bun internal/syncer/testdata/crosscheck.ts > internal/syncer/testdata/crosscheck.json
 import initSqlJs from "sql.js";
 import { createHash } from "node:crypto";

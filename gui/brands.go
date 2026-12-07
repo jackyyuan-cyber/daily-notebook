@@ -12,7 +12,7 @@ import (
 )
 
 // App tiles for well-known subscriptions, recognized by name
-// (src/features/ledger/brands.tsx): the app's logo from simple-icons where it
+// (ios/tools/ledger/brands.tsx): the app's logo from simple-icons where it
 // has one, a mark of brandMarks.ts (brands/art-*.svg) where simple-icons has
 // none, else the brand's color with a lucide glyph. The SVG files in brands/
 // are the same set the iOS app carries (ios/…/Assets.xcassets/Brands).

@@ -1,7 +1,7 @@
-// Written by ios/tools/brands.ts from src/features/ledger/brands.tsx; edit
+// Written by ios/tools/brands.ts from ios/tools/ledger/brands.tsx; edit
 // that table and run the tool again. Logos are simple-icons paths (CC0) as
 // template images in Assets/Brands; the art-… images are the marks of
-// src/features/ledger/brandMarks.ts, which says where each comes from. The
+// ios/tools/ledger/brandMarks.ts, which says where each comes from. The
 // marks belong to their owners.
 extension Brand {
     /// The shelves the apps are picked from, in order.

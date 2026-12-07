@@ -1,5 +1,6 @@
 // Cross-checks with the Mac app's own code. The fixtures were produced by it:
-//   - mac-objects.json: rows of every table uploaded by src/sync/engine.ts;
+//   - mac-objects.json: rows of every table uploaded by internal/syncer
+//     (written by Tools/macdevice);
 //   - go-fixture.json: sync.json, a sealed record, sealed files and request
 //     signatures from cloud.go, cloudfile.go and the COS SDK.
 // With DN_IOS_INTEROP_OUT set, the tests also write what iOS produces, for the
