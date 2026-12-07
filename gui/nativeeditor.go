@@ -18,17 +18,18 @@ import (
 
 // The native editor: a note or a journal day edited in MyGo's own rich
 // text editor, drawn with the rest of the window, instead of the Tiptap page
-// in a web view. It is the second step of moving off the web view, behind
-// a switch while it grows: it opens the documents whose every block it can
-// edit (internal/richdoc: text, headings, lists, tasks, quotes, code), and
-// leaves the others, with pictures, files, tables and the like, to the
-// page. What it saves is the page's JSON, with the text, tags and open tasks
-// the page derives (mcptools.DocPatch), so sync, search, the todo overview
-// and the iOS app see no difference.
+// in a web view. It opens the documents whose every block it edits or shows
+// (internal/richdoc: text, headings, lists, tasks, quotes, code; pictures
+// and cards carried whole) and leaves the others, as those with a table, to
+// the page, which also takes a document the user hands it, to edit what
+// only it edits. What it saves is the page's JSON, with the text, tags and
+// open tasks the page derives (mcptools.DocPatch), so sync, search, the todo
+// overview and the iOS app see no difference.
 
-// NativeEditor turns the native editor on: DN_NATIVE_EDITOR=1 in the
-// environment, for development. Off, every document opens in the page.
-var NativeEditor = os.Getenv("DN_NATIVE_EDITOR") == "1"
+// NativeEditor turns the native editor on, as it is unless
+// DN_NATIVE_EDITOR=0 is in the environment: off, every document opens in
+// the page.
+var NativeEditor = os.Getenv("DN_NATIVE_EDITOR") != "0"
 
 // nativeSaveDelay is how long typing goes on before it is saved.
 const nativeSaveDelay = 500 * time.Millisecond

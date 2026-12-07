@@ -23,6 +23,15 @@ func nativeOn(t *testing.T) {
 	t.Cleanup(func() { NativeEditor = was })
 }
 
+// pageEditor turns the native editor off, for a test of what the page
+// reports, as its word count in the status bar.
+func pageEditor(t *testing.T) {
+	t.Helper()
+	was := NativeEditor
+	NativeEditor = false
+	t.Cleanup(func() { NativeEditor = was })
+}
+
 // pause lets typing pause long enough to be saved.
 func pause(tt *ui.Tester) {
 	tt.Advance(nativeSaveDelay + 100*time.Millisecond)

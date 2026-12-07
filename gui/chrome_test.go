@@ -206,6 +206,7 @@ func TestRailAndTitleBar(t *testing.T) {
 }
 
 func TestStatusBarSync(t *testing.T) {
+	pageEditor(t) // the page reports the 1280 words
 	f := newChromeApp(t, LayoutConsole, "light")
 	a := f.a
 	tt := chromeTester(a)
@@ -548,6 +549,7 @@ func TestPalette(t *testing.T) {
 }
 
 func TestMailBars(t *testing.T) {
+	pageEditor(t) // the page reports the 1280 words
 	f := newChromeApp(t, LayoutMail, "light")
 	a := f.a
 	tt := chromeTester(a)
