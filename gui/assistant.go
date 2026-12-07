@@ -14,9 +14,9 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 )
 
-// The assistant's panel at the right of the open document: one
-// conversation per document, kept for the session and written nowhere. A
-// question goes to AssistantAPI.Ask on a goroutine of its own, which owns
+// The assistant's panel at the right of the open document, opened and
+// closed for each document on its own, showing a conversation about that
+// document (assistant_sessions.go keeps them). A question goes to AssistantAPI.Ask on a goroutine of its own, which owns
 // nothing the views read: each event and the result come back through
 // App.Update, where the turn's reducer takes them.
 
@@ -33,9 +33,15 @@ func (a *App) assistantFit(c *ui.Context) (w float32, over bool) {
 }
 
 type assistantUI struct {
-	open  bool
-	chats map[string]*chat // by docKey
-	turns int              // the last turn's id
+	// open says beside which documents the panel shows, by docKey.
+	open map[string]bool
+	// chats are the conversations: the ones kept on this Mac, once loaded,
+	// and the ones had since.
+	chats  []*chat
+	loaded bool
+	// current is the conversation showing beside a document, by docKey.
+	current map[string]*chat
+	turns   int // the last turn's id
 	// focus puts the caret in the composer in the next frame.
 	focus bool
 
@@ -43,8 +49,18 @@ type assistantUI struct {
 	md    markdown.Options
 }
 
-// chat is one document's conversation.
+// chat is a conversation about a document.
 type chat struct {
+	// id names it where it is kept; "" until its first question.
+	id  string
+	doc AssistantDoc
+	// title is the document's, as last seen.
+	title string
+	// updated is when its last turn ended, in milliseconds.
+	updated int64
+	// deleted: the person removed it; a turn still ending does not keep it.
+	deleted bool
+
 	turns []*chatTurn
 	// thread is what the model has been told so far: the finished turns.
 	thread assistant.Thread
@@ -223,7 +239,9 @@ func (ch *chat) running() bool {
 }
 
 func assistantOf(a *App) *assistantUI {
-	return Local(a, "assistant", func() *assistantUI { return &assistantUI{chats: map[string]*chat{}} })
+	return Local(a, "assistant", func() *assistantUI {
+		return &assistantUI{open: map[string]bool{}, current: map[string]*chat{}}
+	})
 }
 
 // assistantFor reports whether the panel can show beside d: there is the
@@ -233,13 +251,16 @@ func (a *App) assistantFor(d EditorDoc) bool {
 }
 
 // ToggleAssistant opens the panel beside the open document, or closes it.
+// Each document has its own: closing it here leaves it beside the others.
 func (a *App) ToggleAssistant() {
-	if !isDocSection(a.Section) || !a.assistantFor(a.docFor("main")) {
+	d := a.docFor("main")
+	if !isDocSection(a.Section) || !a.assistantFor(d) {
 		return
 	}
 	st := assistantOf(a)
-	st.open = !st.open
-	st.focus = st.open
+	key := docKey(d)
+	st.open[key] = !st.open[key]
+	st.focus = st.open[key]
 }
 
 func init() {
@@ -250,10 +271,11 @@ func init() {
 
 // assistantBtn is the panel's button in the document bar.
 func (a *App) assistantBtn(c *ui.Context) {
-	if !a.assistantFor(a.docFor("main")) {
+	d := a.docFor("main")
+	if !a.assistantFor(d) {
 		return
 	}
-	if a.toolBtn(c, "sparkles", "AI 助手  ⌘L", shapeCapsule, assistantOf(a).open).Clicked() {
+	if a.toolBtn(c, "sparkles", "AI 助手  ⌘L", shapeCapsule, assistantOf(a).open[docKey(d)]).Clicked() {
 		a.ToggleAssistant()
 	}
 }
@@ -269,6 +291,10 @@ func (a *App) ask(ch *chat, d EditorDoc, text string) {
 	st.turns++
 	ctx, cancel := context.WithCancel(context.Background())
 	t := &chatTurn{id: st.turns, ask: text, cancel: cancel}
+	if ch.id == "" {
+		ch.id, ch.doc = newChatID(), AssistantDoc{Kind: d.Kind, ID: d.ID, Date: d.Date}
+		st.chats = append(st.chats, ch)
+	}
 	ch.turns = append(ch.turns, t)
 	ch.list.ScrollToEnd()
 
@@ -286,6 +312,7 @@ func (a *App) ask(ch *chat, d EditorDoc, text string) {
 			if t.state == turnDone {
 				ch.thread = next
 			}
+			a.keepChat(ch)
 		})
 	}()
 }
@@ -320,16 +347,13 @@ func (a *App) retry(ch *chat, d EditorDoc) {
 func (a *App) assistantPanel(c *ui.Context, d EditorDoc) {
 	st := assistantOf(a)
 	api := a.assistantAPI()
-	if !st.open || !a.assistantFor(d) {
+	key := docKey(d)
+	if !st.open[key] || !a.assistantFor(d) {
 		return
 	}
 	p := a.P()
-	key := docKey(d)
-	ch := st.chats[key]
-	if ch == nil {
-		ch = &chat{}
-		st.chats[key] = ch
-	}
+	about := AssistantDoc{Kind: d.Kind, ID: d.ID, Date: d.Date}
+	ch := a.chatFor(st, key, about)
 	status := api.Status()
 	w, over := a.assistantFit(c)
 	panel := ui.Column(c.Key("assistant")).Width(w).Shrink(0).
@@ -343,12 +367,13 @@ func (a *App) assistantPanel(c *ui.Context, d EditorDoc) {
 	}
 	panel.Children(func() {
 		ui.Row(c).Height(40).Shrink(0).Padding(0, 8, 0, 14).AlignItems(ui.Center).Children(func() {
-			Txt(c, "助手", FsSm, p.Text2).FontWeight(600)
+			a.chatSwitch(c, st, ch)
 			ui.Spacer(c)
+			// The one before stays among the conversations.
 			if len(ch.turns) > 0 && a.IconBtn(c, "square-pen", "新对话", CtlSm).Clicked() {
 				ch.stop()
-				ch = &chat{}
-				st.chats[key] = ch
+				ch = &chat{doc: about}
+				st.current[key] = ch
 				st.focus = true
 			}
 		})

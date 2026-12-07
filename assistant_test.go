@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -513,5 +514,68 @@ func TestNewNoteFolder(t *testing.T) {
 	// A folder that is not there is no folder named.
 	if n := create("乱填的文件夹", "nope"); n.FolderID != nil || asked[3].Choice.Named {
 		t.Errorf("a folder that is not there: note in %v, choice %+v", n.FolderID, asked[3].Choice)
+	}
+}
+
+// TestSessions: a conversation is kept as a file and read back; a save
+// older than what is kept is dropped, and one that was deleted stays gone.
+func TestSessions(t *testing.T) {
+	assistantEnv(t)
+	s := &Assistant{}
+	if got, err := s.Sessions(); err != nil || len(got) != 0 {
+		t.Fatalf("before any: %+v, %v", got, err)
+	}
+	one := gui.AssistantSession{
+		ID: "20261207t080000-ab12cd", Doc: gui.AssistantDoc{Kind: "note", ID: "n1"}, Title: "京都行程", Updated: 2000,
+		Turns: []gui.AssistantTurn{{Ask: "总结", State: "done", Parts: []gui.AssistantPart{
+			{Tool: "search", Line: "搜索「京都」"}, {Text: "三天的行程。"},
+		}}},
+	}
+	two := gui.AssistantSession{ID: "20261207t090000-ef34ab", Doc: gui.AssistantDoc{Kind: "journal", Date: "2026-12-07"}, Title: "12月7日", Updated: 3000}
+	for _, x := range []gui.AssistantSession{one, two} {
+		if err := s.SaveSession(x); err != nil {
+			t.Fatal(err)
+		}
+	}
+	older := one
+	older.Updated, older.Title = 1000, "旧的"
+	if err := s.SaveSession(older); err != nil {
+		t.Fatal(err)
+	}
+	// Read by a service that starts afresh, as after a restart.
+	got, err := (&Assistant{}).Sessions()
+	if err != nil || len(got) != 2 {
+		t.Fatalf("read back %+v, %v", got, err)
+	}
+	if got[0].ID != one.ID {
+		got[0], got[1] = got[1], got[0]
+	}
+	if !reflect.DeepEqual(got, []gui.AssistantSession{one, two}) {
+		t.Errorf("read back %+v", got)
+	}
+	if info, err := os.Stat(filepath.Join(currentEnv.DataDir, "assistant-sessions", one.ID+".json")); err != nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("the file: %v, %v", info, err)
+	}
+
+	other := filepath.Join(currentEnv.DataDir, "other.json")
+	if err := os.WriteFile(other, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteSessions([]string{one.ID, "../other", "nope-nope"}); err != nil {
+		t.Fatal(err)
+	}
+	// A save that was on its way does not bring it back.
+	one.Updated = 5000
+	if err := s.SaveSession(one); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Sessions(); len(got) != 1 || got[0].ID != two.ID {
+		t.Errorf("after deleting one: %+v", got)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Error("an id that is no id reached another file")
+	}
+	if err := s.SaveSession(gui.AssistantSession{ID: "../x"}); err == nil {
+		t.Error("saved under an id that is no id")
 	}
 }

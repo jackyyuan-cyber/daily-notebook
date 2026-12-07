@@ -180,9 +180,41 @@ type AssistantSetup struct {
 
 // AssistantDoc is the document a question is about.
 type AssistantDoc struct {
-	Kind string // "note" or "journal"
-	ID   string
-	Date string
+	Kind string `json:"kind"` // "note" or "journal"
+	ID   string `json:"id,omitempty"`
+	Date string `json:"date,omitempty"`
+}
+
+// AssistantSession is a conversation as kept on this Mac: what the panel
+// showed of it, which is also what a model is told of it when it goes on.
+type AssistantSession struct {
+	ID  string       `json:"id"`
+	Doc AssistantDoc `json:"doc"`
+	// Title is the document's when the conversation was last saved, for a
+	// document that has since gone.
+	Title string `json:"title"`
+	// Updated is when its last turn ended, in milliseconds.
+	Updated int64           `json:"updated"`
+	Turns   []AssistantTurn `json:"turns"`
+}
+
+// AssistantTurn is a question and the reply to it.
+type AssistantTurn struct {
+	Ask   string          `json:"ask"`
+	Parts []AssistantPart `json:"parts,omitempty"`
+	// State is "done", "stopped" or "failed"; Note says why it failed.
+	State string `json:"state"`
+	Note  string `json:"note,omitempty"`
+}
+
+// AssistantPart is a stretch of a reply's text, or the line of a tool call
+// between two: Tool is the tool's name, Line what the panel showed for it.
+type AssistantPart struct {
+	Text     string `json:"text,omitempty"`
+	Tool     string `json:"tool,omitempty"`
+	Line     string `json:"line,omitempty"`
+	Failed   bool   `json:"failed,omitempty"`
+	Declined bool   `json:"declined,omitempty"`
 }
 
 // AssistantAPI is main.Assistant (assistant.go), Services.Get("assistant"):
@@ -203,6 +235,13 @@ type AssistantAPI interface {
 	// its own goroutine. A tool call that needs the person's yes waits in
 	// confirm for it, under the call's id.
 	Ask(ctx context.Context, doc AssistantDoc, thread assistant.Thread, ask string, emit func(assistant.Event), confirm func(ctx context.Context, id string, ask assistant.Ask) assistant.Answer) (assistant.Thread, assistant.Outcome, error)
+	// Sessions reads the conversations kept on this Mac, in no order.
+	// SaveSession keeps one under its id, and DeleteSessions removes some.
+	// They read and write files: not for the window's thread to wait on,
+	// but for the first read.
+	Sessions() ([]AssistantSession, error)
+	SaveSession(AssistantSession) error
+	DeleteSessions(ids []string) error
 }
 
 func svcOf[T any](a *App, name string) T {

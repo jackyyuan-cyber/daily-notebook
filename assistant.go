@@ -80,6 +80,11 @@ type Assistant struct {
 	srv *mcptools.Server
 	// Pages reads a web page for the model; nil where the app cannot.
 	Pages PageReader
+
+	// sessions guards the conversations' files (assistant_sessions.go);
+	// sessionAt is when each was last saved, by id.
+	sessions  sync.Mutex
+	sessionAt map[string]int64
 }
 
 // notebook is the notebook's tools. The caller holds mu.

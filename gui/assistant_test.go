@@ -24,6 +24,53 @@ type fakeAssistant struct {
 	setups []AssistantSetup
 	checks []AssistantSetup
 	turns  chan *fakeTurn
+	// kept are the conversations kept, by id.
+	kept map[string]AssistantSession
+}
+
+func (f *fakeAssistant) Sessions() ([]AssistantSession, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []AssistantSession
+	for _, s := range f.kept {
+		out = append(out, s)
+	}
+	return out, nil
+}
+
+func (f *fakeAssistant) SaveSession(s AssistantSession) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.kept == nil {
+		f.kept = map[string]AssistantSession{}
+	}
+	f.kept[s.ID] = s
+	return nil
+}
+
+func (f *fakeAssistant) DeleteSessions(ids []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, id := range ids {
+		delete(f.kept, id)
+	}
+	return nil
+}
+
+// keeps is the conversations kept, once there are n of them.
+func (f *fakeAssistant) keeps(t *testing.T, n int) []AssistantSession {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got, _ := f.Sessions()
+		if len(got) == n {
+			return got
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d conversations kept, want %d", len(got), n)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // fakeTurn is one question the panel asked.
@@ -469,11 +516,23 @@ func TestAssistantPanel(t *testing.T) {
 		a.Settings = ""
 		tt.Frame()
 
-		// The other note has its own conversation; this one's is kept.
+		// The other note has its own panel, closed until it is asked for,
+		// and its own conversation.
 		a.OpenNote(other, true)
+		tt.Frame()
+		if tt.HasText("问问这篇笔记") || tt.HasText("哪天最赶") {
+			t.Errorf("the panel shows beside a note it was not opened for: %q", tt.Texts())
+		}
+		a.RunCommand("assistant")
 		tt.Frame()
 		if !tt.HasText("问问这篇笔记") || tt.HasText("哪天最赶") {
 			t.Errorf("the other note's panel: %q", tt.Texts())
+		}
+		// Closing it there leaves the first note's open, conversation and all.
+		a.RunCommand("assistant")
+		tt.Frame()
+		if tt.HasText("问问这篇笔记") {
+			t.Errorf("the other note's panel did not close: %q", tt.Texts())
 		}
 		a.OpenNote(open, false)
 		tt.Frame()
@@ -525,6 +584,7 @@ func TestAssistantAsksAboutWhatIsOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.OpenJournal(today(), false)
+	a.RunCommand("assistant")
 	tt.Frame()
 	if !tt.HasText("问问这篇日记") {
 		t.Fatalf("the journal's panel: %q", tt.Texts())
@@ -801,5 +861,150 @@ func TestChoicePick(t *testing.T) {
 		if got := choicePath(c.Options, value); got != want {
 			t.Errorf("the path of %q is %q, want %q", value, got, want)
 		}
+	}
+}
+
+// TestAssistantSessions: conversations are kept as their turns end and
+// read back in a later run. The panel's heading lists them, and choosing
+// one goes to its note; it goes on from the words kept. The settings list
+// them all, to go to or to delete.
+func TestAssistantSessions(t *testing.T) {
+	nativeOn(t)
+	f := newFakeAssistant(true)
+	a := newAssistantApp(t, "light", f)
+	open, other := assistantNotes(t, a)
+	old := AssistantSession{
+		ID: "20261201t080000-0a0b0c0d", Doc: AssistantDoc{Kind: "note", ID: other}, Title: "读书笔记", Updated: time.Now().Add(-48 * time.Hour).UnixMilli(),
+		Turns: []AssistantTurn{
+			{Ask: "这本书讲了什么", State: "done", Parts: []AssistantPart{{Tool: "search", Line: "搜索「古都」"}, {Text: "讲京都的四季。"}}},
+			{Ask: "没答完的", State: "stopped", Parts: []AssistantPart{{Text: "半句"}}},
+		},
+	}
+	if err := f.SaveSession(old); err != nil {
+		t.Fatal(err)
+	}
+	tt := newTester(a)
+	tt.Frame()
+	a.RunCommand("assistant")
+	tt.Frame()
+	// This note has had no conversation: the kept one is another note's.
+	if !tt.HasText("问问这篇笔记") || tt.HasText("讲京都的四季。") {
+		t.Fatalf("the panel of a note without a conversation: %q", tt.Texts())
+	}
+	click(t, tt, "总结")
+	turn := f.asked(t)
+	turn.emit(assistant.ToolStarted{ID: "t1", Name: "search", Title: "搜索", Input: []byte(`{"query":"京都"}`)})
+	turn.emit(assistant.ToolFinished{ID: "t1"})
+	turn.emit(assistant.TextDelta{Text: "三天的行程。"})
+	turn.end <- fakeEnd{outcome: assistant.Finished}
+	waitFor(t, tt, "the reply to end", func() bool { return hasButton(tt, "复制") })
+	var kept AssistantSession
+	for _, s := range f.keeps(t, 2) {
+		if s.ID != old.ID {
+			kept = s
+		}
+	}
+	wantTurns := []AssistantTurn{{Ask: "总结这篇笔记", State: "done", Parts: []AssistantPart{{Tool: "search", Line: "搜索「京都」"}, {Text: "三天的行程。"}}}}
+	if kept.Doc != (AssistantDoc{Kind: "note", ID: open}) || kept.Title != "京都行程" || kept.Updated == 0 || !reflect.DeepEqual(kept.Turns, wantTurns) {
+		t.Errorf("kept %+v", kept)
+	}
+
+	// The heading lists the conversations; the other note's goes there.
+	clickAccess(t, tt, "对话列表")
+	tt.Frame()
+	if m := tt.Menu(); len(m) < 3 || m[0] != "总结这篇笔记" || m[1] != "这本书讲了什么" {
+		t.Fatalf("the conversations' menu: %q", m)
+	}
+	if err := tt.ChooseMenuItem("这本书讲了什么"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d := a.docFor("main"); d.ID != other {
+		t.Fatalf("choosing a conversation left the note at %+v", d)
+	}
+	for _, want := range []string{"搜索「古都」", "讲京都的四季。", "半句", "已停止"} {
+		if !tt.HasText(want) {
+			t.Errorf("the kept conversation shows no %q: %q", want, tt.Texts())
+		}
+	}
+	// It goes on from the words kept: the turn that finished.
+	clickRole(t, tt, ui.RoleTextField, "提问")
+	tt.Type("作者是谁")
+	tt.Key(0, ui.KeyEnter)
+	next := f.asked(t)
+	if want := assistant.Resume([]assistant.Exchange{{Ask: "这本书讲了什么", Reply: "讲京都的四季。"}}); !reflect.DeepEqual(next.thread, want) {
+		t.Errorf("the kept conversation went on from %+v, want %+v", next.thread, want)
+	}
+	next.emit(assistant.TextDelta{Text: "川端康成。"})
+	next.end <- fakeEnd{outcome: assistant.Finished}
+	waitFor(t, tt, "the reply to end", func() bool { return tt.HasText("川端康成。") && hasButton(tt, "发送") })
+
+	// A new conversation leaves the one before among the kept.
+	clickRole(t, tt, ui.RoleButton, "新对话")
+	tt.Frame()
+	if !tt.HasText("问问这篇笔记") {
+		t.Errorf("after a new conversation: %q", tt.Texts())
+	}
+	clickAccess(t, tt, "对话列表")
+	tt.Frame()
+	if m := tt.Menu(); len(m) < 2 || m[0] != "这本书讲了什么" || m[1] != "总结这篇笔记" {
+		t.Errorf("the menu after talking in the older one: %q", m)
+	}
+	if err := tt.ChooseMenuItem("全部对话…"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.Settings != "history" {
+		t.Fatalf("settings opened at %q", a.Settings)
+	}
+
+	// The settings list them, and delete one, then all.
+	settle(tt)
+	for _, want := range []string{"2 段对话，只保存在这台 Mac 上，不同步", "这本书讲了什么", "读书笔记 · 3 轮 · 刚刚", "总结这篇笔记", "京都行程 · 1 轮 · 刚刚"} {
+		if !tt.HasText(want) {
+			t.Errorf("the history has no %q: %q", want, tt.Texts())
+		}
+	}
+	snapshot(t, tt, "settings-history-light")
+	info, ok := tt.AccessByRole(ui.RoleButton, "删除这段对话")
+	if !ok {
+		t.Fatalf("no button to delete a conversation: %q", tt.Texts())
+	}
+	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.Frame()
+	click(t, tt, "删除")
+	tt.Frame()
+	if left := f.keeps(t, 1); left[0].ID != kept.ID || tt.HasText("这本书讲了什么") {
+		t.Errorf("after deleting the first: kept %+v, %q", left, tt.Texts())
+	}
+	// A row goes to its conversation, beside its note.
+	clickRole(t, tt, ui.RoleButton, "总结这篇笔记")
+	tt.Frame()
+	if d := a.docFor("main"); a.Settings != "" || d.ID != open || !tt.HasText("三天的行程。") {
+		t.Errorf("a row of the history: settings %q, note %+v, %q", a.Settings, d, tt.Texts())
+	}
+	a.Settings = "history"
+	tt.Frame()
+	click(t, tt, "全部删除")
+	tt.Frame()
+	click(t, tt, "全部删除")
+	tt.Frame()
+	f.keeps(t, 0)
+	if !tt.HasText("还没有对话。在笔记或日记里按 ⌘L 打开助手，问过的对话会留在这里") {
+		t.Errorf("the history after deleting all: %q", tt.Texts())
+	}
+
+	// A later run reads what is kept: the note's latest conversation shows.
+	if err := f.SaveSession(old); err != nil {
+		t.Fatal(err)
+	}
+	b := newAssistantApp(t, "light", f)
+	b.OpenNote(other, false)
+	tb := newTester(b)
+	tb.Frame()
+	b.RunCommand("assistant")
+	tb.Frame()
+	if !tb.HasText("讲京都的四季。") || !tb.HasText("这本书讲了什么") {
+		t.Errorf("a later run shows %q", tb.Texts())
 	}
 }

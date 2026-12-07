@@ -21,6 +21,7 @@ var settingsPages = []struct {
 	{"general", "通用", "sliders-horizontal"},
 	{"sync", "同步", "cloud"},
 	{"assistant", "AI 助手", "sparkles"},
+	{"history", "对话历史", "clock"},
 	{"ai", "AI 接入", "bot"},
 	{"share", "分享", "globe"},
 	{"update", "版本与更新", "circle-arrow-up"},
@@ -110,6 +111,8 @@ func (a *App) settingsDialog(c *ui.Context) {
 						a.syncPane(s, st)
 					case "assistant":
 						a.assistantPane(s, st)
+					case "history":
+						a.historyPane(s, st)
 					case "ai":
 						a.mcpPane(s, st)
 					case "share":
