@@ -288,3 +288,58 @@ func TestNativeEditorNewNote(t *testing.T) {
 		}
 	}
 }
+
+// TestNativeEditorSlash: "/" opens the menu of blocks; what follows filters
+// it, Enter makes the paragraph the block, Escape closes it.
+func TestNativeEditorSlash(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "dark")
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "计划"})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	clickAccess(t, tt, "正文")
+	tt.Type("/")
+	tt.Frame()
+	if !tt.HasText("一级标题") || !tt.HasText("代码块") {
+		t.Fatalf("no menu: %q", tt.Texts())
+	}
+	snapshot(t, tt, "native-slash")
+	tt.Type("h2")
+	tt.Frame()
+	if tt.HasText("一级标题") || !tt.HasText("二级标题") {
+		t.Fatalf("h2 shows %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	tt.Type("目标")
+	tt.Frame()
+	pause(tt)
+	n, _ := a.Store.GetNote(id)
+	if want := `{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"目标"}]}`; !strings.Contains(n.Content, want) {
+		t.Errorf("saved %s", n.Content)
+	}
+
+	// Escape closes it, and the "/" stays as typed.
+	tt.Key(0, ui.KeyEnter)
+	tt.Type("a/b")
+	tt.Frame()
+	if tt.HasText("正文") && tt.HasText("引用") {
+		t.Error("a / inside a word opened the menu")
+	}
+	tt.Type(" /")
+	tt.Frame()
+	if !tt.HasText("引用") {
+		t.Fatal("no menu after a space")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if tt.HasText("引用") {
+		t.Error("Escape left the menu open")
+	}
+	nd := a.nativeDocs()["note:"+id]
+	if s := nd.rt.Text().PlainText(); !strings.HasSuffix(s, "a/b /") {
+		t.Errorf("text %q", s)
+	}
+}

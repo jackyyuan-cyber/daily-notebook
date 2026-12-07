@@ -51,6 +51,7 @@ type nativeDoc struct {
 	focusText           bool // Return in the title: the text takes the keyboard
 	focusTitle          bool // a new note: the caret starts in its title
 	trashed             bool // moved to the trash, not left empty
+	slash               slashState
 }
 
 // empty reports whether the document holds nothing: no title, no text, no
@@ -114,7 +115,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 			return false
 		}
 		nd = &nativeDoc{id: d.ID, date: d.Date, journal: d.Kind == "journal", doc: doc, rt: richtext.NewDocument(doc.Text),
-			stored: content, storedTitle: title, title: title}
+			stored: content, storedTitle: title, title: title, slash: slashState{closed: -1}}
 		if note != nil {
 			nd.id = note.ID
 		}
@@ -248,6 +249,7 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc,
 		// bar at the pane's edge; its text area's look taken away.
 		opts := a.nativeOptions()
 		opts.Theme.Padding = [2]float32{side, 0}
+		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
 		box := ui.Box(c.Key("native-box-" + pane)).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
 		box.Children(func() {
 			ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).
@@ -257,6 +259,13 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc,
 				nd.focusText = false
 			}
 			if ed.Changed() {
+				a.nativeChanged(c, nd, false)
+			}
+			if ed.Focused() {
+				a.nativeSlash(c, nd, box)
+			}
+			if nd.slash.picked {
+				nd.slash.picked = false
 				a.nativeChanged(c, nd, false)
 			}
 		})
