@@ -130,11 +130,7 @@ func (s *todosView) drawer(c *ui.Context, todos []store.Todo) {
 
 func (s *todosView) drawerHeader(c *ui.Context, todos []store.Todo, found bool) {
 	a, p := s.a, s.a.P()
-	h := float32(TabsH)
-	if a.Layout().Mac() {
-		h = a.Layout().Titlebar()
-	}
-	ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow().
+	ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow().
 		BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
 		if found {
 			Txt(c, "创建于 "+todoRelativeTime(s.det.createdAt), FsSm, p.Text3).NoWrap()

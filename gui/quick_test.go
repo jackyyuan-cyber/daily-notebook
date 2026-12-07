@@ -11,7 +11,7 @@ import (
 )
 
 func TestCaptureToJournal(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	at := time.Date(2026, 12, 6, 9, 5, 0, 0, time.Local)
 	// The day's entry has text and a trailing empty line, which the thought replaces.
 	id, err := a.Store.EnsureJournal("2026-12-06")
@@ -67,7 +67,7 @@ func TestQuickTags(t *testing.T) {
 
 func TestQuickView(t *testing.T) {
 	for _, theme := range []string{"light", "dark"} {
-		a := newTestApp(t, LayoutConsole, theme)
+		a := newTestApp(t, theme)
 		hidden := 0
 		view := QuickView(a, func() { hidden++ })
 		tt := ui.NewTesterWith(view, 560, 168, ui.TesterOptions{Dark: theme == "dark"})

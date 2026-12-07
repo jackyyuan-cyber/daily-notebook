@@ -9,9 +9,9 @@ import (
 )
 
 // ledgerViewApp is a test app showing the ledger in one of the views.
-func ledgerViewApp(t *testing.T, layout Layout, theme string, view LedgerView) *App {
+func ledgerViewApp(t *testing.T, theme string, view LedgerView) *App {
 	t.Helper()
-	a := newTestApp(t, layout, theme)
+	a := newTestApp(t, theme)
 	a.Go(SecLedger)
 	a.LedgerView = view
 	return a
@@ -51,31 +51,29 @@ func seedTrip(t *testing.T, st *store.Store) string {
 }
 
 func TestTripsSnapshots(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := ledgerViewApp(t, l, theme, LedgerTrips)
-			id := seedTrip(t, a.Store)
-			solo, _ := a.Store.SaveTrip(store.TripInput{Name: "周末露营", Budget: 80000, Archived: true}, "")
-			_ = solo
-			tt := newTester(a)
-			tt.Frame()
-			if a.TripID != id {
-				t.Fatalf("the first trip opens: %q, want %q", a.TripID, id)
-			}
-			name := string(l) + "-" + theme + "-trips"
-			snapshot(t, tt, name)
-			for _, it := range []*TripItem{{Kind: "edit"}, {Kind: "plan"}, {Kind: "expense"}} {
-				a.TripItem = it
-				tt.Frame()
-				snapshot(t, tt, name+"-"+it.Kind)
-			}
-			a.TripItem = nil
+	for _, theme := range []string{"light", "dark"} {
+		a := ledgerViewApp(t, theme, LedgerTrips)
+		id := seedTrip(t, a.Store)
+		solo, _ := a.Store.SaveTrip(store.TripInput{Name: "周末露营", Budget: 80000, Archived: true}, "")
+		_ = solo
+		tt := newTester(a)
+		tt.Frame()
+		if a.TripID != id {
+			t.Fatalf("the first trip opens: %q, want %q", a.TripID, id)
 		}
+		name := theme + "-trips"
+		snapshot(t, tt, name)
+		for _, it := range []*TripItem{{Kind: "edit"}, {Kind: "plan"}, {Kind: "expense"}} {
+			a.TripItem = it
+			tt.Frame()
+			snapshot(t, tt, name+"-"+it.Kind)
+		}
+		a.TripItem = nil
 	}
 }
 
 func TestTripsEmpty(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, "light", LedgerTrips)
 	tt := newTester(a)
 	tt.Frame()
 	if !tt.HasText("没有事项") {
@@ -84,7 +82,7 @@ func TestTripsEmpty(t *testing.T) {
 }
 
 func TestTripCreateAndDelete(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, "light", LedgerTrips)
 	tt := newTester(a)
 	tt.Frame()
 	if err := tt.Click("新事项"); err != nil {
@@ -132,7 +130,7 @@ func TestTripCreateAndDelete(t *testing.T) {
 }
 
 func TestTripPlanAndExpense(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	tt := newTester(a)
 	tt.Frame()
@@ -198,7 +196,7 @@ func TestTripPlanAndExpense(t *testing.T) {
 }
 
 func TestTripSettleUp(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	tt := newTester(a)
 	tt.Frame()
@@ -222,7 +220,7 @@ func TestTripSettleUp(t *testing.T) {
 }
 
 func TestTripListKeys(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, "light", LedgerTrips)
 	first := seedTrip(t, a.Store)
 	second, _ := a.Store.SaveTrip(store.TripInput{Name: "另一个"}, "")
 	tt := newTester(a)
@@ -259,7 +257,7 @@ func TestTripRange(t *testing.T) {
 }
 
 func TestTripExpenseSplitByAmount(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerTrips)
+	a := ledgerViewApp(t, "light", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	// Tall enough that the bill form's buttons show under the ledger's view switch.
 	tt := ui.NewTesterWith(a.View, 1280, 1100, ui.TesterOptions{})
@@ -297,12 +295,12 @@ func TestTripExpenseSplitByAmount(t *testing.T) {
 }
 
 func TestTripExpenseEditor(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	id := seedTrip(t, a.Store)
 	exps, _ := a.Store.ListTripExpenses(id)
 	a.TxID = exps[0].ID
 	view := func(c *ui.Context) {
-		a.pal = NewPalette(false, a.Prefs.Accent, a.Prefs.Layout)
+		a.pal = NewPalette(false, a.Prefs.Accent)
 		ui.Column(c).Fill().AlignItems(ui.Stretch).Children(func() {
 			if a.TxID != "" {
 				a.TripExpenseEditor(c, a.TxID, id)
@@ -323,7 +321,7 @@ func TestTripExpenseEditor(t *testing.T) {
 }
 
 func TestTripNarrowAndPlanSnapshots(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "dark", LedgerTrips)
+	a := ledgerViewApp(t, "dark", LedgerTrips)
 	id := seedTrip(t, a.Store)
 	plans, _ := a.Store.ListPlans(id)
 	tt := newTester(a)

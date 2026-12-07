@@ -67,7 +67,6 @@ type Services struct {
 	DataDir string
 	// Platform calls, set by package main.
 	SetTheme        func(mode string)
-	SetLayout       func(layout string)
 	ShowQuickPanel  func()
 	SyncNow         func()
 	CheckForUpdates func()
@@ -141,7 +140,7 @@ func (a *App) View(c *ui.Context) {
 	case "dark":
 		dark = true
 	}
-	a.pal = NewPalette(dark, a.Prefs.Accent, a.Prefs.Layout)
+	a.pal = NewPalette(dark, a.Prefs.Accent)
 	c.SetTheme(a.pal.Theme(c.Theme()))
 	for _, msg := range a.takeToasts() {
 		c.Toast(msg)
@@ -157,13 +156,10 @@ func (a *App) View(c *ui.Context) {
 // P is the palette of the frame being built.
 func (a *App) P() *Palette {
 	if a.pal == nil {
-		a.pal = NewPalette(false, a.Prefs.Accent, a.Prefs.Layout)
+		a.pal = NewPalette(false, a.Prefs.Accent)
 	}
 	return a.pal
 }
-
-// Layout is the layout in use.
-func (a *App) Layout() Layout { return a.Prefs.Layout }
 
 // SectionView returns a module's views.
 func (a *App) SectionView(id Section) SectionView { return a.sections[id] }
@@ -240,11 +236,6 @@ func (a *App) SetPrefs(fn func(p *Prefs)) {
 	a.Prefs.normalize()
 	if old.Theme != a.Prefs.Theme && a.Svc.SetTheme != nil {
 		a.Svc.SetTheme(a.Prefs.Theme)
-	}
-	if old.Layout != a.Prefs.Layout && a.Svc.SetLayout != nil {
-		a.persist()
-		a.prefsFile.flush(a.Prefs)
-		a.Svc.SetLayout(string(a.Prefs.Layout))
 	}
 }
 

@@ -174,8 +174,8 @@ func seedLedger(t *testing.T, a *App) {
 	}
 }
 
-func ledgerApp(t *testing.T, l Layout, theme string) (*App, *ui.Tester) {
-	a := newTestApp(t, l, theme)
+func ledgerApp(t *testing.T, theme string) (*App, *ui.Tester) {
+	a := newTestApp(t, theme)
 	seedLedger(t, a)
 	a.Go(SecLedger)
 	a.LedgerView = LedgerMonth
@@ -186,36 +186,34 @@ func ledgerApp(t *testing.T, l Layout, theme string) (*App, *ui.Tester) {
 }
 
 func TestLedgerMonthViews(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a, tt := ledgerApp(t, l, theme)
-			name := string(l) + "-" + theme
-			for _, s := range []string{"概览", "月度", "事项预算", "订阅", "收入", "累计支出", "支出分类", "近 6 个月", "和朋友吃火锅", "东京"} {
-				if !tt.HasText(s) {
-					t.Errorf("%s: no %q", name, s)
-				}
+	for _, theme := range []string{"light", "dark"} {
+		a, tt := ledgerApp(t, theme)
+		name := theme
+		for _, s := range []string{"概览", "月度", "事项预算", "订阅", "收入", "累计支出", "支出分类", "近 6 个月", "和朋友吃火锅", "东京"} {
+			if !tt.HasText(s) {
+				t.Errorf("%s: no %q", name, s)
 			}
-			snapshot(t, tt, "ledger-"+name+"-stats")
-			a.TxID = "new"
-			tt.Frame()
-			tt.Frame()
-			snapshot(t, tt, "ledger-"+name+"-new")
-			a.TxID = ""
-			a.QuickTxOpen = true
-			tt.Frame()
-			tt.Type("+12.5")
-			tt.Key(0, ui.KeyTab)
-			tt.Type("gz")
-			tt.Frame()
-			snapshot(t, tt, "ledger-"+name+"-quicktx")
-			a.QuickTxOpen = false
-			tt.Frame()
 		}
+		snapshot(t, tt, "ledger-"+name+"-stats")
+		a.TxID = "new"
+		tt.Frame()
+		tt.Frame()
+		snapshot(t, tt, "ledger-"+name+"-new")
+		a.TxID = ""
+		a.QuickTxOpen = true
+		tt.Frame()
+		tt.Type("+12.5")
+		tt.Key(0, ui.KeyTab)
+		tt.Type("gz")
+		tt.Frame()
+		snapshot(t, tt, "ledger-"+name+"-quicktx")
+		a.QuickTxOpen = false
+		tt.Frame()
 	}
 }
 
 func TestLedgerNarrowAndEmpty(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	a.Go(SecLedger)
 	tt := newTester(a)
 	tt.Frame()
@@ -236,7 +234,7 @@ func TestLedgerNarrowAndEmpty(t *testing.T) {
 }
 
 func TestLedgerFilterAndForm(t *testing.T) {
-	a, tt := ledgerApp(t, LayoutConsole, "light")
+	a, tt := ledgerApp(t, "light")
 	// A category row narrows the list.
 	if err := tt.Click("交通"); err != nil {
 		t.Fatal(err)
@@ -323,7 +321,7 @@ func TestLedgerFilterAndForm(t *testing.T) {
 }
 
 func TestQuickTx(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	trip, _ := a.Store.SaveTrip(store.TripInput{Name: "东京 · 12 月", Members: []store.Member{{ID: "m1", Name: "小林"}}}, "")
 	tt := newTester(a)
 	tt.Frame()

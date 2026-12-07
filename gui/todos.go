@@ -330,11 +330,7 @@ func (s *todosView) row(c *ui.Context, t store.Todo, todos []store.Todo) {
 	row := ui.Row(c.Key(t.ID)).Height(32).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6)).Label(t.Title).
 		Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Colors: true, Exit: &ui.Motion{Collapse: true}})
-	glass := a.Layout() == LayoutGlass
-	switch {
-	case active && !glass:
-		row.Background(p.Selected)
-	case !active && row.Hovered():
+	if !active && row.Hovered() {
 		row.Background(p.Hover)
 	}
 	a.glassTableRow(row)

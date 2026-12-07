@@ -62,15 +62,6 @@ func (s *journalSection) List(c *ui.Context) {
 			recent = append(recent, e)
 		}
 	}
-	if a.consoleMotion() {
-		dates := make([]string, len(recent))
-		for i, e := range recent {
-			dates[i] = *e.JournalDate
-		}
-		if d, ok := trListKeys(a, c, dates, a.JournalDate); ok {
-			a.OpenJournal(d, false)
-		}
-	}
 	ui.Scroll(c.Key("jl-scroll")).Grow(1).MinHeight(0).Padding(4, 4, 16, 4).Children(func() {
 		ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 			s.calendar(c, written)
@@ -130,11 +121,6 @@ func (s *journalSection) calendar(c *ui.Context, written map[string]bool) {
 				})
 			}
 		})
-		// The rule under the calendar starts and ends with its content;
-		// 液态玻璃 has none, the space before 最近 divides.
-		if a.Layout() != LayoutGlass {
-			ui.Box(c).Absolute().Left(10).Right(10).Bottom(0).Height(1).Background(p.Border).PassThrough()
-		}
 	})
 }
 
@@ -150,24 +136,14 @@ func (s *journalSection) day(c *ui.Context, d, t string, written bool) {
 	if d == t {
 		color, weight, dot = p.Accent, 600, p.Accent
 	}
-	glass := a.Layout() == LayoutGlass
-	switch {
-	case glass:
-		// The open day's tint glides from the day open before.
-		b.Radius(RadiusLg)
-		a.glassRowStates(b, selected)
-		if selected {
-			weight, dot = 600, p.Accent
-		}
-	case selected:
-		// The open day: a tint with a hairline, no solid block.
-		b.Background(p.Selected).InsetShadow(0, 0, 0, 1, p.AccentLine)
+	// The open day's tint glides from the day open before.
+	b.Radius(RadiusLg)
+	a.glassRowStates(b, selected)
+	if selected {
 		weight, dot = 600, p.Accent
-	case b.Hovered():
-		b.Background(p.Hover)
 	}
 	b.Children(func() {
-		if selected && glass {
+		if selected {
 			a.glassSelection(c, "calendar", RadiusLg)
 		}
 		n, _ := strconv.Atoi(d[8:])

@@ -53,37 +53,32 @@ func seedNotes(t *testing.T, a *App) ([]string, string) {
 	return ids, folder
 }
 
-func TestNotesListLayouts(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := newTestApp(t, l, theme)
-			_, folder := seedNotes(t, a)
-			long, _ := a.Store.CreateNote(store.NewNote{FolderID: &folder, Title: "一个很长很长的标题，长到一行放不下，要用省略号收尾才对"})
-			_ = a.Store.SaveNoteContent(long, store.NoteContentPatch{Content: `{"type":"doc","content":[]}`, Plain: strings.Repeat("字", 23456),
-				Tags: []string{"标签一", "标签二", "标签三", "标签四", "标签五"}, OpenTasks: []string{}})
-			a.Go(SecNotes)
-			tt := newTester(a)
-			tt.Frame()
-			if !tt.HasText("周会纪要") || !tt.HasText("无标题") || !tt.HasText("#工作 #会议") {
-				t.Fatalf("%s/%s: rows missing: %q", l, theme, tt.Texts())
-			}
-			if a.NoteID == "" {
-				t.Errorf("%s: the first visit opens no note", l)
-			}
-			want := "笔记"
-			if l != LayoutConsole {
-				want = "全部笔记"
-			}
-			if !tt.HasText(want) {
-				t.Errorf("%s: title %q missing", l, want)
-			}
-			snapshot(t, tt, "notes-"+string(l)+"-"+theme)
+func TestNotesList(t *testing.T) {
+	for _, theme := range []string{"light", "dark"} {
+		a := newTestApp(t, theme)
+		_, folder := seedNotes(t, a)
+		long, _ := a.Store.CreateNote(store.NewNote{FolderID: &folder, Title: "一个很长很长的标题，长到一行放不下，要用省略号收尾才对"})
+		_ = a.Store.SaveNoteContent(long, store.NoteContentPatch{Content: `{"type":"doc","content":[]}`, Plain: strings.Repeat("字", 23456),
+			Tags: []string{"标签一", "标签二", "标签三", "标签四", "标签五"}, OpenTasks: []string{}})
+		a.Go(SecNotes)
+		tt := newTester(a)
+		tt.Frame()
+		if !tt.HasText("周会纪要") || !tt.HasText("无标题") || !tt.HasText("#工作 #会议") {
+			t.Fatalf("%s: rows missing: %q", theme, tt.Texts())
 		}
+		if a.NoteID == "" {
+			t.Errorf("the first visit opens no note")
+		}
+		want := "全部笔记"
+		if !tt.HasText(want) {
+			t.Errorf("title %q missing", want)
+		}
+		snapshot(t, tt, "notes-"+theme)
 	}
 }
 
 func TestNotesEmpty(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	a.Go(SecNotes)
 	tt := newTester(a)
 	tt.Frame()
@@ -101,7 +96,7 @@ func TestNotesEmpty(t *testing.T) {
 }
 
 func TestNotesClickKeysAndBatch(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	ids, _ := seedNotes(t, a)
 	a.Go(SecNotes)
 	tt := newTester(a)
@@ -184,7 +179,7 @@ func TestNotesClickKeysAndBatch(t *testing.T) {
 }
 
 func TestNotesRowMenu(t *testing.T) {
-	a := newTestApp(t, LayoutMac, "light")
+	a := newTestApp(t, "light")
 	ids, folder := seedNotes(t, a)
 	a.Go(SecNotes)
 	tt := newTester(a)
@@ -262,7 +257,7 @@ func TestNotesRowMenu(t *testing.T) {
 }
 
 func TestNotesFolderTitle(t *testing.T) {
-	a := newTestApp(t, LayoutMail, "light")
+	a := newTestApp(t, "light")
 	_, folder := seedNotes(t, a)
 	a.ShowNotes(folder, "")
 	tt := newTester(a)

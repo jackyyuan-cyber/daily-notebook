@@ -69,14 +69,11 @@ func (a *App) docFor(pane string) EditorDoc {
 	if a.P().Dark {
 		theme = "dark"
 	}
-	d := EditorDoc{Pane: pane, Primary: pane == "main", Theme: theme, Accent: string(a.Prefs.Accent), Layout: string(a.Layout()),
+	d := EditorDoc{Pane: pane, Primary: pane == "main", Theme: theme, Accent: string(a.Prefs.Accent), Layout: "glass",
 		Wide: a.WideDoc, Outline: a.Outline, Focus: a.Focus, AutoLocalize: a.AutoLocalizeOn()}
 	var t *Tab
 	if pane == "split" {
 		t = a.Split
-		if t == nil && a.Layout() == LayoutMail {
-			t = a.mailState().split // still sliding out
-		}
 	} else if at := a.ActiveTab(); at != nil && (at.IsNote() == (a.Section == SecNotes)) {
 		// A tab of the other kind stays in the strip but this section shows its own.
 		t = at
@@ -114,24 +111,13 @@ func (e *editorPanes) tell() {
 
 // DocArea is the page of the notes and journal sections.
 func (a *App) DocArea(c *ui.Context) {
-	p := a.P()
 	d := a.docFor("main")
 	a.docBar(c)
-	if a.consoleMotion() {
-		a.consoleDocPanes(c, d)
-		return
-	}
 	panes := ui.Row(c.Key("panes")).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
-	// shown is how far the split pane is open; 邮件 slides it in and out.
-	split, shown := a.Split, float32(1)
-	if a.Layout() == LayoutMail {
-		split, shown = a.mailSplit(panes) // layout_mail.go
-	}
-	// While it slides, the page already has the width it goes to.
-	sliding := split != nil && shown < 1
+	split := a.Split
 	panes.Children(func() {
 		main := ui.Column(c.Key("pane-main")).MinWidth(0).AlignItems(ui.Stretch)
-		if split != nil && a.Split != nil {
+		if split != nil {
 			main.BasisPercent(a.Prefs.SplitRatio * 100).Grow(0).Shrink(1)
 		} else {
 			main.Grow(1)
@@ -150,15 +136,8 @@ func (a *App) DocArea(c *ui.Context) {
 			}
 		})
 		if split != nil {
-			if !sliding {
-				a.splitDivider(c)
-			}
-			pane := ui.Column(c.Key("pane-split")).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border)
-			if sliding {
-				a.mailSlide(panes, pane, shown) // layout_mail.go
-			} else {
-				pane.Grow(1)
-			}
+			a.splitDivider(c)
+			pane := ui.Column(c.Key("pane-split")).MinWidth(0).AlignItems(ui.Stretch).Grow(1)
 			a.glassSplitPane(pane)
 			pane.Children(func() {
 				if a.editors != nil && a.editors.split != nil {
@@ -167,9 +146,6 @@ func (a *App) DocArea(c *ui.Context) {
 			})
 		}
 	})
-	if a.Layout() == LayoutMail && !a.Focus {
-		a.mailPathBar(c)
-	}
 	if a.editors != nil {
 		a.editors.tell()
 	}
@@ -179,35 +155,20 @@ func (a *App) DocArea(c *ui.Context) {
 	}
 }
 
-// docBar is the bar over the document: the tabs, and in the macOS layouts
-// what the console's title bar and status bar hold for it.
+// docBar is the bar over the document: the tabs and the buttons in
+// capsules over the page; it goes away in focus mode.
 func (a *App) docBar(c *ui.Context) {
-	if a.Layout() == LayoutMac {
-		a.macDocBar(c) // layout_mac.go; it folds away in focus mode
-		return
-	}
-	if a.consoleMotion() {
-		a.consoleFold(c, "tabs", !a.Focus, false, TabsH, a.tabBar)
-		return
-	}
 	if a.Focus {
 		return
 	}
-	switch a.Layout() {
-	case LayoutGlass:
-		// 液态玻璃: the tabs and the buttons in capsules over the page.
-		ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, 8, 0, 8+a.revealInset(c)).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
-			if len(a.Tabs) > 0 {
-				a.glassCapsule(c, func() { a.tabBar(c) }).MinWidth(0).Shrink(1)
-			}
-			ui.Spacer(c)
-			a.docState(c)
-			a.glassCapsule(c, func() { a.docViewButtons(c) })
-		})
-	default:
-		// The console, and 邮件 whose toolbar sits above the tabs.
-		a.tabBar(c)
-	}
+	ui.Row(c).Height(TitlebarH).Shrink(0).Padding(0, 8, 0, 8+a.revealInset(c)).Gap(8).AlignItems(ui.Center).DragWindow().Children(func() {
+		if len(a.Tabs) > 0 {
+			a.glassCapsule(c, func() { a.tabBar(c) }).MinWidth(0).Shrink(1)
+		}
+		ui.Spacer(c)
+		a.docState(c)
+		a.glassCapsule(c, func() { a.docViewButtons(c) })
+	})
 }
 
 func (a *App) splitDivider(c *ui.Context) {
@@ -225,7 +186,5 @@ func (a *App) splitDivider(c *ui.Context) {
 	if h.DoubleClicked() {
 		a.Prefs.SplitRatio = 0.5
 	}
-	if a.Layout() == LayoutGlass {
-		a.glassSplitHandle(c, h)
-	}
+	a.glassSplitHandle(c, h)
 }

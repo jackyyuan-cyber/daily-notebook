@@ -42,32 +42,6 @@ func (Shell) SetTheme(mode string) {
 	}
 }
 
-// setLayout applies the layout to the window: the macOS ones ("mac", "mail",
-// "glass") put the sidebar material behind the view, which only their
-// sidebar lets through; "console" paints every pixel itself, so the window
-// needs none. Into or out of 液态玻璃 the traffic lights move, which takes a
-// new window (layout.go), showing the same state.
-func setLayout(layout string) {
-	saveLayout(layout)
-	winMu.Lock()
-	w, made := mainWin, windowLayout
-	winMu.Unlock()
-	if w == nil {
-		return
-	}
-	if !sameLights(layout, made) {
-		// Closing first saves its frame under the state key, which the new one takes.
-		w.Close()
-		openWindow()
-		return
-	}
-	if layout != "console" {
-		w.SetVibrancy(mygo.VibrancySidebar)
-	} else {
-		w.SetVibrancy(mygo.VibrancyNone)
-	}
-}
-
 func main() {
 	// `<app> mcp`: the stdio relay an MCP client starts (mcp.go), no window.
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
@@ -101,7 +75,6 @@ func main() {
 	app = gui.New(st, gui.Services{
 		DataDir:         currentEnv.DataDir,
 		SetTheme:        Shell{}.SetTheme,
-		SetLayout:       setLayout,
 		ShowQuickPanel:  showQuick,
 		CheckForUpdates: func() { go Updates{}.Check() },
 		Get:             func(name string) any { return views[name] },
@@ -217,8 +190,6 @@ func tabMenu() []*mygo.MenuItem {
 }
 
 func openWindow() {
-	layout := string(app.Layout())
-	lights, toolbar := trafficLights(layout)
 	w := mygo.NewWindow(mygo.WindowOptions{
 		Title:          "Daily Notebook",
 		Width:          1280,
@@ -226,21 +197,22 @@ func openWindow() {
 		MinWidth:       900,
 		MinHeight:      560,
 		TitleBarStyle:  mygo.TitleBarHidden,
-		TitleBarHeight: toolbar,
-		// The 14pt traffic lights, centred in the layout's top toolbar.
-		TrafficLightPosition: lights,
+		TitleBarHeight: gui.TitlebarH,
+		// The 14pt traffic lights, centred in the 52pt toolbar, 20pt in:
+		// the sidebar card floats 6pt in from the window's edges, which this clears.
+		TrafficLightPosition: &mygo.Point{X: 20, Y: 19},
 		BackgroundColor:      "light-dark(#ffffff, #121315)", // BgMain in gui/theme.go
-		// The macOS layouts' source list shows the material through the
-		// view, which paints everything else itself.
+		// The sidebar card shows the material through the view, which
+		// paints everything else itself.
 		Transparent: true,
-		Vibrancy:    vibrancyFor(layout),
+		Vibrancy:    mygo.VibrancySidebar,
 		StateKey:    "main",
 		Content:     ui.View(app.View),
 	})
 	app.Attach(w)
 	w.OnFocus(syncFocused)
 	winMu.Lock()
-	mainWin, windowLayout = w, layout
+	mainWin = w
 	winMu.Unlock()
 	w.OnClosed(func() {
 		app.Close()
@@ -252,9 +224,3 @@ func openWindow() {
 	})
 }
 
-func vibrancyFor(layout string) mygo.Vibrancy {
-	if layout == "console" {
-		return mygo.VibrancyNone
-	}
-	return mygo.VibrancySidebar
-}

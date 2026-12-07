@@ -34,10 +34,9 @@ func (a *App) importLegacy(values map[string]string) bool {
 	applyLegacy(&next, values)
 	next.Imported = true
 	next.normalize()
-	// Theme and layout go through SetPrefs below, which applies them to the
-	// window (a new layout may make a new window).
-	theme, layout := next.Theme, next.Layout
-	next.Theme, next.Layout = old.Theme, old.Layout
+	// The theme goes through SetPrefs below, which applies it to the window.
+	theme := next.Theme
+	next.Theme = old.Theme
 	// The window reopens where the old UI was: its tabs, the active one's section.
 	next.Reopen = ""
 	a.Prefs = next
@@ -47,7 +46,7 @@ func (a *App) importLegacy(values map[string]string) bool {
 	if values["dn-auto-localize"] == "off" {
 		a.SetAutoLocalize(false)
 	}
-	a.SetPrefs(func(p *Prefs) { p.Theme, p.Layout = theme, layout })
+	a.SetPrefs(func(p *Prefs) { p.Theme = theme })
 	a.Invalidate()
 	return true
 }
@@ -83,7 +82,6 @@ func applyLegacy(p *Prefs, values map[string]string) {
 
 	str("dn-theme", func(v string) { p.Theme = v })
 	str("dn-accent", func(v string) { p.Accent = Accent(v) })
-	str("dn-layout", func(v string) { p.Layout = Layout(v) })
 	str("dn-tabs", func(v string) {
 		var saved struct {
 			Tabs []Tab `json:"tabs"`
@@ -112,7 +110,6 @@ func applyLegacy(p *Prefs, values map[string]string) {
 	flag("dn-outline", func(v bool) { p.Outline = v })
 	flag("dn-wide-doc", func(v bool) { p.WideDoc = v })
 	list("dn-folders-collapsed", func(v []string) { p.FoldersCollapsed = v })
-	num("dn-folders-h", func(v float32) { p.FoldersH = v })
 	str("dn-ledger-view", func(v string) { p.LedgerView = v })
 	str("dn-trip", func(v string) { p.Trip = v })
 	list("dn-recent-commands", func(v []string) { p.RecentCommands = v })

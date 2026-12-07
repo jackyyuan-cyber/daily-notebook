@@ -53,10 +53,8 @@ func (a *App) TabTitle(t Tab) string {
 	return "无标题"
 }
 
-// tabBar is the strip of open documents, in the layout's look.
+// tabBar is the strip of open documents: capsules in the page's toolbar.
 func (a *App) tabBar(c *ui.Context) {
-	p := a.P()
-	layout := a.Layout()
 	var pending func()
 	tabs := func() {
 		for i, t := range a.Tabs {
@@ -65,22 +63,9 @@ func (a *App) tabBar(c *ui.Context) {
 			}
 		}
 	}
-	switch layout {
-	case LayoutMac:
-		ui.Row(c).Grow(1).MinWidth(0).FillHeight().ClipX().Padding(0, 8).Gap(2).AlignItems(ui.Center).Children(tabs)
-	case LayoutGlass:
-		// Easing to its width with the capsule, so a tab sliding over does not clip.
-		ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Transition(ui.ElementTransition{Width: true, Animation: &animSlide}).Children(tabs)
-	case LayoutMail:
-		a.mailTabStrip(c, tabs) // layout_mail.go
-	default:
-		ui.Row(c).Height(TabsH).Shrink(0).Background(p.BgList).AlignItems(ui.Stretch).Role(ui.RoleTabList).Children(func() {
-			ui.ScrollHorizontal(c).Shrink(1).MinWidth(0).Scrollbars(false).Children(func() {
-				ui.Row(c).FillHeight().AlignItems(ui.Stretch).Children(tabs)
-			})
-			ui.Box(c).Grow(1).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-		})
-	}
+	// Easing to its width with the capsule, so a tab sliding over does not clip.
+	ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Role(ui.RoleTabList).
+		Transition(ui.ElementTransition{Width: true, Animation: &animSlide}).Children(tabs)
 	if pending != nil {
 		pending()
 	}
@@ -90,7 +75,6 @@ func (a *App) tabBar(c *ui.Context) {
 // strip is built, as it changes the tabs being built.
 func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 	p := a.P()
-	layout := a.Layout()
 	label := a.TabTitle(t)
 	// The active tab only lights up in its own section.
 	on := i == a.Tab && t.IsNote() == (a.Section == SecNotes)
@@ -110,20 +94,10 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 	color = a.fadeColor(tab, "fg", color)
 	iconColor := color
 	showX := hovered || on
-	switch layout {
-	case LayoutMac:
-		a.macTabLook(tab, on) // layout_mac.go
-	case LayoutGlass:
-		tab.Height(26).MinWidth(80).MaxWidth(180).Padding(0, 4, 0, 12).Radius(13)
-		a.glassTab(tab, on)
-		if on {
-			iconColor = p.Accent
-		}
-	case LayoutMail:
-		a.mailTab(tab, on, hovered)
-		showX = hovered
-	default:
-		a.consoleTab(c, tab, t, on, hovered)
+	tab.Height(26).MinWidth(80).MaxWidth(180).Padding(0, 4, 0, 12).Radius(13)
+	a.glassTab(tab, on)
+	if on {
+		iconColor = p.Accent
 	}
 	if _, over := ui.DragOver[tabDrag](tab); over {
 		tab.InsetShadow(2, 0, 0, 0, p.Accent)
@@ -150,16 +124,7 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 		}
 	}, popMenu)
 	tab.Children(func() {
-		if layout == LayoutMac {
-			if a.macTabBody(c, t, label, on, hovered) {
-				action = func() { a.CloseTab(i) }
-			}
-			return
-		}
-		if on && layout == LayoutConsole {
-			a.consoleTabMark(c)
-		}
-		if on && layout == LayoutGlass {
+		if on {
 			a.glassSelection(c, "tabs", 13)
 		}
 		icon := "calendar-days"
@@ -167,24 +132,14 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			icon = "file-text"
 		}
 		ui.Icon(c, Icon(icon)).Size(13, 13).Shrink(0).TextColor(iconColor)
-		name := Txt(c, label, FsSm, color).SingleLine().MinWidth(0)
-		if layout == LayoutMail {
-			name.Shrink(1)
-		} else {
-			name.Grow(1)
-		}
+		Txt(c, label, FsSm, color).SingleLine().MinWidth(0).Grow(1)
 		x := ui.ButtonBase(c).Size(18, 18).Shrink(0).Radius(RadiusSm).Label("关闭").Tooltip("关闭  ⌘W")
 		xColor := p.Text3
 		if x.Hovered() {
 			x.Background(p.Active)
 			xColor = p.Text
 		}
-		if layout == LayoutMail {
-			a.mailTabClose(x, showX)
-		} else if layout == LayoutConsole {
-			x.Opacity(x.AnimateTo("shown", map[bool]float32{true: 1, false: 0}[showX], animHover))
-			xColor = x.AnimateColor("fg", xColor, animHover)
-		} else if !showX {
+		if !showX {
 			x.Opacity(0)
 		}
 		x.Children(func() { ui.Icon(c, Icon("x")).Size(12, 12).TextColor(xColor) })

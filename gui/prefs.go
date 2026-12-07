@@ -14,7 +14,6 @@ import (
 type Prefs struct {
 	Theme  string `json:"theme"` // "system", "light" or "dark"
 	Accent Accent `json:"accent"`
-	Layout Layout `json:"layout"`
 
 	ListW      float32 `json:"listW"`
 	SideW      float32 `json:"sideW"`
@@ -29,19 +28,17 @@ type Prefs struct {
 	Outline          bool     `json:"outline"`
 	WideDoc          bool     `json:"wideDoc"`
 	FoldersCollapsed []string `json:"foldersCollapsed"`
-	// FoldersH is the console's folder pane dragged to a height (0: auto).
-	FoldersH       float32  `json:"foldersH,omitempty"`
-	LedgerView     string   `json:"ledgerView"`
-	Trip           string   `json:"trip"`
-	RecentCommands []string `json:"recentCommands"`
-	QuickDraft     string   `json:"quickDraft"`
+	LedgerView       string   `json:"ledgerView"`
+	Trip             string   `json:"trip"`
+	RecentCommands   []string `json:"recentCommands"`
+	QuickDraft       string   `json:"quickDraft"`
 
 	// Imported is set once the localStorage of the React UI was read in.
 	Imported bool `json:"imported"`
 }
 
 func defaultPrefs() Prefs {
-	return Prefs{Theme: "system", Accent: DefaultAccent, Layout: LayoutConsole, ListW: ListW, SideW: SideW, SplitRatio: 0.5}
+	return Prefs{Theme: "system", Accent: DefaultAccent, ListW: ListW, SideW: SideW, SplitRatio: 0.5}
 }
 
 // prefsFile loads and saves Prefs.
@@ -67,11 +64,6 @@ func (p *Prefs) normalize() {
 	}
 	if !ValidAccent(p.Accent) {
 		p.Accent = DefaultAccent
-	}
-	switch p.Layout {
-	case LayoutConsole, LayoutMac, LayoutMail, LayoutGlass:
-	default:
-		p.Layout = LayoutConsole
 	}
 	if p.ListW < 200 || p.ListW > 560 {
 		p.ListW = ListW

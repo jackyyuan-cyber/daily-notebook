@@ -113,14 +113,9 @@ func dialogEnter(c *ui.Context, backdrop, panel ui.Element) {
 	backdrop.Transition(dialogExit)
 }
 
-// overlayIn is how the palette, the dialogs and 记一笔 come and go: as
-// dialogEnter in every layout, except that 液态玻璃's panel is rounder and
-// rises from a touch smaller, as glass does.
+// overlayIn is how the palette, the dialogs and 记一笔 come and go: the
+// panel, rounded, rises from a touch smaller as the backdrop fades in.
 func (a *App) overlayIn(c *ui.Context, backdrop, panel ui.Element) {
-	if a.Layout() != LayoutGlass {
-		dialogEnter(c, backdrop, panel)
-		return
-	}
 	panel.Radius(GlassRadius).Clip()
 	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
 	enterWith(c, panel, ui.Pose{Y: -4, Scale: 0.97}, animPop)

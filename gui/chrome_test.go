@@ -44,20 +44,17 @@ func (d docStub) ListTitle() string {
 }
 func (d docStub) ListActions(c *ui.Context) {}
 func (d docStub) List(c *ui.Context) {
-	if d.sec == SecNotes && d.a.Layout() == LayoutConsole {
-		d.a.FolderNav(c, true)
-	}
 }
 func (d docStub) Page(c *ui.Context) { d.a.DocArea(c) }
 
-func newChromeApp(t *testing.T, layout Layout, theme string) *chromeFixture {
+func newChromeApp(t *testing.T, theme string) *chromeFixture {
 	t.Helper()
 	saved := map[Section]func(*App) SectionView{}
 	for _, s := range []Section{SecNotes, SecJournal} {
 		saved[s] = sectionMakers[s]
 		sectionMakers[s] = func(a *App) SectionView { return docStub{a, s} }
 	}
-	a := newTestApp(t, layout, theme)
+	a := newTestApp(t, theme)
 	for s, mk := range saved {
 		if mk == nil {
 			delete(sectionMakers, s)
@@ -98,7 +95,7 @@ func newChromeApp(t *testing.T, layout Layout, theme string) *chromeFixture {
 func chromeTester(a *App) *ui.Tester {
 	tt := newTester(a)
 	// The traffic lights, as the window has them.
-	tt.SetTitleBar(ui.TitleBar{Height: a.Layout().Titlebar(), Left: 76, Bottom: 22})
+	tt.SetTitleBar(ui.TitleBar{Height: TitlebarH, Left: 76, Bottom: 22})
 	tt.Frame()
 	return tt
 }
@@ -106,135 +103,72 @@ func chromeTester(a *App) *ui.Tester {
 // TestChromeSnapshots draws the chrome in every layout and both themes:
 // the notes with folders and tabs, the palette, and focus mode's edges.
 func TestChromeSnapshots(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			f := newChromeApp(t, l, theme)
-			a := f.a
-			tt := chromeTester(a)
-			name := string(l) + "-" + theme
-			if !tt.HasText("工作") || !tt.HasText("京都行程") {
-				t.Errorf("%s: folders or tabs missing: %q", name, tt.Texts())
-			}
-			snapshot(t, tt, "chrome-"+name+"-notes")
-
-			a.Go(SecTodos)
-			tt.Frame()
-			snapshot(t, tt, "chrome-"+name+"-todos")
-			a.Go(SecNotes)
-
-			a.SetSearchOpen(true, "", "")
-			tt.Frame()
-			tt.Type("京都")
-			snapshot(t, tt, "chrome-"+name+"-palette")
-			tt.Key(0, ui.KeyEscape)
-			if a.SearchOpen {
-				t.Errorf("%s: Escape left the palette open", name)
-			}
-
-			a.SetSearchOpen(true, ">", "")
-			tt.Frame()
-			snapshot(t, tt, "chrome-"+name+"-commands")
-			tt.Key(0, ui.KeyEscape)
-
-			a.PanelCollapsed = true
-			tt.Frame()
-			snapshot(t, tt, "chrome-"+name+"-collapsed")
-			a.PanelCollapsed = false
-
-			a.SetFocus(true)
-			tt.Frame()
-			tt.Move(4, 400)
-			snapshot(t, tt, "chrome-"+name+"-peek-left")
-			if !a.Peeking("left") {
-				t.Errorf("%s: the left edge did not bring the chrome back", name)
-			}
-			tt.Move(640, 4)
-			tt.Move(640, 4)
-			snapshot(t, tt, "chrome-"+name+"-peek-top")
-			if !a.Peeking("top") || a.Peeking("left") {
-				t.Errorf("%s: peeking left %v top %v", name, a.Peeking("left"), a.Peeking("top"))
-			}
-			tt.Move(640, 400)
-			tt.Move(640, 400)
-			if a.Peeking("top") {
-				t.Errorf("%s: the top stays after the pointer left", name)
-			}
-			a.SetFocus(false)
-
-			a.Toast("已移到「旅行」")
-			tt.Frame()
-			tt.Advance(400 * time.Millisecond)
-			if !tt.HasText("已移到「旅行」") {
-				t.Errorf("%s: no toast", name)
-			}
-			snapshot(t, tt, "chrome-"+name+"-toast")
+	for _, theme := range []string{"light", "dark"} {
+		f := newChromeApp(t, theme)
+		a := f.a
+		tt := chromeTester(a)
+		name := theme
+		if !tt.HasText("工作") || !tt.HasText("京都行程") {
+			t.Errorf("%s: folders or tabs missing: %q", name, tt.Texts())
 		}
+		snapshot(t, tt, "chrome-"+name+"-notes")
+
+		a.Go(SecTodos)
+		tt.Frame()
+		snapshot(t, tt, "chrome-"+name+"-todos")
+		a.Go(SecNotes)
+
+		a.SetSearchOpen(true, "", "")
+		tt.Frame()
+		tt.Type("京都")
+		snapshot(t, tt, "chrome-"+name+"-palette")
+		tt.Key(0, ui.KeyEscape)
+		if a.SearchOpen {
+			t.Errorf("%s: Escape left the palette open", name)
+		}
+
+		a.SetSearchOpen(true, ">", "")
+		tt.Frame()
+		snapshot(t, tt, "chrome-"+name+"-commands")
+		tt.Key(0, ui.KeyEscape)
+
+		a.PanelCollapsed = true
+		tt.Frame()
+		snapshot(t, tt, "chrome-"+name+"-collapsed")
+		a.PanelCollapsed = false
+
+		a.SetFocus(true)
+		tt.Frame()
+		tt.Move(4, 400)
+		snapshot(t, tt, "chrome-"+name+"-peek-left")
+		if !a.Peeking("left") {
+			t.Errorf("%s: the left edge did not bring the chrome back", name)
+		}
+		tt.Move(640, 4)
+		tt.Move(640, 4)
+		snapshot(t, tt, "chrome-"+name+"-peek-top")
+		if !a.Peeking("top") || a.Peeking("left") {
+			t.Errorf("%s: peeking left %v top %v", name, a.Peeking("left"), a.Peeking("top"))
+		}
+		tt.Move(640, 400)
+		tt.Move(640, 400)
+		if a.Peeking("top") {
+			t.Errorf("%s: the top stays after the pointer left", name)
+		}
+		a.SetFocus(false)
+
+		a.Toast("已移到「旅行」")
+		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
+		if !tt.HasText("已移到「旅行」") {
+			t.Errorf("%s: no toast", name)
+		}
+		snapshot(t, tt, "chrome-"+name+"-toast")
 	}
 }
 
-func TestRailAndTitleBar(t *testing.T) {
-	f := newChromeApp(t, LayoutConsole, "light")
-	a := f.a
-	tt := chromeTester(a)
-	if !tt.HasText("笔记") || !tt.HasText("工作") {
-		t.Fatalf("crumbs missing: %q", tt.Texts())
-	}
-	if err := tt.Click("待办"); err != nil {
-		t.Fatal(err)
-	}
-	if a.Section != SecTodos || !tt.HasText("今天") {
-		t.Errorf("section %s, texts %q", a.Section, tt.Texts())
-	}
-	if err := tt.Click("切换外观"); err != nil {
-		t.Fatal(err)
-	}
-	if a.Prefs.Theme != "dark" {
-		t.Errorf("theme %q after light", a.Prefs.Theme)
-	}
-	if err := tt.Click("显示/隐藏列表  ⌘\\"); err != nil {
-		t.Fatal(err)
-	}
-	if !a.PanelCollapsed {
-		t.Error("the panel stays")
-	}
-	if err := tt.Click("搜索或输入 > 执行命令"); err != nil {
-		t.Fatal(err)
-	}
-	if !a.SearchOpen {
-		t.Error("the command bar did not open the palette")
-	}
-}
-
-func TestStatusBarSync(t *testing.T) {
-	f := newChromeApp(t, LayoutConsole, "light")
-	a := f.a
-	tt := chromeTester(a)
-	if !tt.HasText("已同步 · 5 分钟前") || !tt.HasText("1280 字 · 已保存") {
-		t.Fatalf("status bar: %q", tt.Texts())
-	}
-	if err := tt.Click("已同步 · 5 分钟前"); err != nil {
-		t.Fatal(err)
-	}
-	if fs := a.Sync.(*chromeSync); fs.syncs != 1 {
-		t.Errorf("synced %d times", fs.syncs)
-	}
-	a.Sync.(*chromeSync).st = SyncState{Status: "syncing", Done: 3, Total: 10}
-	tt.Frame()
-	if !tt.HasText("同步中 3/10") {
-		t.Errorf("syncing: %q", tt.Texts())
-	}
-	a.Sync = nil
-	tt.Frame()
-	if err := tt.Click("未开启同步"); err != nil {
-		t.Fatal(err)
-	}
-	if a.Settings != "sync" {
-		t.Errorf("settings %q", a.Settings)
-	}
-}
-
-func TestMacSidebar(t *testing.T) {
-	f := newChromeApp(t, LayoutMac, "light")
+func TestSidebar(t *testing.T) {
+	f := newChromeApp(t, "light")
 	a := f.a
 	tt := chromeTester(a)
 	for _, s := range []string{"日记", "全部笔记", "文件夹", "工作", "周报", "旅行", "回收站", "标签", "日本", "搜索"} {
@@ -269,6 +203,7 @@ func TestMacSidebar(t *testing.T) {
 	if !a.PanelCollapsed {
 		t.Fatal("the panels stay")
 	}
+	settle(tt) // the panels slide away before the button shows
 	if err := tt.Click("显示边栏和列表  ⌘\\"); err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +213,7 @@ func TestMacSidebar(t *testing.T) {
 }
 
 func TestFolderNav(t *testing.T) {
-	f := newChromeApp(t, LayoutMac, "light")
+	f := newChromeApp(t, "light")
 	a := f.a
 	tt := chromeTester(a)
 
@@ -373,7 +308,7 @@ func dragFrom(tt *ui.Tester, x0, y0, x1, y1 float32) {
 }
 
 func TestDragOntoFolders(t *testing.T) {
-	f := newChromeApp(t, LayoutMac, "light")
+	f := newChromeApp(t, "light")
 	a := f.a
 	// A stand-in for the notes list's rows: a note to drag.
 	note := f.notes[2]
@@ -418,7 +353,7 @@ func TestDragOntoFolders(t *testing.T) {
 }
 
 func TestTabBar(t *testing.T) {
-	f := newChromeApp(t, LayoutConsole, "light")
+	f := newChromeApp(t, "light")
 	a := f.a
 	tt := chromeTester(a)
 	// 今天 | 京都行程 | 项目计划
@@ -459,7 +394,7 @@ func TestTabBar(t *testing.T) {
 }
 
 func TestPalette(t *testing.T) {
-	f := newChromeApp(t, LayoutConsole, "light")
+	f := newChromeApp(t, "light")
 	a := f.a
 	tt := chromeTester(a)
 
@@ -544,25 +479,5 @@ func TestPalette(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	if a.Split == nil || a.Split.ID != f.notes[0] {
 		t.Errorf("split %v", a.Split)
-	}
-}
-
-func TestMailBars(t *testing.T) {
-	f := newChromeApp(t, LayoutMail, "light")
-	a := f.a
-	tt := chromeTester(a)
-	if !tt.HasText("搜索全部内容") || !tt.HasText("1280 字 · 已保存") {
-		t.Errorf("mail bars: %q", tt.Texts())
-	}
-	a.PanelCollapsed = true
-	tt.Frame()
-	if !tt.HasText("全部笔记") && !tt.HasText("工作") {
-		t.Errorf("crumbs: %q", tt.Texts())
-	}
-	if err := tt.Click("显示边栏和列表  ⌘\\"); err != nil {
-		t.Fatal(err)
-	}
-	if a.PanelCollapsed {
-		t.Error("still collapsed")
 	}
 }

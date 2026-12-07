@@ -52,24 +52,22 @@ func seedJournal(t *testing.T, a *App) []string {
 	return dates
 }
 
-func TestJournalListLayouts(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := newTestApp(t, l, theme)
-			dates := seedJournal(t, a)
-			a.Go(SecJournal)
-			a.OpenJournal(dates[1], false)
-			tt := newTester(a)
-			tt.Frame()
-			waitThumbs(tt)
-			if !tt.HasText(store.MonthLabel(monthOf(dates[1]))) || !tt.HasText("最近") || !tt.HasText("和朋友去看展") {
-				t.Fatalf("%s: %q", l, tt.Texts())
-			}
-			if !tt.HasText("回到今天") || !tt.HasText("1 张图片") {
-				t.Errorf("%s: %q", l, tt.Texts())
-			}
-			snapshot(t, tt, "journal-"+string(l)+"-"+theme)
+func TestJournalList(t *testing.T) {
+	for _, theme := range []string{"light", "dark"} {
+		a := newTestApp(t, theme)
+		dates := seedJournal(t, a)
+		a.Go(SecJournal)
+		a.OpenJournal(dates[1], false)
+		tt := newTester(a)
+		tt.Frame()
+		waitThumbs(tt)
+		if !tt.HasText(store.MonthLabel(monthOf(dates[1]))) || !tt.HasText("最近") || !tt.HasText("和朋友去看展") {
+			t.Fatalf("%q", tt.Texts())
 		}
+		if !tt.HasText("回到今天") || !tt.HasText("1 张图片") {
+			t.Errorf("%q", tt.Texts())
+		}
+		snapshot(t, tt, "journal-"+theme)
 	}
 }
 
@@ -82,7 +80,7 @@ func waitThumbs(tt *ui.Tester) {
 }
 
 func TestJournalCalendar(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	dates := seedJournal(t, a)
 	a.Go(SecJournal)
 	tt := newTester(a)

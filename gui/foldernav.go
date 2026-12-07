@@ -59,18 +59,10 @@ func (a *App) FolderNav(c *ui.Context, tags bool) {
 	p := a.P()
 	st := Local(a, "folder-nav", func() *folderNav { return &folderNav{} })
 	tree := a.folderTree()
-	look := a.navLookHere()
+	look := navLook{h: Ctl}
 	a.unfoldTo(st, tree)
 
-	var root ui.Element
-	if look.mac || a.Section == SecNotes {
-		// The console's notes list puts the folders in a pane of its own
-		// (folderPane), which scrolls them and rules them off.
-		root = ui.Column(c.Key("folder-nav")).AlignItems(ui.Stretch)
-	} else {
-		root = ui.Scroll(c.Key("folder-nav")).Shrink(1).MaxHeightPercent(42).Padding(4, 4, 8, 4).
-			BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	}
+	root := ui.Column(c.Key("folder-nav")).AlignItems(ui.Stretch)
 	navHovered := root.Hovered()
 	// With no nesting anywhere, leave out the caret column entirely.
 	nested := slices.ContainsFunc(tree.Flat, func(n *store.FolderNode) bool { return len(n.Children) > 0 })
@@ -86,19 +78,13 @@ func (a *App) FolderNav(c *ui.Context, tags bool) {
 		ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 			allActive := a.Section == SecNotes && a.FolderID == "" && a.Tag == ""
 			all := a.navRow(c.Key("all"), look, "book-open", "全部笔记", allActive, st.over == "all", 8, nil, nil)
-			if look.mac {
-				all.Tooltip("全部笔记  G N")
-			}
+			all.Tooltip("全部笔记  G N")
 			a.dropTarget(c, st, all, tree, "all", true, nil, false, nil)
 			if all.Clicked() {
 				a.ShowNotes("", "")
 			}
 
-			mt := float32(8)
-			if look.mac {
-				mt = 12
-			}
-			head := a.navGroupHeader(c, "文件夹", mt)
+			head := a.navGroupHeader(c, "文件夹", 16)
 			if st.over == "folders-root" {
 				head.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.Accent)
 			}
@@ -235,9 +221,7 @@ func (a *App) folderRow(c *ui.Context, st *folderNav, tree *store.FolderTree, f 
 		}
 		caret.Children(func() {
 			ic := ui.Icon(c, Icon("chevron-right")).Size(12, 12).TextColor(p.Text3)
-			if a.Layout() == LayoutMac {
-				macCaret(ic, open)
-			} else if open {
+			if open {
 				ic.Rotate(90)
 			}
 		})
@@ -248,10 +232,7 @@ func (a *App) folderRow(c *ui.Context, st *folderNav, tree *store.FolderTree, f 
 	trail := func(hovered bool) {
 		plus := ui.ButtonBase(c).Size(20, 20).Shrink(0).Margin(0, -4, 0, 0).Radius(RadiusSm).
 			Label("在「" + f.Name + "」新建笔记").Tooltip("在「" + f.Name + "」新建笔记")
-		color := p.Text3
-		if look.mac {
-			color = p.Accent
-		}
+		color := p.Accent
 		if plus.Hovered() {
 			plus.Background(p.Active)
 			color = p.Text

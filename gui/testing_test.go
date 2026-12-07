@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"daily-notebook/internal/store"
 
@@ -12,8 +13,8 @@ import (
 )
 
 // newTestApp is an App on a fresh database in a temp dir, in the given
-// layout and theme ("light" or "dark"), with no window and no services.
-func newTestApp(t *testing.T, layout Layout, theme string) *App {
+// theme ("light" or "dark"), with no window and no services.
+func newTestApp(t *testing.T, theme string) *App {
 	t.Helper()
 	dir := t.TempDir()
 	st, err := store.Open(filepath.Join(dir, "notebook.db"))
@@ -22,7 +23,7 @@ func newTestApp(t *testing.T, layout Layout, theme string) *App {
 	}
 	t.Cleanup(func() { st.Close() })
 	a := New(st, Services{DataDir: dir})
-	a.Prefs.Layout, a.Prefs.Theme = layout, theme
+	a.Prefs.Theme = theme
 	return a
 }
 
@@ -51,17 +52,22 @@ func snapshot(t *testing.T, tt *ui.Tester, name string) {
 	}
 }
 
-// TestLayoutsRender builds every layout in both themes and every section.
-func TestLayoutsRender(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := newTestApp(t, l, theme)
-			tt := newTester(a)
-			for _, s := range Sections {
-				a.Go(s.ID)
-				settle(tt) // the selection glides from the section before
-				snapshot(t, tt, string(l)+"-"+theme+"-"+string(s.ID))
-			}
+// settle runs a frame, lets the motion finish and runs another.
+func settle(tt *ui.Tester) {
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+}
+
+// TestSectionsRender builds every section in both themes.
+func TestSectionsRender(t *testing.T) {
+	for _, theme := range []string{"light", "dark"} {
+		a := newTestApp(t, theme)
+		tt := newTester(a)
+		for _, s := range Sections {
+			a.Go(s.ID)
+			settle(tt) // the selection glides from the section before
+			snapshot(t, tt, theme+"-"+string(s.ID))
 		}
 	}
 }

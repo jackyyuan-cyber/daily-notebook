@@ -69,35 +69,33 @@ func seedTodos(t *testing.T, a *App) (ids []string) {
 }
 
 func TestTodosSnapshots(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := newTestApp(t, l, theme)
-			ids := seedTodos(t, a)
-			tt := newTester(a)
-			a.Go(SecTodos)
-			a.SetTodoFilter("all")
-			tt.Frame()
-			tt.Advance(time.Second)
-			snapshot(t, tt, "todos-"+string(l)+"-"+theme+"-all")
-			a.TodoID = ids[0]
-			tt.Frame()
-			tt.Frame()
-			tt.Advance(time.Second)
-			snapshot(t, tt, "todos-"+string(l)+"-"+theme+"-detail")
-			a.SetTodoFilter("notes")
-			tt.Frame()
-			tt.Advance(time.Second)
-			snapshot(t, tt, "todos-"+string(l)+"-"+theme+"-notes")
-			a.SetTodoFilter("done")
-			tt.Frame()
-			tt.Advance(time.Second)
-			snapshot(t, tt, "todos-"+string(l)+"-"+theme+"-done")
-		}
+	for _, theme := range []string{"light", "dark"} {
+		a := newTestApp(t, theme)
+		ids := seedTodos(t, a)
+		tt := newTester(a)
+		a.Go(SecTodos)
+		a.SetTodoFilter("all")
+		tt.Frame()
+		tt.Advance(time.Second)
+		snapshot(t, tt, "todos-"+theme+"-all")
+		a.TodoID = ids[0]
+		tt.Frame()
+		tt.Frame()
+		tt.Advance(time.Second)
+		snapshot(t, tt, "todos-"+theme+"-detail")
+		a.SetTodoFilter("notes")
+		tt.Frame()
+		tt.Advance(time.Second)
+		snapshot(t, tt, "todos-"+theme+"-notes")
+		a.SetTodoFilter("done")
+		tt.Frame()
+		tt.Advance(time.Second)
+		snapshot(t, tt, "todos-"+theme+"-done")
 	}
 }
 
 func todosApp(t *testing.T) (*App, *ui.Tester, []string) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	ids := seedTodos(t, a)
 	tt := newTester(a)
 	a.Go(SecTodos)
@@ -132,7 +130,7 @@ func TestTodosFilters(t *testing.T) {
 }
 
 func TestTodosNoteTasks(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	id, err := a.Store.CreateNote(store.NewNote{})
 	if err != nil {
 		t.Fatal(err)

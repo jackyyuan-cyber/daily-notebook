@@ -58,7 +58,7 @@ var noteKeys = []string{"id", "kind", "title", "snippet", "folder_id", "journal_
 	"image_count", "chars", "updated_at", "created_at", "content", "plain", "open_tasks", "deleted_at"}
 
 func newBridge(t *testing.T) (*App, *StoreBridge) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	return a, &StoreBridge{a.Store}
 }
 
@@ -226,7 +226,7 @@ func TestStoreBridgeShareAndFiles(t *testing.T) {
 }
 
 func TestImportLegacy(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	a.Prefs.Theme = "system"
 	values := map[string]string{
 		"dn-theme":             "dark",
@@ -244,20 +244,19 @@ func TestImportLegacy(t *testing.T) {
 		"dn-recent-commands":   `["today","sync"]`,
 		"dn-quick-draft":       "想法",
 	}
-	var themes, layouts []string
+	var themes []string
 	a.Svc.SetTheme = func(m string) { themes = append(themes, m) }
-	a.Svc.SetLayout = func(l string) { layouts = append(layouts, l) }
 	rev := a.Rev
 
 	if !a.importLegacy(values) {
 		t.Fatal("first import did nothing")
 	}
 	p := a.Prefs
-	if !p.Imported || p.Theme != "dark" || p.Accent != "blue" || p.Layout != LayoutMail {
-		t.Errorf("theme/accent/layout = %q %q %q imported=%v", p.Theme, p.Accent, p.Layout, p.Imported)
+	if !p.Imported || p.Theme != "dark" || p.Accent != "blue" {
+		t.Errorf("theme/accent = %q %q imported=%v", p.Theme, p.Accent, p.Imported)
 	}
-	if !slices.Equal(themes, []string{"dark"}) || !slices.Equal(layouts, []string{"mail"}) {
-		t.Errorf("applied themes %v layouts %v", themes, layouts)
+	if !slices.Equal(themes, []string{"dark"}) {
+		t.Errorf("applied themes %v", themes)
 	}
 	if p.ListW != 320 || p.SideW != 250 || p.SplitRatio < 0.59 || p.SplitRatio > 0.61 {
 		t.Errorf("sizes = %v %v %v", p.ListW, p.SideW, p.SplitRatio)
@@ -292,13 +291,13 @@ func TestImportLegacy(t *testing.T) {
 }
 
 func TestImportLegacyKeepsWhatIsMissing(t *testing.T) {
-	a := newTestApp(t, LayoutGlass, "light")
+	a := newTestApp(t, "light")
 	before := a.Prefs
 	if !a.importLegacy(map[string]string{"dn-tabs": "not json", "dn-list-w": "abc", "dn-accent": "nope"}) {
 		t.Fatal("import did nothing")
 	}
 	p := a.Prefs
-	if p.Layout != LayoutGlass || p.Theme != "light" || p.ListW != before.ListW || p.Accent != DefaultAccent {
+	if p.Theme != "light" || p.ListW != before.ListW || p.Accent != DefaultAccent {
 		t.Errorf("prefs changed: %+v", p)
 	}
 	if len(a.Tabs) == 0 {

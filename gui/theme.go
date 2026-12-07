@@ -47,47 +47,11 @@ const (
 	GlassRadius = 12
 )
 
-// Layout is the window's composition: the console, or one of three macOS
-// styles around the same source list.
-type Layout string
+// TitlebarH is the height of the top toolbars, where the traffic lights
+// sit (layout.go makes the window for it).
+const TitlebarH = 52
 
-const (
-	LayoutConsole Layout = "console" // 工作台
-	LayoutMac     Layout = "mac"     // 备忘录
-	LayoutMail    Layout = "mail"    // 邮件
-	LayoutGlass   Layout = "glass"   // 液态玻璃
-)
-
-// Layouts in the order Settings lists them.
-var Layouts = []Layout{LayoutConsole, LayoutMac, LayoutMail, LayoutGlass}
-
-// LayoutLabel is a layout's name in Settings.
-func LayoutLabel(l Layout) string {
-	switch l {
-	case LayoutMac:
-		return "备忘录"
-	case LayoutMail:
-		return "邮件"
-	case LayoutGlass:
-		return "液态玻璃"
-	}
-	return "工作台"
-}
-
-// Mac reports whether the layout puts the source list under the traffic lights.
-func (l Layout) Mac() bool { return l != LayoutConsole }
-
-// Titlebar is the height of the layout's top toolbars, where the traffic
-// lights sit (layout.go makes the window for it).
-func (l Layout) Titlebar() float32 {
-	if l == LayoutGlass || l == LayoutMac {
-		// 备忘录 has the unified toolbar of Notes and Finder.
-		return 52
-	}
-	return 36
-}
-
-// Palette is the resolved color tokens for one appearance, accent and layout.
+// Palette is the resolved color tokens for one appearance and accent.
 type Palette struct {
 	Dark bool
 
@@ -126,7 +90,7 @@ func mix(a, b ui.Color, aShare float32) ui.Color {
 }
 
 // NewPalette resolves the tokens.
-func NewPalette(dark bool, accent Accent, layout Layout) *Palette {
+func NewPalette(dark bool, accent Accent) *Palette {
 	shades := AccentShades(accent)
 	var p Palette
 	p.Dark = dark
@@ -196,10 +160,8 @@ func NewPalette(dark bool, accent Accent, layout Layout) *Palette {
 		p.KbdBg = ui.Hex("#222328")
 	}
 	p.GlassSel = p.Accent.Alpha(0.12)
-	if layout == LayoutGlass {
-		// Selections take a light accent tint, as the system's do in this style.
-		p.Selected = p.GlassSel
-	}
+	// Selections take a light accent tint, as the system's do.
+	p.Selected = p.GlassSel
 	return &p
 }
 

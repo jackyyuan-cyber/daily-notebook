@@ -223,19 +223,6 @@ func init() {
 			a.SetPrefs(func(p *Prefs) { p.Theme = "system" })
 		}, When: func(a *App) bool { return a.Prefs.Theme != "system" }},
 	)
-	for _, l := range []struct {
-		layout   Layout
-		kw, icon string
-	}{
-		{LayoutConsole, "gzt console", "panels-top-left"},
-		{LayoutMac, "bwl notes mac macos", "app-window-mac"},
-		{LayoutMail, "yj mail macos", "mail"},
-		{LayoutGlass, "ytbl glass liquid macos", "gallery-vertical-end"},
-	} {
-		registerCommand(&Command{ID: "layout-" + string(l.layout), Label: "切换到「" + LayoutLabel(l.layout) + "」布局", Kw: "qhbj bj layout " + l.kw, Icon: l.icon,
-			Run:  func(a *App) { a.SetPrefs(func(p *Prefs) { p.Layout = l.layout }) },
-			When: func(a *App) bool { return a.Prefs.Layout != l.layout }})
-	}
 	registerCommand(
 		&Command{ID: "sync", Label: "立即同步", Keys: "⌥⌘S", Kw: "ljtb sync", Icon: "refresh-cw", Run: func(a *App) {
 			if a.Svc.SyncNow != nil {

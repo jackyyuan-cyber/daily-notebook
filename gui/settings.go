@@ -134,34 +134,17 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 		b.Current(ui.CurrentPage)
 	}
 	color, iconColor := p.Text2, p.Text3
-	mac, glass := a.Layout() == LayoutMac, a.Layout() == LayoutGlass
-	switch {
-	case glass:
-		b.Radius(RadiusLg)
-		a.glassRowStates(b, on)
-		if on {
-			color, iconColor = p.Text, p.Accent
-		} else if b.Hovered() {
-			color = p.Text
-		}
-	case on && (mac || a.consoleMotion()):
-		color, iconColor = p.Text, p.Accent // the selection glides
-	case on:
-		b.Background(p.Selected)
+	b.Radius(RadiusLg)
+	a.glassRowStates(b, on)
+	if on {
 		color, iconColor = p.Text, p.Accent
-	case b.Hovered():
-		b.Background(p.Hover)
+	} else if b.Hovered() {
 		color = p.Text
 	}
 	a.fadeHover(b)
 	b.Children(func() {
-		switch {
-		case on && glass:
+		if on {
 			a.glassSelection(c, "settings", RadiusLg)
-		case on && a.consoleMotion():
-			a.navTile(c, b, "settings")
-		case on && mac:
-			a.selFill(c, "settings", Radius, p.Selected)
 		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()
@@ -195,13 +178,6 @@ func (s stx) unavailable(text string) {
 
 var themeOpts = []segOpt{{value: "system", label: "跟随系统"}, {value: "light", label: "浅色"}, {value: "dark", label: "深色"}}
 
-var layoutTips = map[Layout]string{
-	LayoutConsole: "图标栏、命令条、标签页和状态栏，键盘优先",
-	LayoutMac:     "半透明边栏，每一栏顶部有自己的工具栏",
-	LayoutMail:    "一条工具栏横跨列表和正文，正文下面是路径栏",
-	LayoutGlass:   "边栏浮在窗口里，正文的按钮收进胶囊",
-}
-
 func (a *App) generalPane(s stx, st *settingsUI) {
 	c, p := s.c, s.p
 	s.body(func() {
@@ -214,15 +190,6 @@ func (a *App) generalPane(s stx, st *settingsUI) {
 			})
 		})
 		s.row("主题色", false, nil, func() { a.accentSwatches(s, st) })
-		s.row("布局", false, nil, func() {
-			var opts []segOpt
-			for _, l := range Layouts {
-				opts = append(opts, segOpt{value: string(l), label: LayoutLabel(l), tip: layoutTips[l]})
-			}
-			if v := s.seg("layout", string(a.Prefs.Layout), opts, false); v != "" {
-				a.SetPrefs(func(pr *Prefs) { pr.Layout = Layout(v) })
-			}
-		})
 		s.group("速记", false)
 		a.quickShortcutRow(s, st)
 		s.group("笔记", false)

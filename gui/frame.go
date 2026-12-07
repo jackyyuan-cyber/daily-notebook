@@ -6,96 +6,19 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The window's composition in each layout (App.tsx):
-//
-//	工作台 console   title bar / [rail | list | page] / status bar
-//	备忘录 mac       [source list | list | page], toolbars at the top of each
-//	邮件 mail        [source list | toolbar over (list | page)]
-//	液态玻璃 glass    [floating glass card | list | page]
-//
-// The source list, the title bar, the rail and the bars are in chrome.go.
+// The window is [floating card | list | page]: the source list in a card
+// a gap in from the window's edges, the module's list, and the page.
+// The card and the list hide and show together (layout_glass.go).
 
 func (a *App) frame(c *ui.Context) {
-	p := a.P()
-	layout := a.Layout()
-	root := ui.Column(c).Fill().AlignItems(ui.Stretch)
-	if layout.Mac() {
-		// The source list shows the window's material; everything else paints itself.
-		root.Background(ui.Transparent)
-	} else {
-		root.Background(p.BgMain)
-	}
-	root.Children(func() {
-		if layout == LayoutConsole {
-			a.consoleFold(c, "titlebar", !a.Focus, false, LayoutConsole.Titlebar(), a.titleBar)
-		}
+	// The card shows the window's material; everything else paints itself.
+	ui.Column(c).Fill().AlignItems(ui.Stretch).Background(ui.Transparent).Children(func() {
 		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			a.workspace(c)
+			a.glassWorkspace(c, a.PanelCollapsed || a.Focus)
 		})
-		if layout == LayoutConsole {
-			a.consoleFold(c, "statusbar", !a.Focus, false, StatusH, a.statusBar)
-		}
 	})
 	if a.Focus {
-		a.focusExit(c)
-	}
-}
-
-func (a *App) workspace(c *ui.Context) {
-	layout := a.Layout()
-	switch layout {
-	case LayoutMac:
-		a.macWorkspace(c) // layout_mac.go
-		return
-	case LayoutMail:
-		a.mailWorkspace(c) // layout_mail.go
-		return
-	}
-	off := a.PanelCollapsed || a.Focus
-	switch layout {
-	case LayoutConsole:
-		a.consoleFold(c, "rail", !a.Focus, true, RailW, a.rail)
-	case LayoutGlass:
-		a.glassWorkspace(c, off)
-		return
-	default:
-		ui.Row(c).Hidden(off).AlignItems(ui.Stretch).Children(func() { a.macSidebar(c, a.Prefs.SideW) })
-	}
-	if layout.Mac() && !off {
-		a.resizer(c, "side", &a.Prefs.SideW, 180, 360)
-	}
-	if layout == LayoutConsole {
-		a.consoleList(c, off)
-		a.consolePage(c)
-		return
-	}
-	a.listCol(c, off, true)
-	a.mainCol(c)
-}
-
-// listCol is the module's list, its header included unless the 邮件
-// toolbar shows it; 液态玻璃 has its own (glassListCol). Collapsed, it
-// keeps its state (scroll, a search typed).
-func (a *App) listCol(c *ui.Context, off, header bool) {
-	p := a.P()
-	sv := a.SectionView(a.Section)
-	bg := p.BgList
-	if a.Layout().Mac() {
-		bg = p.BgMain // .app.mac .list-col
-	}
-	col := ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(bg).AlignItems(ui.Stretch).Hidden(off)
-	col.BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
-	col.Children(func() {
-		if sv == nil {
-			return
-		}
-		if header {
-			a.ColHeaderCount(c, sv.ListTitle(), listCount(sv), func() { sv.ListActions(c) })
-		}
-		ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
-	})
-	if !off {
-		a.resizer(c, "list", &a.Prefs.ListW, 200, 560)
+		a.glassFocusExit(c)
 	}
 }
 
@@ -131,28 +54,6 @@ func (a *App) resizer(c *ui.Context, key string, w *float32, minW, maxW float32)
 		h.Children(func() {
 			ui.Box(c).Absolute().Top(0).Bottom(0).Left(2).Width(1).Background(a.P().AccentLine)
 		})
-	}
-}
-
-// focusExit is the way out of focus mode.
-func (a *App) focusExit(c *ui.Context) {
-	if a.Layout() == LayoutGlass {
-		a.glassFocusExit(c)
-		return
-	}
-	p := a.P()
-	b := ui.ButtonBase(c.Key("focus-exit")).Absolute().Top(8).Right(12).Padding(4, 8).Gap(6).Radius(Radius).Background(p.Surface2)
-	if a.consoleMotion() {
-		a.focusExitMotion(b)
-	} else if !b.Hovered() {
-		b.Opacity(0.6)
-	}
-	b.Children(func() {
-		Txt(c, "退出专注", FsSm, p.Text2)
-		a.Kbd(c, "esc")
-	})
-	if b.Clicked() {
-		a.SetFocus(false)
 	}
 }
 

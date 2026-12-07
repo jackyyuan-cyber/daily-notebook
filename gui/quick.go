@@ -34,7 +34,7 @@ func QuickView(a *App, hide func()) func(c *ui.Context) {
 			dark = true
 		}
 		// A palette of its own: the main window's (App.P) is per frame of that window.
-		p := NewPalette(dark, a.Prefs.Accent, LayoutConsole)
+		p := NewPalette(dark, a.Prefs.Accent)
 		c.SetTheme(p.Theme(c.Theme()))
 		for _, msg := range q.toasts {
 			c.Toast(msg)

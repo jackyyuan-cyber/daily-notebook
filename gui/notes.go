@@ -61,12 +61,9 @@ func (s *notesSection) folder() *store.FolderNode {
 	return nlFolders(s.a).ByID[s.a.FolderID]
 }
 
-// ListTitle: the macOS layouts have no title bar to say which folder or tag this is.
+// ListTitle says which folder or tag this is.
 func (s *notesSection) ListTitle() string {
 	a := s.a
-	if a.Layout() == LayoutConsole {
-		return "笔记"
-	}
 	if a.Tag != "" {
 		return "#" + a.Tag
 	}
@@ -156,10 +153,6 @@ func (s *notesSection) List(c *ui.Context) {
 	s.keys(c, notes, batching)
 
 	ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-		// The macOS layouts keep the folders in their sidebar.
-		if a.Layout() == LayoutConsole {
-			s.folderPane(c)
-		}
 		sc := ui.Scroll(c.Key("nl-rows:"+a.FolderID+"|"+a.Tag)).Grow(1).MinHeight(0).Padding(4, 4, 12, 4)
 		sc.Children(func() {
 			ui.Column(c).AlignItems(ui.Stretch).Children(func() {
@@ -187,36 +180,6 @@ func (s *notesSection) List(c *ui.Context) {
 		}
 	})
 	s.reveal = ""
-}
-
-// folderPane is the console's folders over the notes, dragged to a height
-// at its bottom edge; it always leaves the list 120 DIPs (FOLDERS_ROOM).
-func (s *notesSection) folderPane(c *ui.Context) {
-	a := s.a
-	p := a.P()
-	pane := ui.Scroll(c.Key("nl-folders")).Shrink(0).Padding(4, 4, 8, 4).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-	if a.Prefs.FoldersH > 0 {
-		pane.Height(a.Prefs.FoldersH)
-	} else {
-		pane.MaxHeightPercent(42)
-	}
-	pane.Children(func() { a.FolderNav(c, true) })
-	h := ui.Box(c.Key("nl-folders-resizer")).Height(5).Margin(-3, 0, -2, 0).ZIndex(2).Cursor(ui.CursorResizeNS).Label("调整高度")
-	if _, dy, ok := h.Dragged(); ok {
-		cur := a.Prefs.FoldersH
-		if cur == 0 {
-			cur = pane.Bounds().H
-		}
-		_, ch := c.Size()
-		room := max(60, ch-a.Layout().Titlebar()-TabsH-120)
-		a.Prefs.FoldersH = min(room, max(60, cur+dy))
-	}
-	if h.DoubleClicked() {
-		a.Prefs.FoldersH = 0
-	}
-	if h.Hovered() || h.Dragging() {
-		h.Children(func() { ui.Box(c).Absolute().Left(0).Right(0).Top(2).Height(1).Background(p.AccentLine) })
-	}
 }
 
 // keys: ↑ and ↓ open the note above or below (useListKeys); Esc drops a
@@ -304,31 +267,16 @@ func (s *notesSection) click(id string, mods ui.Modifiers, notes []store.NoteSum
 // tags and length on a quieter second one.
 func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree *store.FolderTree, batching bool) {
 	a := s.a
-	if a.Layout() == LayoutMail {
-		s.mailRow(c, notes, i, tree, batching) // layout_mail.go
-		return
-	}
 	p := a.P()
 	n := notes[i]
 	active := n.ID == a.NoteID && !batching
 	picked := batching && slices.Contains(a.Selected, n.ID)
-	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().MinHeight(48).Padding(6, 8).Gap(2).Radius(RadiusSm).
+	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().MinHeight(48).Padding(8, 12).Gap(2).Radius(RadiusLg).
 		AlignItems(ui.Stretch).Justify(ui.Center).Label(nlTitle(n.Title))
-	glass, mac := a.Layout() == LayoutGlass, a.Layout() == LayoutMac
-	switch {
-	case mac:
-		s.macRowLook(r, active, picked) // layout_mac.go
-	case picked:
+	if picked {
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
-	case glass:
-		r.Radius(RadiusLg)
+	} else {
 		a.glassRowStates(r, active)
-	case active && a.consoleMotion():
-		// A tile sliding from row to row, its accent mark with it (selTile).
-	case active:
-		r.Background(p.Selected)
-	case r.Hovered():
-		r.Background(p.Hover)
 	}
 	a.fadeHover(r)
 	if n.Snippet != "" {
@@ -348,17 +296,8 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 		r.ScrollIntoView()
 	}
 	r.Children(func() {
-		if mac {
-			s.macRowBody(c, notes, i, tree, active, batching)
-			return
-		}
-		switch {
-		case active && glass:
+		if active {
 			a.glassSelection(c, a.glassListScope(), RadiusLg)
-		case active && a.consoleMotion():
-			a.selTile(c, r, "notes", RadiusSm, true)
-		case active:
-			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent).PassThrough()
 		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
 			if n.Pinned != 0 {

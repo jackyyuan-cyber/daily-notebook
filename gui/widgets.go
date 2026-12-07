@@ -50,9 +50,7 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 		glyph = 14
 	}
 	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color) })
-	if a.Layout() == LayoutGlass {
-		a.glassButton(b, false)
-	}
+	a.glassButton(b, false)
 	return b
 }
 
@@ -207,8 +205,8 @@ func (a *App) Empty(c *ui.Context, title string, more func()) ui.Element {
 }
 
 // ColHeader is a column's header bar: its title and the actions to the
-// right, as tall as the layout's toolbars (tabs-h, the titlebar in the
-// macOS layouts), dragging the window where nothing takes the click.
+// right, as tall as the toolbars, dragging the window where nothing takes
+// the click.
 func (a *App) ColHeader(c *ui.Context, title string, actions func()) ui.Element {
 	return a.ColHeaderCount(c, title, "", actions)
 }
@@ -216,26 +214,15 @@ func (a *App) ColHeader(c *ui.Context, title string, actions func()) ui.Element 
 // ColHeaderCount is a ColHeader with a count beside the title (.col-count).
 func (a *App) ColHeaderCount(c *ui.Context, title, count string, actions func()) ui.Element {
 	p := a.P()
-	h := float32(TabsH)
-	size := float32(Fs)
-	if a.Layout().Mac() {
-		h = a.Layout().Titlebar()
-	}
-	switch a.Layout() {
-	case LayoutGlass:
-		size = FsH3
-	case LayoutMac:
-		size = FsLg // the unified toolbar's title
-	}
-	return ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow().Children(func() {
+	return ui.Row(c).Height(TitlebarH).Shrink(0).Gap(4).Padding(0, 8, 0, 16).AlignItems(ui.Center).DragWindow().Children(func() {
 		if title != "" {
-			t := Txt(c, title, size, p.Text).FontWeight(600).SingleLine().MinWidth(0)
+			t := Txt(c, title, FsLg, p.Text).FontWeight(600).SingleLine().MinWidth(0)
 			if count == "" {
 				t.Grow(1)
 			}
 		}
 		if count != "" {
-			Money(Txt(c, count, FsSm, p.Text3)).Grow(1)
+			Money(Txt(c, count, FsSm, p.Text3)).Grow(1).Margin(0, 0, 0, 2)
 		} else if title == "" {
 			ui.Spacer(c)
 		}
@@ -245,135 +232,47 @@ func (a *App) ColHeaderCount(c *ui.Context, title, count string, actions func())
 	})
 }
 
-// PageHeader is a page's header bar (.main-col > .col-header): as tall as
-// the list's, ruled under except in 液态玻璃. With the panels hidden in
-// 备忘录 and 液态玻璃 it starts after the traffic lights and the reveal button.
+// PageHeader is a page's header bar: as tall as the list's, with no rule.
+// With the panels hidden it starts after the traffic lights and the reveal
+// button.
 func (a *App) PageHeader(c *ui.Context, children func()) ui.Element {
-	h := float32(TabsH)
-	if a.Layout().Mac() {
-		h = a.Layout().Titlebar()
-	}
-	r := ui.Row(c).Height(h).Shrink(0).Gap(6).AlignItems(ui.Center).DragWindow()
-	inset := a.revealInset(c)
-	if a.Layout() == LayoutMac {
-		inset = r.AnimateTo("inset", inset, animPanel) // in step with the panels sliding
-	}
-	r.Padding(0, 8, 0, 12+inset)
-	if a.Layout() != LayoutGlass {
-		r.BorderWidth(0, 0, 1, 0).BorderColor(a.P().Border)
-	}
+	r := ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).AlignItems(ui.Center).DragWindow()
+	r.Padding(0, 8, 0, 20+a.glassRevealInset(c))
 	return r.Children(children)
 }
 
-// PageTitle is a page header's title (.col-title; 15px in 液态玻璃).
+// PageTitle is a page header's title.
 func (a *App) PageTitle(c *ui.Context, s string) ui.Element {
-	size := float32(Fs)
-	if a.Layout() == LayoutGlass || a.Layout() == LayoutMac {
-		size = FsLg
-	}
-	return Txt(c, s, size, a.P().Text).FontWeight(600).SingleLine().MinWidth(0).Shrink(1)
+	return Txt(c, s, Fs, a.P().Text3).SingleLine().MinWidth(0).Shrink(1)
 }
 
 // revealInset is the room the floating reveal button takes at the left of
-// the page's top bar (revealButton), 0 when it is not shown.
-func (a *App) revealInset(c *ui.Context) float32 {
-	l := a.Layout()
-	if l == LayoutGlass {
-		return a.glassRevealInset(c)
-	}
-	if !l.Mac() || l == LayoutMail || !a.PanelCollapsed || a.Focus {
-		return 0
-	}
-	return insetLeft(c, 0) + 36
-}
+// the page's top bar, 0 when it is not shown.
+func (a *App) revealInset(c *ui.Context) float32 { return a.glassRevealInset(c) }
 
 // ListRow is .list-row: a row of a list, hovered and selected in the
 // palette's colors; build its content in children.
 func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
-	switch a.Layout() {
-	case LayoutMac:
-		return a.macListRow(c, active, children) // layout_mac.go
-	case LayoutGlass:
-		return a.glassListRow(c, active, children) // layout_glass.go
-	}
-	p := a.P()
-	r := ui.ButtonBase(c).FillWidth().Padding(8).Radius(Radius).AlignItems(ui.Stretch).Justify(ui.Start)
-	console := a.consoleMotion()
-	switch {
-	case a.Layout() == LayoutMail:
-		r.Children(func() {
-			a.mailRowLook(c, r, active, Radius)
-			children()
-		})
-		return r
-	case active && console:
-		// The console's selection is a tile sliding from row to row (selTile).
-	case active:
-		r.Background(p.Selected)
-	case r.Hovered():
-		r.Background(p.Hover)
-	}
-	if !console {
-		r.Children(children)
-		return r
-	}
-	a.fadeHover(r)
-	a.revealSelected(r, active)
-	r.Children(func() {
-		if active {
-			a.selTile(c, r, "rows", Radius, false)
-		}
-		children()
-	})
-	return r
+	return a.glassListRow(c, active, children)
 }
 
-// NavItem is a row of a source list (the rail's tooltips, the macOS
-// sidebar): an icon, a label and an optional count.
+// NavItem is a row of a source list: an icon, a label and an optional count.
 func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.Element {
-	if a.Layout() == LayoutMac {
-		return a.macNavItem(c, icon, label, count, active) // layout_mac.go
-	}
 	p := a.P()
-	r := ui.ButtonBase(c).FillWidth().Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start)
-	if a.Layout() == LayoutGlass {
-		r.Radius(RadiusLg)
-	}
+	r := ui.ButtonBase(c).FillWidth().Height(RowH).Padding(0, 8).Gap(8).Radius(RadiusLg).Justify(ui.Start)
 	color, iconColor := p.Text2, p.Text3
-	glass := a.Layout() == LayoutGlass
-	if glass {
-		a.glassRowStates(r, active)
-	}
+	a.glassRowStates(r, active)
 	switch {
-	case active && glass:
-		color, iconColor = p.Text, p.Accent
-	case glass:
-		if r.Hovered() {
-			color = p.Text
-		}
-	case a.Layout() == LayoutMail:
-		if active {
-			color, iconColor = p.Text, p.Accent
-		}
-	case active && a.consoleMotion():
-		color, iconColor = p.Text, p.Accent
 	case active:
-		r.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
 	case r.Hovered():
-		r.Background(p.Hover)
 		color = p.Text
 	}
 	a.fadeHover(r)
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
-		switch {
-		case active && glass:
+		if active {
 			a.glassSelection(c, a.glassListScope(), RadiusLg)
-		case a.Layout() == LayoutMail:
-			a.mailRowLook(c, r, active, Radius)
-		case active && a.consoleMotion():
-			a.navTile(c, r, "nav")
 		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
@@ -404,10 +303,6 @@ func (a *App) Field(c *ui.Context, label string, control func()) ui.Element {
 // buttons along its bottom. It closes on Escape and a click outside.
 func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
-	if a.consoleMotion() {
-		a.consoleDialog(c, open, title, width, body, buttons)
-		return
-	}
 	// ui.Modal's look, built on DialogBase so the backdrop can fade in too.
 	t := c.Theme()
 	w, h := c.Size()
@@ -489,4 +384,15 @@ func (a *App) Hairline(c *ui.Context, vertical bool) ui.Element {
 		return b.Width(1).FillHeight()
 	}
 	return b.Height(1).FillWidth()
+}
+
+// listStep is the step a list's keys ask for: ↓ 1, ↑ -1, else 0.
+func (a *App) listStep(c *ui.Context) int {
+	switch {
+	case c.Shortcut(0, ui.KeyDown):
+		return 1
+	case c.Shortcut(0, ui.KeyUp):
+		return -1
+	}
+	return 0
 }

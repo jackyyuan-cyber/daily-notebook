@@ -172,8 +172,8 @@ type fakes struct {
 
 // newSettingsApp is a test app with every service faked; connected says
 // whether sync and the share server are set up.
-func newSettingsApp(t *testing.T, layout Layout, theme string, connected bool) (*App, *fakes) {
-	a := newTestApp(t, layout, theme)
+func newSettingsApp(t *testing.T, theme string, connected bool) (*App, *fakes) {
+	a := newTestApp(t, theme)
 	f := &fakes{
 		sync:  &fakeSync{st: SyncState{Status: "off"}},
 		cloud: &fakeCloud{verify: CloudVerifyReport{Records: 0, Files: 0, Sampled: 12}},
@@ -248,65 +248,56 @@ func click(t *testing.T, tt *ui.Tester, name string) {
 }
 
 func TestSettingsSnapshots(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a, _ := newSettingsApp(t, l, theme, true)
-			tt := newTester(a)
-			a.Settings = "general"
-			tt.Frame()
-			settle(tt) // the dialog fades in
-			snapshot(t, tt, "settings-general-"+string(l)+"-"+theme)
-			a.Settings = "sync"
-			waitFor(t, tt, "the sync status", func() bool { return tt.HasText("上次同步") })
-			settle(tt) // the dialog fades in
-			snapshot(t, tt, "settings-sync-"+string(l)+"-"+theme)
-			a.Settings = ""
-			n, err := a.Store.CreateNote(store.NewNote{})
-			if err != nil {
-				t.Fatal(err)
-			}
-			a.ShareNoteID = n
-			waitFor(t, tt, "the share dialog", func() bool { return tt.HasText("谁可以查看") })
-			settle(tt) // the dialog fades in
-			snapshot(t, tt, "share-private-"+string(l)+"-"+theme)
-			click(t, tt, "公开")
-			waitFor(t, tt, "the link", func() bool { return tt.HasText("更新网页") })
-			settle(tt) // the dialog fades in
-			snapshot(t, tt, "share-public-"+string(l)+"-"+theme)
-			a.ShareNoteID = ""
-			if l != LayoutConsole {
-				continue
-			}
-			for _, pg := range [][2]string{{"ai", "1 个客户端已连接"}, {"share", "已保存在钥匙串"}, {"update", "新版本 0.10.0"}, {"shortcuts", "新建笔记"}} {
-				a.Settings = SettingsPage(pg[0])
-				waitFor(t, tt, pg[0], func() bool { return tt.HasText(pg[1]) })
-				settle(tt) // the dialog fades in
-				snapshot(t, tt, "settings-"+pg[0]+"-"+theme)
-			}
-			a.Settings = "sync"
-			tt.Frame()
-			click(t, tt, "修改设置")
-			tt.Frame()
-			settle(tt) // the dialog fades in
-			snapshot(t, tt, "settings-sync-form-"+theme)
-			a.Settings = ""
-			tt.Frame()
+	for _, theme := range []string{"light", "dark"} {
+		a, _ := newSettingsApp(t, theme, true)
+		tt := newTester(a)
+		a.Settings = "general"
+		tt.Frame()
+		settle(tt) // the dialog fades in
+		snapshot(t, tt, "settings-general-"+theme)
+		a.Settings = "sync"
+		waitFor(t, tt, "the sync status", func() bool { return tt.HasText("上次同步") })
+		settle(tt) // the dialog fades in
+		snapshot(t, tt, "settings-sync-"+theme)
+		a.Settings = ""
+		n, err := a.Store.CreateNote(store.NewNote{})
+		if err != nil {
+			t.Fatal(err)
 		}
+		a.ShareNoteID = n
+		waitFor(t, tt, "the share dialog", func() bool { return tt.HasText("谁可以查看") })
+		settle(tt) // the dialog fades in
+		snapshot(t, tt, "share-private-"+theme)
+		click(t, tt, "公开")
+		waitFor(t, tt, "the link", func() bool { return tt.HasText("更新网页") })
+		settle(tt) // the dialog fades in
+		snapshot(t, tt, "share-public-"+theme)
+		a.ShareNoteID = ""
+		for _, pg := range [][2]string{{"ai", "1 个客户端已连接"}, {"share", "已保存在钥匙串"}, {"update", "新版本 0.10.0"}, {"shortcuts", "新建笔记"}} {
+			a.Settings = SettingsPage(pg[0])
+			waitFor(t, tt, pg[0], func() bool { return tt.HasText(pg[1]) })
+			settle(tt) // the dialog fades in
+			snapshot(t, tt, "settings-"+pg[0]+"-"+theme)
+		}
+		a.Settings = "sync"
+		tt.Frame()
+		click(t, tt, "修改设置")
+		tt.Frame()
+		settle(tt) // the dialog fades in
+		snapshot(t, tt, "settings-sync-form-"+theme)
+		a.Settings = ""
+		tt.Frame()
 	}
 }
 
 func TestSettingsGeneral(t *testing.T) {
-	a, _ := newSettingsApp(t, LayoutConsole, "light", false)
+	a, _ := newSettingsApp(t, "light", false)
 	tt := newTester(a)
 	a.Settings = "general"
 	tt.Frame()
 	click(t, tt, "深色")
 	if a.Prefs.Theme != "dark" {
 		t.Errorf("theme %q", a.Prefs.Theme)
-	}
-	click(t, tt, "邮件")
-	if a.Prefs.Layout != LayoutMail {
-		t.Errorf("layout %q", a.Prefs.Layout)
 	}
 	click(t, tt, "紫")
 	if a.Prefs.Accent != "purple" {
@@ -341,7 +332,7 @@ func TestQuickKeysText(t *testing.T) {
 }
 
 func TestSyncConnect(t *testing.T) {
-	a, f := newSettingsApp(t, LayoutConsole, "light", false)
+	a, f := newSettingsApp(t, "light", false)
 	tt := newTester(a)
 	a.Settings = "sync"
 	waitFor(t, tt, "the form", func() bool { return tt.HasText("连接并同步") })
@@ -366,7 +357,7 @@ func TestSyncConnect(t *testing.T) {
 }
 
 func TestEncryptWizard(t *testing.T) {
-	a, f := newSettingsApp(t, LayoutConsole, "dark", true)
+	a, f := newSettingsApp(t, "dark", true)
 	tt := newTester(a)
 	a.Settings = "sync"
 	waitFor(t, tt, "the status", func() bool { return tt.HasText("开启端到端加密…") })
@@ -399,7 +390,7 @@ func TestEncryptWizard(t *testing.T) {
 }
 
 func TestRekeyError(t *testing.T) {
-	a, _ := newSettingsApp(t, LayoutConsole, "light", true)
+	a, _ := newSettingsApp(t, "light", true)
 	a.Sync.(*fakeSync).st.Status = "idle"
 	tt := newTester(a)
 	a.Svc.Get("cloud").(*fakeCloud).s.Encrypted = true
@@ -416,7 +407,7 @@ func TestRekeyError(t *testing.T) {
 }
 
 func TestUpdatePane(t *testing.T) {
-	a, f := newSettingsApp(t, LayoutConsole, "light", true)
+	a, f := newSettingsApp(t, "light", true)
 	tt := newTester(a)
 	a.Settings = "general"
 	tt.Frame()
@@ -436,7 +427,7 @@ func TestUpdatePane(t *testing.T) {
 }
 
 func TestMCPPane(t *testing.T) {
-	a, f := newSettingsApp(t, LayoutConsole, "light", true)
+	a, f := newSettingsApp(t, "light", true)
 	tt := newTester(a)
 	a.Settings = "ai"
 	waitFor(t, tt, "the status", func() bool { return tt.HasText("1 个客户端已连接") })
@@ -461,7 +452,7 @@ func TestMCPPane(t *testing.T) {
 }
 
 func TestSharePane(t *testing.T) {
-	a, f := newSettingsApp(t, LayoutConsole, "light", false)
+	a, f := newSettingsApp(t, "light", false)
 	tt := newTester(a)
 	a.Settings = "share"
 	waitFor(t, tt, "the form", func() bool { return tt.HasText("上传令牌") })
@@ -498,7 +489,7 @@ func TestSharePane(t *testing.T) {
 }
 
 func TestShareDialog(t *testing.T) {
-	a, f := newSettingsApp(t, LayoutConsole, "light", true)
+	a, f := newSettingsApp(t, "light", true)
 	tt := newTester(a)
 	id, _ := a.Store.CreateNote(store.NewNote{})
 	a.ShareNoteID = id
@@ -525,7 +516,7 @@ func TestShareDialog(t *testing.T) {
 }
 
 func TestSettingsUnavailable(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	tt := newTester(a)
 	for pg, want := range map[SettingsPage]string{"sync": "同步仅在桌面应用中可用", "ai": "AI 接入仅在桌面应用中可用",
 		"share": "分享仅在桌面应用中可用", "update": "软件更新仅在桌面应用中可用", "general": "仅桌面应用可用"} {

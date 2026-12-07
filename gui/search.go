@@ -323,13 +323,8 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			Txt(c, group, FsSm, p.Text3).FontWeight(500).Padding(8, 10, 4, 10)
 		}
 		on := i == st.index
-		glass := a.Layout() == LayoutGlass
-		row := ui.ButtonBase(c.Key(it.key)).FillWidth().MinHeight(32).Padding(6, 10).Gap(8).Radius(Radius).AlignItems(ui.Center).Justify(ui.Start).Label(it.title)
-		console, mac := a.consoleMotion(), a.Layout() == LayoutMac
+		row := ui.ButtonBase(c.Key(it.key)).FillWidth().MinHeight(32).Padding(6, 10).Gap(8).Radius(RadiusLg).AlignItems(ui.Center).Justify(ui.Start).Label(it.title)
 		if on {
-			if !console && !mac && !glass {
-				row.Background(p.Active)
-			}
 			if st.scroll {
 				row.ScrollIntoView()
 				st.scroll = false
@@ -346,13 +341,8 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			iconColor = p.Text
 		}
 		row.Children(func() {
-			switch {
-			case on && console:
-				a.selTileColor(c, row, "palette", Radius, p.Active, false)
-			case on && mac:
-				a.selFill(c, "palette", Radius, p.Active) // the highlight glides with the arrows (layout_mac.go)
-			case on && glass:
-				a.selFill(c, "palette", Radius, p.Active)
+			if on {
+				a.selFill(c, "palette", RadiusLg, p.Active) // the highlight glides with the arrows
 			}
 			if it.cat != "" {
 				cat := categories.Get(it.cat)

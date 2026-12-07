@@ -125,7 +125,7 @@ func (a *App) glassDock(c *ui.Context) {
 	ui.Row(c).Width(a.Prefs.SideW).Shrink(0).Padding(GlassGap).Background(a.P().BgMain).AlignItems(ui.Stretch).Children(func() {
 		card := ui.Column(c).Grow(1).MinWidth(0).Radius(GlassRadius).AlignItems(ui.Stretch)
 		a.glassCardMaterial().apply(card)
-		card.Children(func() { a.macSidebar(c, 0) })
+		card.Children(func() { a.sidebar(c) })
 	})
 }
 
@@ -140,7 +140,7 @@ func (a *App) glassListCol(c *ui.Context) {
 		}
 		a.ColHeaderCount(c, sv.ListTitle(), listCount(sv), func() { sv.ListActions(c) })
 		ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
-		ui.Box(c).Absolute().Top(LayoutGlass.Titlebar()).Bottom(0).Right(0).Width(1).Background(p.Border).PassThrough()
+		ui.Box(c).Absolute().Top(TitlebarH).Bottom(0).Right(0).Width(1).Background(p.Border).PassThrough()
 	})
 }
 
@@ -163,13 +163,12 @@ func (a *App) glassRevealButton(c *ui.Context) {
 	if !a.PanelCollapsed || a.Focus || a.glassState().panelsW > glassRevealW(c) {
 		return
 	}
-	l := a.Layout()
 	cap := a.glassCapsule(c.Key("glass-reveal"), func() {
 		if a.toolBtn(c, "panel-left", "显示边栏和列表  ⌘\\", shapeCapsule, false).Clicked() {
 			a.PanelCollapsed = false
 		}
 	})
-	cap.Absolute().Top((l.Titlebar() - 32) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6).
+	cap.Absolute().Top((TitlebarH - 32) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6).
 		Transition(ui.ElementTransition{Animation: &animPop, Enter: &ui.Motion{Scale: 0.9}, Exit: &ui.Motion{Scale: 0.9}, ExitDuration: motionHover})
 }
 
@@ -192,14 +191,9 @@ func (a *App) glassSelection(c *ui.Context, scope any, radius float32) ui.Elemen
 }
 
 // glassRowMark marks a table's selected row, built first among its
-// children: in 液态玻璃 the selection, gliding within scope; elsewhere the
-// accent at the row's start.
+// children: the selection, gliding within scope.
 func (a *App) glassRowMark(c *ui.Context, scope any) {
-	if a.Layout() == LayoutGlass {
-		a.glassSelection(c, scope, RadiusLg)
-		return
-	}
-	ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(2).Background(a.P().Accent).PassThrough()
+	a.glassSelection(c, scope, RadiusLg)
 }
 
 // glassListScope is the list column's selection: its own in each section
@@ -273,9 +267,6 @@ func (a *App) glassButton(b ui.Element, press bool) {
 // glassAppear brings e in as it first shows: a panel rises a little from
 // smaller and transparent, a backdrop (panel false) only fades.
 func (a *App) glassAppear(c *ui.Context, e ui.Element, panel bool) {
-	if a.Layout() != LayoutGlass {
-		return
-	}
 	from := ui.Pose{Fade: 1}
 	if panel {
 		from.Scale, from.Y = 0.97, -4
@@ -311,7 +302,7 @@ var glassToastMotion = ui.ElementTransition{
 // buttons were, quiet until the pointer comes to it.
 func (a *App) glassFocusExit(c *ui.Context) {
 	p := a.P()
-	b := ui.ButtonBase(c.Key("glass-focus-exit")).Absolute().Top((LayoutGlass.Titlebar()-32)/2).Right(8).
+	b := ui.ButtonBase(c.Key("glass-focus-exit")).Absolute().Top((TitlebarH-32)/2).Right(8).
 		Height(32).Padding(0, 8, 0, 14).Gap(8).Radius(16).AlignItems(ui.Center).Label("退出专注").Tooltip("退出专注  esc")
 	a.glassMaterial().apply(b)
 	pose := ui.Pose{Fade: 0.45}
@@ -338,7 +329,7 @@ func (a *App) glassPeekSheet(c *ui.Context) {
 		card := ui.Column(c).Width(a.Prefs.SideW - 2*GlassGap).Radius(GlassRadius).AlignItems(ui.Stretch).Background(p.BgSidebar)
 		a.glassMaterial().apply(card).Background(p.BgSidebar)
 		p.ShadowLg.Apply(card)
-		card.Children(func() { a.macSidebar(c, 0) })
+		card.Children(func() { a.sidebar(c) })
 		if sv := a.SectionView(a.Section); sv != nil {
 			col := ui.Column(c).Width(a.Prefs.ListW).Radius(GlassRadius).Background(p.BgMain).AlignItems(ui.Stretch).Clip()
 			a.glassMaterial().apply(col).Background(p.BgMain)
@@ -356,9 +347,6 @@ func (a *App) glassPeekSheet(c *ui.Context) {
 // glassFlat takes the rules off elements in 液态玻璃, which separates with
 // whitespace and small headings: figures in a strip, a table beside another.
 func (a *App) glassFlat(es ...ui.Element) {
-	if a.Layout() != LayoutGlass {
-		return
-	}
 	for _, e := range es {
 		e.BorderWidth(0, 0, 0, 0)
 	}
@@ -367,9 +355,6 @@ func (a *App) glassFlat(es ...ui.Element) {
 // glassField makes a line that takes text over a table (新建待办) a recessed
 // field of its own in 液态玻璃, instead of a ruled strip.
 func (a *App) glassField(e ui.Element) {
-	if a.Layout() != LayoutGlass {
-		return
-	}
 	e.BorderWidth(0, 0, 0, 0).Height(CtlLg).Margin(8, 12, 4, 12).Padding(0, 4, 0, 10).Radius(RadiusLg).Background(a.macTone().Field)
 }
 
@@ -384,9 +369,6 @@ func (a *App) glassTableRow(e ui.Element) {
 // glassInset takes the rule off a table's row or head in 液态玻璃, insets
 // it and rounds it; it reports whether it did.
 func (a *App) glassInset(e ui.Element) bool {
-	if a.Layout() != LayoutGlass {
-		return false
-	}
 	e.BorderWidth(0, 0, 0, 0).Margin(0, 8).Radius(RadiusLg)
 	return true
 }
@@ -396,9 +378,6 @@ func (a *App) glassInset(e ui.Element) bool {
 // glassSplitPane is the right-hand document: no rule beside it, the one
 // line of the layout being the list's; it fades in as it opens.
 func (a *App) glassSplitPane(e ui.Element) {
-	if a.Layout() != LayoutGlass {
-		return
-	}
 	e.BorderWidth(0, 0, 0, 0).Transition(ui.ElementTransition{Animation: &animPop, Colors: true, Enter: &ui.Motion{}})
 }
 

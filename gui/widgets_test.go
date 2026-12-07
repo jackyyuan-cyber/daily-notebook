@@ -94,48 +94,46 @@ func TestPopMotion(t *testing.T) {
 		copy(img.Pix, tt.Image().Pix)
 		return img
 	}
-	for _, l := range Layouts {
-		a := newTestApp(t, l, "light")
-		seedNotes(t, a)
-		a.ShowNotes("", "")
-		tt := newTester(a)
-		tt.Frame()
-		tt.Advance(time.Second)
-		tt.Frame()
-		if err := tt.RightClick("工作"); err != nil {
-			t.Fatalf("%s: %v", l, err)
-		}
-		tt.Frame()
-		tt.Advance(40 * time.Millisecond)
-		tt.Frame()
-		snapshot(t, tt, "pop-mid-"+string(l))
-		mid, ok := tt.Find("新建子文件夹")
-		if !ok {
-			t.Fatalf("%s: no menu", l)
-		}
-		tt.Advance(time.Second)
-		tt.Frame()
-		end, _ := tt.Find("新建子文件夹")
-		if !(mid.Y < end.Y) {
-			t.Errorf("%s: the menu did not come down into place (%v, then %v)", l, mid.Y, end.Y)
-		}
-		open := copyOf(tt)
-		panel := ui.Rect{X: end.X - 16, Y: end.Y - 40, W: 160, H: 120}
+	a := newTestApp(t, "light")
+	seedNotes(t, a)
+	a.ShowNotes("", "")
+	tt := newTester(a)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	if err := tt.RightClick("工作"); err != nil {
+		t.Fatalf("%v", err)
+	}
+	tt.Frame()
+	tt.Advance(40 * time.Millisecond)
+	tt.Frame()
+	snapshot(t, tt, "pop-mid")
+	mid, ok := tt.Find("新建子文件夹")
+	if !ok {
+		t.Fatalf("no menu")
+	}
+	tt.Advance(time.Second)
+	tt.Frame()
+	end, _ := tt.Find("新建子文件夹")
+	if !(mid.Y < end.Y) {
+		t.Errorf("the menu did not come down into place (%v, then %v)", mid.Y, end.Y)
+	}
+	open := copyOf(tt)
+	panel := ui.Rect{X: end.X - 16, Y: end.Y - 40, W: 160, H: 120}
 
-		tt.Key(0, ui.KeyEscape)
-		tt.Frame()
-		tt.Advance(40 * time.Millisecond)
-		tt.Frame()
-		snapshot(t, tt, "pop-exit-"+string(l))
-		going := copyOf(tt)
-		tt.Advance(time.Second)
-		tt.Frame()
-		if tt.HasText("新建子文件夹") {
-			t.Fatalf("%s: the menu stays after Escape", l)
-		}
-		gone := copyOf(tt)
-		if diff(going, gone, panel) == 0 || diff(going, open, panel) == 0 {
-			t.Errorf("%s: the menu did not fade out (%d px from gone, %d from open)", l, diff(going, gone, panel), diff(going, open, panel))
-		}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.Advance(40 * time.Millisecond)
+	tt.Frame()
+	snapshot(t, tt, "pop-exit")
+	going := copyOf(tt)
+	tt.Advance(time.Second)
+	tt.Frame()
+	if tt.HasText("新建子文件夹") {
+		t.Fatalf("the menu stays after Escape")
+	}
+	gone := copyOf(tt)
+	if diff(going, gone, panel) == 0 || diff(going, open, panel) == 0 {
+		t.Errorf("the menu did not fade out (%d px from gone, %d from open)", diff(going, gone, panel), diff(going, open, panel))
 	}
 }

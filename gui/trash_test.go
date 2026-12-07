@@ -45,30 +45,28 @@ func seedTrash(t *testing.T, a *App) (string, string) {
 	return id, j
 }
 
-func TestTrashLayouts(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := newTestApp(t, l, theme)
-			id, _ := seedTrash(t, a)
-			a.Go(SecTrash)
-			tt := newTester(a)
-			tt.Frame()
-			if !tt.HasText("回收站") || !tt.HasText("日记 · 昨天") || !tt.HasText("未选择") {
-				t.Fatalf("%s: %q", l, tt.Texts())
-			}
-			snapshot(t, tt, "trash-"+string(l)+"-"+theme+"-empty")
-			a.TrashID = id
-			tt.Frame()
-			if !tt.HasText("只读") || !tt.HasText("恢复") || !tt.HasText("永久删除") {
-				t.Fatalf("%s: detail %q", l, tt.Texts())
-			}
-			snapshot(t, tt, "trash-"+string(l)+"-"+theme)
+func TestTrash(t *testing.T) {
+	for _, theme := range []string{"light", "dark"} {
+		a := newTestApp(t, theme)
+		id, _ := seedTrash(t, a)
+		a.Go(SecTrash)
+		tt := newTester(a)
+		tt.Frame()
+		if !tt.HasText("回收站") || !tt.HasText("日记 · 昨天") || !tt.HasText("未选择") {
+			t.Fatalf("%q", tt.Texts())
 		}
+		snapshot(t, tt, "trash-"+theme+"-empty")
+		a.TrashID = id
+		tt.Frame()
+		if !tt.HasText("只读") || !tt.HasText("恢复") || !tt.HasText("永久删除") {
+			t.Fatalf("detail %q", tt.Texts())
+		}
+		snapshot(t, tt, "trash-"+theme)
 	}
 }
 
 func TestTrashActions(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	id, j := seedTrash(t, a)
 	a.Go(SecTrash)
 	tt := newTester(a)
@@ -135,7 +133,7 @@ func TestTrashActions(t *testing.T) {
 }
 
 func TestTrashConfirmPurges(t *testing.T) {
-	a := newTestApp(t, LayoutConsole, "light")
+	a := newTestApp(t, "light")
 	id, _ := seedTrash(t, a)
 	a.Go(SecTrash)
 	a.TrashID = id

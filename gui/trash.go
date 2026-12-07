@@ -67,15 +67,6 @@ func (s *trashSection) List(c *ui.Context) {
 	a := s.a
 	p := a.P()
 	items := s.items()
-	if a.consoleMotion() {
-		ids := make([]string, len(items))
-		for i, n := range items {
-			ids[i] = n.ID
-		}
-		if id, ok := trListKeys(a, c, ids, a.TrashID); ok {
-			a.TrashID = id
-		}
-	}
 	ui.Scroll(c.Key("tr-scroll")).Grow(1).MinHeight(0).Padding(4, 4, 16, 4).Children(func() {
 		ui.Column(c).Gap(1).AlignItems(ui.Stretch).Children(func() {
 			for _, n := range items {
@@ -159,11 +150,7 @@ func (s *trashSection) Page(c *ui.Context) {
 
 // trHeader is the page's bar, as tall as the list's header.
 func trHeader(a *App, c *ui.Context, children func()) {
-	h := float32(TabsH)
-	if a.Layout().Mac() && a.Layout() != LayoutMail {
-		h = a.Layout().Titlebar()
-	}
-	row := ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow()
+	row := ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow()
 	if children != nil {
 		row.Children(children)
 	}

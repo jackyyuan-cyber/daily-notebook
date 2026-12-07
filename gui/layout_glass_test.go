@@ -18,7 +18,7 @@ import (
 // subscriptions and a note in the trash.
 func newGlassApp(t *testing.T, theme string) *App {
 	t.Helper()
-	a := newTestApp(t, LayoutGlass, theme)
+	a := newTestApp(t, theme)
 	work, notes := seedGlass(t, a.Store)
 	a.ShowNotes(work, "")
 	a.OpenNote(notes[0], false)
@@ -106,7 +106,7 @@ func TestGlassSeed(t *testing.T) {
 
 func glassTester(a *App, w, h int) *ui.Tester {
 	tt := ui.NewTesterWith(a.View, w, h, ui.TesterOptions{Dark: a.Prefs.Theme == "dark"})
-	tt.SetTitleBar(ui.TitleBar{Height: a.Layout().Titlebar(), Left: 76, Bottom: 22})
+	tt.SetTitleBar(ui.TitleBar{Height: TitlebarH, Left: 76, Bottom: 22})
 	tt.Frame()
 	return tt
 }

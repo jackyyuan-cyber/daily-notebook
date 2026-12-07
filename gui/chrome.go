@@ -11,10 +11,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The window's chrome: the console's title bar (TitleBar.tsx), rail
-// (Rail.tsx) and status bar (StatusBar.tsx), the macOS layouts' source list
-// (MacSidebar.tsx) and bars (MacBars.tsx). The tab strip is in
-// chrome_tabs.go, focus mode's edges and the toasts in chrome_overlay.go.
+// The window's chrome: the source list in the floating card and the bars.
+// The tab strip is in chrome_tabs.go, focus mode's edges and the toasts in
+// chrome_overlay.go.
 
 // ---------- Shared pieces ----------
 
@@ -63,9 +62,7 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 		glyph-- // the focus button's symbol reads larger: 14 beside 15
 	}
 	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color) })
-	if a.Layout() == LayoutGlass {
-		a.glassButton(b, s == shapeCapsule)
-	}
+	a.glassButton(b, s == shapeCapsule)
 	return b
 }
 
@@ -150,10 +147,6 @@ func (a *App) crumbs(c *ui.Context, strong bool) {
 				Txt(c, "/", size, p.Text4).Margin(0, 6).NoWrap()
 			}
 			t := Txt(c.Key(i), s, size, p.Text3).SingleLine().MinWidth(0)
-			if a.consoleMotion() {
-				// Where you are changes with a short crossfade.
-				t.ContentTransition(ui.ContentTransition{})
-			}
 			if i == len(list)-1 {
 				t.TextColor(p.Text2)
 				if strong {
@@ -351,58 +344,6 @@ func (a *App) docStateText() string {
 	return fmt.Sprintf("%d 字 · %s", a.Doc.Words, state)
 }
 
-// ---------- Console: title bar, rail, status bar ----------
-
-// titleBar is the console's 36px strip: it clears the traffic lights, says
-// where you are and holds the command bar, centered on the window. Empty
-// stretches drag the window.
-func (a *App) titleBar(c *ui.Context) {
-	p := a.P()
-	w, _ := c.Size()
-	doc := isDocSection(a.Section)
-	left := insetLeft(c, 4) + 8
-	// The command bar sits on the window's center line; what is left of it
-	// truncates before reaching it.
-	tw := min(440, max(240, w*0.36))
-	room := (w-tw)/2 - left - 12
-	bar := ui.Row(c.Key("titlebar")).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, c.TitleBar().Right+8, 0, left).Gap(8).AlignItems(ui.Center).
-		Background(p.BgRail).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).DragWindow()
-	bar.Children(func() {
-		ui.Row(c).MaxWidth(max(0, room)).MinWidth(0).Shrink(1).Gap(8).AlignItems(ui.Center).Children(func() {
-			if a.toolBtn(c, "panel-left", "显示/隐藏列表  ⌘\\", shapeSm, false).Clicked() {
-				a.PanelCollapsed = !a.PanelCollapsed
-			}
-			a.crumbs(c, false)
-			a.envChip(c)
-		})
-		ui.Spacer(c)
-		trig := ui.ButtonBase(c.Key("cmdbar")).Absolute().Left((w-tw)/2).Top((a.Layout().Titlebar()-CtlSm)/2).Width(tw).Height(CtlSm).
-			Padding(0, 4, 0, 8).Gap(8).Radius(Radius).Border(1, p.Border).Background(p.BgMain).Label("搜索或输入 > 执行命令").Tooltip("搜索与命令  ⌘K")
-		trig.Transition(hoverFade)
-		color := p.Text3
-		switch {
-		case trig.Pressed():
-			trig.BorderColor(p.BorderStrong).Background(mix(p.BgMain, p.Text, 0.97))
-			color = p.Text2
-		case trig.Hovered():
-			trig.BorderColor(p.BorderStrong)
-			color = p.Text2
-		}
-		color = trig.AnimateColor("fg", color, animHover)
-		trig.Children(func() {
-			ui.Icon(c, Icon("search")).Size(13, 13).TextColor(color)
-			Txt(c, "搜索或输入 > 执行命令", FsSm, color).SingleLine().Grow(1).MinWidth(0)
-			a.quietKbd(c, "⌘K").Margin(0, 4, 0, 0)
-		})
-		if trig.Clicked() {
-			a.SetSearchOpen(true, "", "")
-		}
-		if doc {
-			ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() { a.splitFocusBtns(c, shapeSm) })
-		}
-	})
-}
-
 // splitFocusBtns are the documents' split and focus buttons.
 func (a *App) splitFocusBtns(c *ui.Context, s btnShape) {
 	if a.toolBtn(c, "columns-2", "分屏  ⌥⌘\\（列表里 ⌥ 点击在右侧打开）", s, a.Split != nil).Clicked() {
@@ -417,166 +358,27 @@ func (a *App) splitFocusBtns(c *ui.Context, s btnShape) {
 	}
 }
 
-// railModules are the rail's modules; notes are a book in the rail.
-var railModules = []struct {
-	Sec         Section
-	Label, Icon string
-	Keys        string
-}{
-	{SecJournal, "日记", "calendar-days", "G D"},
-	{SecNotes, "笔记", "book-open", "G N"},
-	{SecTodos, "待办", "circle-check", "G T"},
-	{SecLedger, "记账", "wallet", "G L"},
-}
+// ---------- The source list ----------
 
-// railBtn is .rail-btn: a 32px tile, tinted with the accent when on. The
-// tint of the module shown is one tile that slides from module to module.
-func (a *App) railBtn(c *ui.Context, icon, label, tip string, glyph float32, on bool) ui.Element {
-	return a.railBtnSel(c, icon, label, tip, glyph, on, on)
-}
-
-// railBtnSel is a railBtn whose tint is the sliding module tile (slide) or
-// its own (on without slide: settings, over whatever module is shown).
-func (a *App) railBtnSel(c *ui.Context, icon, label, tip string, glyph float32, on, slide bool) ui.Element {
-	p := a.P()
-	b := ui.ButtonBase(c).Size(32, 32).Shrink(0).Radius(Radius).Label(label).Tooltip(tip).Transition(hoverFade)
-	color := p.Text3
-	switch {
-	case on:
-		color = p.Accent
-		if !slide {
-			b.Background(p.AccentSoft)
-		}
-	case b.Pressed():
-		b.Background(p.Active)
-		color = p.Text
-	case b.Hovered():
-		b.Background(p.Hover)
-		color = p.Text
-	}
-	color = b.AnimateColor("fg", color, animHover)
-	b.Children(func() {
-		if on && slide {
-			b.ZIndex(-1) // the tile passes under the other buttons' glyphs
-			ui.Box(c.Key("rail-tile")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(p.AccentSoft).PassThrough().ZIndex(-1).
-				Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: railTile{}})
-		}
-		ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color)
-	})
-	return b
-}
-
-// railTile is the identity of the rail's sliding tint.
-type railTile struct{}
-
-// rail is the console's 44px strip of module icons on the far left.
-func (a *App) rail(c *ui.Context) {
-	p := a.P()
-	n := a.counts()
-	// 1 DIP at the top centers the first tile on the column headers' line
-	// (TabsH 34 against a 32 tile).
-	ui.Column(c.Key("rail")).Width(RailW).Shrink(0).Padding(1, 0, 8, 0).Gap(4).AlignItems(ui.Center).Background(p.BgRail).
-		BorderWidth(0, 1, 0, 0).BorderColor(p.Border).Children(func() {
-		for _, m := range railModules {
-			b := a.railBtn(c.Key(m.Sec), m.Icon, m.Label, m.Label+"  "+m.Keys, 18, a.Section == m.Sec)
-			if m.Sec == SecTodos && n.Todos > 0 {
-				b.Children(func() {
-					Mono(Txt(c, fmt.Sprint(n.Todos), 9, p.AccentText)).FontWeight(600).FixedLineHeight(14).TextAlign(ui.Center).
-						Absolute().Right(1).Top(2).MinWidth(14).Height(14).Padding(0, 3).Radius(7).Background(p.Accent).PassThrough().
-						ContentTransition(ui.ContentTransition{Numeric: true})
-				})
-			}
-			if b.Clicked() {
-				if m.Sec == SecNotes {
-					a.ShowNotes(a.FolderID, a.Tag)
-				} else {
-					a.Go(m.Sec)
-				}
-			}
-		}
-		ui.Spacer(c)
-		if a.railBtn(c.Key("search"), "search", "搜索", "搜索与命令  ⌘K", 17, false).Clicked() {
-			a.SetSearchOpen(true, "", "")
-		}
-		trash := a.railBtn(c.Key("trash"), "trash-2", "回收站", "回收站  G R（可把笔记拖到这里）", 17, a.Section == SecTrash)
-		a.trashDrop(c, trash, false)
-		if trash.Clicked() {
-			a.Go(SecTrash)
-		}
-		theme := a.railBtn(c.Key("theme"), themeIcon[a.Prefs.Theme], "切换外观", "外观："+themeLabel[a.Prefs.Theme]+"  ⌘⇧D", 17, false)
-		if theme.Clicked() {
-			a.cycleTheme()
-		}
-		if a.railBtnSel(c.Key("settings"), "settings", "设置", "设置  ⌘,", 17, a.Settings != "", false).Clicked() {
-			a.Settings = "general"
-		}
-	})
-}
-
-// trashDrop makes e take notes dragged from the list, to the trash: tinted
-// red while one is over it.
-func (a *App) trashDrop(c *ui.Context, e ui.Element, mac bool) {
-	p := a.P()
-	if _, over := ui.DragOver[NoteDrag](e); over {
-		e.Background(p.Red.Alpha(0.14))
-		if mac {
-			e.InsetShadow(0, 0, 0, 1, p.Red)
-		}
-	}
-	if d, ok := ui.Drop[NoteDrag](e); ok {
-		a.navTrashNotes(c, d.IDs)
-	}
-}
-
-// statusBar is the console's 24px strip along the bottom: state only (sync,
-// the document's count and save, updates).
-func (a *App) statusBar(c *ui.Context) {
-	p := a.P()
-	ui.Row(c.Key("statusbar")).Height(StatusH).Shrink(0).Padding(0, 12).Gap(16).AlignItems(ui.Center).ClipX().
-		Background(p.BgRail).BorderWidth(1, 0, 0, 0).BorderColor(p.Border).Children(func() {
-		a.syncStatus(c, false)
-		if isDocSection(a.Section) && a.Doc != nil {
-			Txt(c, a.docStateText(), FsXs, p.Text3).NoWrap().FontFeatures("tnum")
-		}
-		ui.Spacer(c)
-		a.updateBadge(c, false)
-	})
-}
-
-// ---------- The macOS layouts' source list ----------
-
-// navLook is how a source-list row looks: the console's folder tree, or a
-// macOS source list.
+// navLook is how a source-list row looks.
 type navLook struct {
-	mac bool
-	h   float32
+	h float32
 	// muted labels in Text3, as an offer rather than a place (新建文件夹).
 	muted bool
 }
 
-func (a *App) navLookHere() navLook {
-	if a.Layout().Mac() {
-		return navLook{mac: true, h: Ctl}
-	}
-	return navLook{h: 26}
-}
-
 // navRow is .nav-item: an icon, a label, then what trail builds. drop
-// tints it as a drop target.
+// tints it as a drop target; the selection glides under the active row.
 func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, drop bool, pad float32, lead, trail func(hovered bool)) ui.Element {
-	if a.Layout() == LayoutMac {
-		return a.macNavRow(c, look, icon, label, active, drop, pad, lead, trail) // layout_mac.go
-	}
 	p := a.P()
-	glass := a.Layout() == LayoutGlass
-	r := ui.ButtonBase(c).FillWidth().Height(look.h).Shrink(0).Padding(0, 8, 0, pad).Gap(8).Radius(Radius).Justify(ui.Start).Label(label)
-	if glass {
-		r.Radius(RadiusLg)
+	if look.h == 0 {
+		look.h = Ctl
 	}
+	r := ui.ButtonBase(c).FillWidth().Height(look.h).Shrink(0).Padding(0, 8, 0, pad).Gap(8).Radius(RadiusLg).Justify(ui.Start).Label(label)
 	hovered := r.Hovered()
-	color, iconColor := p.Text2, p.Text3
-	if look.mac {
-		color, iconColor = p.Text, p.Accent
+	color, iconColor := p.Text, p.Text2
+	if active {
+		iconColor = p.Accent
 		if !c.WindowActive() {
 			iconColor = p.Text3
 		}
@@ -585,49 +387,22 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		color = p.Text3
 	}
 	weight := 400
-	mail := a.Layout() == LayoutMail
 	switch {
 	case drop:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.Accent)
 		color, iconColor = p.Accent, p.Accent
-	case mail:
-		// 邮件: the selection glides between rows, no hover fill (layout_mail.go).
-		if active {
-			color, weight = p.Text, 500
-			r.ZIndex(-1) // the selection glides under the other rows (mailSel)
-		} else if r.Pressed() {
-			r.Background(a.macTone().Hover)
-		}
-		r.Transition(hoverFade)
-	case active && look.mac && glass:
-		// The selection glides under it (glassSelection).
-		color, weight = p.Text, 500
-	case glass && r.Pressed():
-		r.Background(a.macTone().Sel)
-	case active && look.mac:
-		r.Background(a.macTone().Sel)
-		color, weight = p.Text, 500
-	case active && a.consoleMotion():
-		color, iconColor, weight = p.Text, p.Accent, 500
 	case active:
-		r.Background(p.Selected)
-		color, iconColor, weight = p.Text, p.Accent, 500
-	case hovered && look.mac:
-		r.Background(a.macTone().Hover)
+		weight = 500
+	case r.Pressed():
+		r.Background(a.macTone().Sel)
 	case hovered:
-		r.Background(p.Hover)
-		color = p.Text
+		r.Background(a.macTone().Hover)
 	}
 	a.fadeHover(r)
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
-		switch {
-		case glass && active && look.mac && !drop:
+		if active && !drop {
 			a.glassSelection(c, "side", RadiusLg)
-		case mail && active && !drop:
-			a.selFill(c, "side", Radius, a.macTone().Sel)
-		case active && !drop && a.consoleMotion():
-			a.navTile(c, r, "nav")
 		}
 		if lead != nil {
 			lead(hovered)
@@ -635,7 +410,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(16, 16).Shrink(0).TextColor(iconColor)
 		}
-		Txt(c, label, Fs, color).FontWeight(weight).SingleLine().Grow(1).MinWidth(0)
+		Txt(c, label, FsMd, color).FontWeight(weight).SingleLine().Grow(1).MinWidth(0)
 		if trail != nil {
 			trail(hovered)
 		}
@@ -673,13 +448,10 @@ var macModules = []struct {
 // search field: a field-like button opening the palette.
 func (a *App) searchBox(c *ui.Context, label string, width float32) ui.Element {
 	p := a.P()
-	b := ui.ButtonBase(c).Height(Ctl).Shrink(0).Padding(0, 8).Gap(6).Radius(Radius).Background(a.macTone().Field).
+	b := ui.ButtonBase(c).Height(Ctl).Shrink(0).Padding(0, 8).Gap(6).Radius(RadiusLg).Background(a.macTone().Field).
 		Label(label).Tooltip("搜索或输入 > 执行命令").Justify(ui.Start)
 	if width > 0 {
 		b.Width(width)
-	}
-	if a.Layout() == LayoutGlass {
-		b.Radius(14)
 	}
 	color := p.Text3
 	if b.Hovered() {
@@ -696,57 +468,22 @@ func (a *App) searchBox(c *ui.Context, label string, width float32) ui.Element {
 	return b
 }
 
-// macSidebar is the macOS layouts' source list, under the traffic lights and
-// over the window's sidebar material: what the console splits between its
-// rail, its title bar, the notes panel's folders and the status bar. width 0
-// fills its parent (液态玻璃's card).
-func (a *App) macSidebar(c *ui.Context, width float32) {
-	if a.Layout() == LayoutMac {
-		a.macSourceList(c, width) // layout_mac.go
-		return
-	}
+// sidebar is the source list in the floating card, under the traffic
+// lights: modules, folders, tags, then sync and settings at its foot.
+func (a *App) sidebar(c *ui.Context) {
 	p := a.P()
-	layout := a.Layout()
-	glass := layout == LayoutGlass
-	side := ui.Column(c).AlignItems(ui.Stretch).MinHeight(0)
-	if width > 0 {
-		side.Width(width).Shrink(0).BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
-		// The window's material shows through; without it, the look it stands for.
-		if !c.Vibrancy() {
-			bg := ui.Hex("#e9e9ec")
-			if p.Dark {
-				bg = ui.Hex("#222225")
-			}
-			side.Background(bg)
-		}
-	} else {
-		side.Grow(1)
-	}
-	look := navLook{mac: true, h: Ctl}
+	look := navLook{h: Ctl}
 	n := a.counts()
-	side.Children(func() {
-		top, inset := layout.Titlebar(), insetLeft(c, 0)+8
-		if layout == LayoutMail {
-			top = MailBarH
-		}
-		if glass {
-			top -= 2 * GlassGap
-			inset = max(8, inset-GlassGap)
-		}
+	ui.Column(c).AlignItems(ui.Stretch).MinHeight(0).Grow(1).Children(func() {
+		top, inset := float32(TitlebarH-2*GlassGap), max(8, insetLeft(c, 0)+8-GlassGap)
 		ui.Row(c).Height(top).Shrink(0).Padding(0, 8, 0, inset).AlignItems(ui.Center).DragWindow().Children(func() {
 			ui.Spacer(c)
 			if a.toolBtn(c, "panel-left", "隐藏边栏和列表  ⌘\\", shapeSm, false).Clicked() {
 				a.PanelCollapsed = !a.PanelCollapsed
 			}
 		})
-		if layout != LayoutMail {
-			a.searchBox(c, "搜索", 0).Margin(0, 8, 8, 8)
-		}
-		padTop := float32(0)
-		if layout == LayoutMail {
-			padTop = 2
-		}
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(padTop, 8, 12, 8).Children(func() {
+		a.searchBox(c, "搜索", 0).Margin(0, 8, 12, 8)
+		ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, 8, 12, 8).Children(func() {
 			ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 				for _, m := range macModules {
 					r := a.navRow(c.Key(m.Sec), look, m.Icon, m.Label, a.Section == m.Sec, false, 8, nil, func(bool) {
@@ -772,7 +509,7 @@ func (a *App) macSidebar(c *ui.Context, width float32) {
 					a.Go(SecTrash)
 				}
 				if tags := a.tags(); len(tags) > 0 {
-					a.navGroupHeader(c, "标签", 12)
+					a.navGroupHeader(c, "标签", 16)
 					for _, t := range tags {
 						on := a.Section == SecNotes && a.Tag == t.Tag
 						r := a.navRow(c.Key("tag:"+t.Tag), look, "hash", t.Tag, on, false, 8, nil, nil).Tooltip("#" + t.Tag)
@@ -787,11 +524,7 @@ func (a *App) macSidebar(c *ui.Context, width float32) {
 				}
 			})
 		})
-		foot := ui.Column(c).Shrink(0).Padding(4, 8, 8, 8).AlignItems(ui.Stretch)
-		if !glass {
-			foot.BorderWidth(1, 0, 0, 0).BorderColor(a.macTone().Sep)
-		}
-		foot.Children(func() {
+		ui.Column(c).Shrink(0).Padding(4, 8, 8, 8).AlignItems(ui.Stretch).Children(func() {
 			a.footStatus(c)
 			ui.Row(c).Height(Ctl).Gap(2).AlignItems(ui.Center).Children(func() {
 				a.syncStatus(c, true)
@@ -824,7 +557,7 @@ func (a *App) footStatus(c *ui.Context) {
 	})
 }
 
-// ---------- 邮件 and the documents' bars ----------
+// ---------- The documents' bars ----------
 
 // docState is the document's word count and save state, as the status bar
 // has them, for the macOS layouts' toolbars.
@@ -832,21 +565,13 @@ func (a *App) docState(c *ui.Context) {
 	if a.Doc == nil {
 		return
 	}
-	mr := float32(12)
-	if a.Layout() == LayoutGlass {
-		mr = 4
-	}
-	Txt(c, a.docStateText(), FsXs, a.P().Text3).NoWrap().FontFeatures("tnum").Margin(0, mr, 0, 0)
+	Txt(c, a.docStateText(), FsXs, a.P().Text3).NoWrap().FontFeatures("tnum").Margin(0, 4, 0, 0)
 }
 
 // docViewButtons are split and focus, the console title bar's buttons for
 // documents, in the macOS toolbars (液态玻璃's capsule sizes them).
 func (a *App) docViewButtons(c *ui.Context) {
-	s := shapeSm
-	if a.Layout() == LayoutGlass {
-		s = shapeCapsule
-	}
 	ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
-		a.splitFocusBtns(c, s)
+		a.splitFocusBtns(c, shapeCapsule)
 	})
 }

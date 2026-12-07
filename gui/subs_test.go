@@ -35,29 +35,27 @@ func seedSubs(t *testing.T, st *store.Store) string {
 }
 
 func TestSubsSnapshots(t *testing.T) {
-	for _, l := range Layouts {
-		for _, theme := range []string{"light", "dark"} {
-			a := ledgerViewApp(t, l, theme, LedgerSubs)
-			gpt := seedSubs(t, a.Store)
-			tt := newTester(a)
-			tt.Frame()
-			name := string(l) + "-" + theme + "-subs"
-			snapshot(t, tt, name)
-			a.OpenSub(gpt, false)
-			tt.Frame()
-			snapshot(t, tt, name+"-detail")
-			a.OpenSub(gpt, true)
-			tt.Frame()
-			snapshot(t, tt, name+"-edit")
-			a.OpenSub("new", false)
-			tt.Frame()
-			snapshot(t, tt, name+"-new")
-		}
+	for _, theme := range []string{"light", "dark"} {
+		a := ledgerViewApp(t, theme, LedgerSubs)
+		gpt := seedSubs(t, a.Store)
+		tt := newTester(a)
+		tt.Frame()
+		name := theme + "-subs"
+		snapshot(t, tt, name)
+		a.OpenSub(gpt, false)
+		tt.Frame()
+		snapshot(t, tt, name+"-detail")
+		a.OpenSub(gpt, true)
+		tt.Frame()
+		snapshot(t, tt, name+"-edit")
+		a.OpenSub("new", false)
+		tt.Frame()
+		snapshot(t, tt, name+"-new")
 	}
 }
 
 func TestSubsEmpty(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, "light", LedgerSubs)
 	tt := newTester(a)
 	tt.Frame()
 	if !tt.HasText("没有订阅") || tt.HasText("概览") {
@@ -66,7 +64,7 @@ func TestSubsEmpty(t *testing.T) {
 }
 
 func TestSubAddFromBrand(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, "light", LedgerSubs)
 	tt := newTester(a)
 	tt.Frame()
 	if err := tt.Click("新订阅"); err != nil {
@@ -105,7 +103,7 @@ func TestSubAddFromBrand(t *testing.T) {
 }
 
 func TestSubStopDeleteUndo(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, "light", LedgerSubs)
 	gpt := seedSubs(t, a.Store)
 	tt := newTester(a)
 	a.OpenSub(gpt, false)
@@ -144,7 +142,7 @@ func TestSubStopDeleteUndo(t *testing.T) {
 }
 
 func TestSubsListKeysAndEscape(t *testing.T) {
-	a := ledgerViewApp(t, LayoutConsole, "light", LedgerSubs)
+	a := ledgerViewApp(t, "light", LedgerSubs)
 	seedSubs(t, a.Store)
 	tt := newTester(a)
 	tt.Frame()
@@ -235,9 +233,9 @@ func TestBrands(t *testing.T) {
 // TestBrandTiles draws every brand's tile, in each size, to look at.
 func TestBrandTiles(t *testing.T) {
 	for _, theme := range []string{"light", "dark"} {
-		a := newTestApp(t, LayoutConsole, theme)
+		a := newTestApp(t, theme)
 		view := func(c *ui.Context) {
-			a.pal = NewPalette(theme == "dark", a.Prefs.Accent, a.Prefs.Layout)
+			a.pal = NewPalette(theme == "dark", a.Prefs.Accent)
 			ui.Column(c).Fill().Padding(16).Gap(8).Background(a.P().BgMain).Children(func() {
 				for _, size := range []string{"md", "sm", "xs"} {
 					ui.Row(c.Key(size)).Wrap().Gap(6).Children(func() {
