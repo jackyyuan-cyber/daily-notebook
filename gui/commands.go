@@ -126,13 +126,18 @@ func (a *App) ToggleTheme() {
 	})
 }
 
-// NewNote makes a note in the folder in view and opens it (Notes.tsx newNote).
+// NewNote makes a note and opens it in its own tab, so what was open stays
+// (Notes.tsx newNote): in the folder in view when the notes show, else
+// outside any folder; a tag view gives way to the folder's.
 func (a *App) NewNote() {
 	if a.Store == nil {
 		return
 	}
-	folder := a.FolderID
 	var opts store.NewNote
+	folder := ""
+	if a.Section == SecNotes {
+		folder = a.FolderID
+	}
 	if folder != "" {
 		opts.FolderID = &folder
 	}
@@ -142,9 +147,11 @@ func (a *App) NewNote() {
 		return
 	}
 	if a.Section != SecNotes {
-		a.ShowNotes(folder, "")
+		a.ShowNotes("", "")
+	} else if a.Tag != "" {
+		a.ShowNotes(a.FolderID, "")
 	}
-	a.OpenNote(id, false)
+	a.OpenNote(id, true)
 	a.Rev++
 }
 

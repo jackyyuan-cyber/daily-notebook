@@ -170,6 +170,11 @@ func (a *App) Empty(c *ui.Context, title string, more func()) ui.Element {
 // right, as tall as the layout's toolbars (tabs-h, the titlebar in the
 // macOS layouts), dragging the window where nothing takes the click.
 func (a *App) ColHeader(c *ui.Context, title string, actions func()) ui.Element {
+	return a.ColHeaderCount(c, title, "", actions)
+}
+
+// ColHeaderCount is a ColHeader with a count beside the title (.col-count).
+func (a *App) ColHeaderCount(c *ui.Context, title, count string, actions func()) ui.Element {
 	p := a.P()
 	h := float32(TabsH)
 	size := float32(Fs)
@@ -181,8 +186,14 @@ func (a *App) ColHeader(c *ui.Context, title string, actions func()) ui.Element 
 	}
 	return ui.Row(c).Height(h).Shrink(0).Gap(6).Padding(0, 8, 0, 12).AlignItems(ui.Center).DragWindow().Children(func() {
 		if title != "" {
-			Txt(c, title, size, p.Text).FontWeight(600).SingleLine().Grow(1).MinWidth(0)
-		} else {
+			t := Txt(c, title, size, p.Text).FontWeight(600).SingleLine().MinWidth(0)
+			if count == "" {
+				t.Grow(1)
+			}
+		}
+		if count != "" {
+			Money(Txt(c, count, FsSm, p.Text3)).Grow(1)
+		} else if title == "" {
 			ui.Spacer(c)
 		}
 		if actions != nil {

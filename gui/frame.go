@@ -87,7 +87,7 @@ func (a *App) listCol(c *ui.Context, off, header bool) {
 			return
 		}
 		if header {
-			a.ColHeader(c, sv.ListTitle(), func() { sv.ListActions(c) })
+			a.ColHeaderCount(c, sv.ListTitle(), listCount(sv), func() { sv.ListActions(c) })
 		}
 		ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
 		if a.Layout() == LayoutGlass {
@@ -210,3 +210,11 @@ func keyOf(letter string) ui.Key {
 }
 
 type goKeys struct{ at time.Time }
+
+// listCount is the count a section shows beside its list's title, if it has one.
+func listCount(sv SectionView) string {
+	if lc, ok := sv.(interface{ ListCount() string }); ok {
+		return lc.ListCount()
+	}
+	return ""
+}
