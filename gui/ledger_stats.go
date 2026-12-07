@@ -111,7 +111,7 @@ func (m *monthView) statsPage(c *ui.Context) {
 		pad = 24
 	}
 	ui.Scroll(c.Key("ledger-stats")).Grow(1).Children(func() {
-		ui.Column(c).AlignItems(ui.Stretch).Padding(8, pad, 32, pad).Bind(&st.page).Children(func() {
+		ui.Column(c).AlignItems(ui.Stretch).Padding(24, pad, 32, pad).Bind(&st.page).Children(func() {
 			m.hero(c, w, income, expense, elapsed, months[4])
 			m.spendChart(c, txs, daily, elapsed, w-2*pad)
 			cats, subsOf := statsCategories(catHist, monthKeys, month)

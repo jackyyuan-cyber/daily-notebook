@@ -236,9 +236,15 @@ func (a *App) ColHeaderCount(c *ui.Context, title, count string, actions func())
 // With the panels hidden it starts after the traffic lights and the reveal
 // button.
 func (a *App) PageHeader(c *ui.Context, children func()) ui.Element {
-	r := ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).AlignItems(ui.Center).DragWindow()
+	r := a.headerBand(ui.Row(c).Height(TitlebarH).Shrink(0).Gap(6).AlignItems(ui.Center).DragWindow())
 	r.Padding(0, 8, 0, 20+a.glassRevealInset(c))
 	return r.Children(children)
+}
+
+// headerBand shades a page's top bar in the list's gray, so the bar runs on
+// from the list column as one band and the white page starts under it.
+func (a *App) headerBand(e ui.Element) ui.Element {
+	return e.Background(a.P().BgList)
 }
 
 // PageTitle is a page header's title.

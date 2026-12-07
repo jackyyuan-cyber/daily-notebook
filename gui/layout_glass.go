@@ -60,8 +60,8 @@ func (a *App) glassCardMaterial() glassLook {
 	}
 }
 
-// glassCapsuleMaterial is a capsule on the page: in light, a flat gray a
-// shade under the white page, so the toolbar row reads as its own band.
+// glassCapsuleMaterial is a capsule straight on the white page (focus
+// mode's way out): in light, a flat gray a shade under the page.
 func (a *App) glassCapsuleMaterial() glassLook {
 	p := a.P()
 	if p.Dark {
@@ -116,7 +116,7 @@ func (g glassLook) apply(e ui.Element) ui.Element {
 func (a *App) glassCapsule(c *ui.Context, children func()) ui.Element {
 	e := ui.Row(c).Height(32).Shrink(0).Padding(0, 3).Gap(2).Radius(16).AlignItems(ui.Center).
 		Transition(ui.ElementTransition{Width: true, Animation: &animSlide})
-	a.glassCapsuleMaterial().apply(e)
+	a.glassMaterial().apply(e)
 	return e.Children(children)
 }
 
