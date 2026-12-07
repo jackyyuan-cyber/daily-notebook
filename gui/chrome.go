@@ -60,6 +60,9 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 		glyph-- // the focus button's symbol reads larger: 14 beside 15
 	}
 	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color) })
+	if a.Layout() == LayoutGlass {
+		a.glassButton(b, s == shapeCapsule)
+	}
 	return b
 }
 
@@ -536,8 +539,10 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.Accent)
 		color, iconColor = p.Accent, p.Accent
 	case active && look.mac && glass:
-		r.Background(p.GlassSel)
+		// The selection glides under it (glassSelection).
 		color, weight = p.Text, 500
+	case glass && r.Pressed():
+		r.Background(a.macTone().Sel)
 	case active && look.mac:
 		r.Background(a.macTone().Sel)
 		color, weight = p.Text, 500
@@ -550,7 +555,13 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		r.Background(p.Hover)
 		color = p.Text
 	}
+	if glass {
+		r.Transition(ui.ElementTransition{Colors: true, Duration: glassFade})
+	}
 	r.Children(func() {
+		if glass && active && look.mac && !drop {
+			a.glassSelection(c, "side", RadiusLg)
+		}
 		if lead != nil {
 			lead(hovered)
 		}

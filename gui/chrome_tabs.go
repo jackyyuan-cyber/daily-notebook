@@ -123,12 +123,9 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 		}
 	case LayoutGlass:
 		tab.Height(26).MinWidth(80).MaxWidth(180).Padding(0, 4, 0, 12).Radius(13)
-		switch {
-		case on:
-			tab.Background(p.GlassSel)
+		a.glassTab(tab, on)
+		if on {
 			iconColor = p.Accent
-		case hovered:
-			tab.Background(p.Hover)
 		}
 	case LayoutMail:
 		tab.Grow(1).Shrink(1).Basis(0).MaxWidth(240).Padding(0, 28).Justify(ui.Center).BorderWidth(0, 1, 1, 0).BorderColor(p.Border)
@@ -176,6 +173,9 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 	tab.Children(func() {
 		if on && layout == LayoutConsole {
 			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(2).Background(p.Accent).PassThrough()
+		}
+		if on && layout == LayoutGlass {
+			a.glassSelection(c, "tabs", 13)
 		}
 		icon := "calendar-days"
 		if t.IsNote() {

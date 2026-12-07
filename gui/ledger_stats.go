@@ -153,6 +153,7 @@ func (m *monthView) statsPage(c *ui.Context) {
 				} else {
 					right.Margin(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(p.Border)
 				}
+				m.a.glassFlat(cols, left, right)
 				left.Children(func() { m.catTable(c, w, cats, subsOf, expense) })
 				right.Children(func() { m.monthsTable(c, w, months) })
 			})
@@ -174,7 +175,9 @@ func (m *monthView) summary(c *ui.Context, w float32, figs []statFig) {
 	if w < 640 {
 		cols = 3
 	}
-	ui.Grid(c).Columns(cols).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	grid := ui.Grid(c).Columns(cols).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	m.a.glassFlat(grid)
+	grid.Children(func() {
 		for i, f := range figs {
 			cell := ui.Column(c.Key(f.k)).Padding(12, 16).Gap(4).MinWidth(0)
 			top, left := float32(0), float32(1)
@@ -185,6 +188,7 @@ func (m *monthView) summary(c *ui.Context, w float32, figs []statFig) {
 				top = 1
 			}
 			cell.BorderWidth(top, 0, 0, left).BorderColor(p.Border)
+			m.a.glassFlat(cell)
 			cell.Children(func() {
 				Txt(c, f.k, FsSm, p.Text3).NoWrap()
 				Money(Txt(c, f.v, FsH3, f.color).FontWeight(500).FixedLineHeight(24).SingleLine())
@@ -581,26 +585,31 @@ func (m *monthView) tableRow(c *ui.Context, narrow bool, cols []tableCol, cell f
 
 func (m *monthView) tableHead(c *ui.Context, narrow bool, cols []tableCol) {
 	p := m.a.P()
-	m.tableRow(c, narrow, cols, func(i int) {
+	h := m.tableRow(c, narrow, cols, func(i int) {
 		Txt(c, cols[i].head, FsSm, p.Text3).NoWrap()
 	}).Height(28).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	m.a.glassInset(h)
 }
 
 // dataRow is a row of .dtab: hovered and selected in the palette's colors,
 // the selected one marked with the accent at its start.
 func (m *monthView) dataRow(c *ui.Context, narrow, on bool, tip string, cols []tableCol, cell func(i int)) ui.Element {
 	p := m.a.P()
-	b := ui.ButtonBase(c).FillWidth().Justify(ui.Start).AlignItems(ui.Stretch).Tooltip(tip)
+	b := ui.ButtonBase(c).Justify(ui.Start).AlignItems(ui.Stretch).Tooltip(tip)
 	b.BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6))
+	if m.a.Layout() != LayoutGlass {
+		b.FillWidth() // inset in 液态玻璃, its parent stretching it
+	}
 	switch {
 	case on:
 		b.Background(p.Selected)
 	case b.Hovered():
 		b.Background(p.Hover)
 	}
+	glass := m.a.glassInset(b)
 	b.Children(func() {
 		m.tableRow(c, narrow, cols, cell).Height(RowH).Grow(1)
-		if on {
+		if on && !glass {
 			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(2).Background(p.Accent)
 		}
 	})

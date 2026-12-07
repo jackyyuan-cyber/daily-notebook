@@ -42,6 +42,8 @@ func (s stx) modal(key string, w, h float32, label string, body func()) bool {
 			panel.MaxHeight(wh * 0.8)
 		}
 		p.ShadowLg.Apply(panel)
+		s.a.glassAppear(s.c, backdrop, false)
+		s.a.glassAppear(s.c, panel, true)
 		body()
 	})
 	return open

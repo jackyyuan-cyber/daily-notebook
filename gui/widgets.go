@@ -47,6 +47,9 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 		glyph = 14
 	}
 	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color) })
+	if a.Layout() == LayoutGlass {
+		a.glassButton(b, false)
+	}
 	return b
 }
 
@@ -114,6 +117,11 @@ type SegOption[K comparable] struct {
 // Seg is .seg: segments choosing one of a few views. It reports whether the
 // choice changed.
 func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) bool {
+	if a.Layout() == LayoutGlass {
+		v, changed := glassSeg(a, c, value, *value, opts, false)
+		*value = v
+		return changed
+	}
 	p := a.P()
 	changed := false
 	ui.Row(c).Padding(1).Gap(2).Radius(Radius).Background(p.Surface2).Border(1, p.Border).Children(func() {
@@ -234,6 +242,9 @@ func (a *App) PageTitle(c *ui.Context, s string) ui.Element {
 // the page's top bar (revealButton), 0 when it is not shown.
 func (a *App) revealInset(c *ui.Context) float32 {
 	l := a.Layout()
+	if l == LayoutGlass {
+		return a.glassRevealInset(c)
+	}
 	if !l.Mac() || l == LayoutMail || !a.PanelCollapsed || a.Focus {
 		return 0
 	}
@@ -243,11 +254,11 @@ func (a *App) revealInset(c *ui.Context) float32 {
 // ListRow is .list-row: a row of a list, hovered and selected in the
 // palette's colors; build its content in children.
 func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
+	if a.Layout() == LayoutGlass {
+		return a.glassListRow(c, active, children)
+	}
 	p := a.P()
 	r := ui.ButtonBase(c).FillWidth().Padding(8).Radius(Radius).AlignItems(ui.Stretch).Justify(ui.Start)
-	if a.Layout() == LayoutGlass {
-		r.Radius(RadiusLg)
-	}
 	switch {
 	case active:
 		r.Background(p.Selected)
@@ -267,10 +278,17 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 		r.Radius(RadiusLg)
 	}
 	color, iconColor := p.Text2, p.Text3
+	glass := a.Layout() == LayoutGlass
+	if glass {
+		a.glassRowStates(r, active)
+	}
 	switch {
-	case active && a.Layout() == LayoutGlass:
-		r.Background(p.GlassSel)
+	case active && glass:
 		color, iconColor = p.Text, p.Accent
+	case glass:
+		if r.Hovered() {
+			color = p.Text
+		}
 	case active:
 		r.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -279,6 +297,9 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 		color = p.Text
 	}
 	r.Children(func() {
+		if active && glass {
+			a.glassSelection(c, "list", RadiusLg)
+		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		}
@@ -308,7 +329,7 @@ func (a *App) Field(c *ui.Context, label string, control func()) ui.Element {
 // buttons along its bottom. It closes on Escape and a click outside.
 func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
-	ui.Modal(c, open, func() {
+	panel := ui.Modal(c, open, func() {
 		ui.Column(c).Width(width).Gap(16).Children(func() {
 			if title != "" {
 				Txt(c, title, FsMd, p.Text).FontWeight(600)
@@ -319,6 +340,9 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 			}
 		})
 	})
+	if *open {
+		a.glassAppear(c, panel, true)
+	}
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

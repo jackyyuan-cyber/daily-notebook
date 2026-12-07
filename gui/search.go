@@ -238,6 +238,8 @@ func (a *App) searchPalette(c *ui.Context) {
 			panel := ui.Column(c).Width(min(600, w-48)).MaxHeight(h*0.6).Radius(RadiusLg).Background(p.Surface).
 				Border(1, p.BorderStrong).Clip().AlignItems(ui.Stretch).Role(ui.RoleDialog).Label("搜索")
 			p.ShadowLg.Apply(panel)
+			a.glassAppear(c, back, false)
+			a.glassAppear(c, panel, true)
 			panel.Children(func() {
 				a.paletteInput(c, st, cmdMode, forSplit)
 				ui.Scroll(c).Shrink(1).MinHeight(0).Padding(4).Children(func() {
@@ -322,9 +324,12 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			Txt(c, group, FsSm, p.Text3).FontWeight(500).Padding(8, 10, 4, 10)
 		}
 		on := i == st.index
+		glass := a.Layout() == LayoutGlass
 		row := ui.ButtonBase(c.Key(it.key)).FillWidth().MinHeight(32).Padding(6, 10).Gap(8).Radius(Radius).AlignItems(ui.Center).Justify(ui.Start).Label(it.title)
 		if on {
-			row.Background(p.Active)
+			if !glass {
+				row.Background(p.Active)
+			}
 			if st.scroll {
 				row.ScrollIntoView()
 				st.scroll = false
@@ -341,6 +346,9 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			iconColor = p.Text
 		}
 		row.Children(func() {
+			if on && glass {
+				a.glassHighlight(c, "palette", Radius, p.Active)
+			}
 			if it.cat != "" {
 				cat := categories.Get(it.cat)
 				col := ui.Hex(cat.Color)

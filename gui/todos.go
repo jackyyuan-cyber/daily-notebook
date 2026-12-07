@@ -211,8 +211,10 @@ func (s *todosView) table(c *ui.Context, todos []store.Todo) {
 		s.quickAdd(c)
 	}
 	// .td-head
-	ui.Row(c).Height(28).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	thead := ui.Row(c).Height(28).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
+		BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	a.glassFlat(thead)
+	thead.Children(func() {
 		head := func(s string) ui.Element { return Txt(c, s, FsSm, p.Text3).FontWeight(500).NoWrap() }
 		ui.Box(c).Width(16).Shrink(0)
 		head("标题").Grow(1).MinWidth(0)
@@ -248,8 +250,10 @@ func (s *todosView) table(c *ui.Context, todos []store.Todo) {
 func (s *todosView) quickAdd(c *ui.Context) {
 	p := s.a.P()
 	q := parseQuickTodo(s.draft, today())
-	ui.Row(c).Height(40).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	line := ui.Row(c).Height(40).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
+		BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	s.a.glassField(line)
+	line.Children(func() {
 		ui.Icon(c, Icon("plus")).Size(16, 16).TextColor(p.Text3)
 		in := ui.TextInputBase(c.Key("quick-add"), &s.draft).Grow(1).MinWidth(0).FontSize(Fs).TextColor(p.Text).
 			Placeholder("新建待办").PlaceholderColor(p.Text3).Label("新建待办").
@@ -332,6 +336,7 @@ func (s *todosView) row(c *ui.Context, t store.Todo, todos []store.Todo) {
 	case row.Hovered():
 		row.Background(p.Hover)
 	}
+	a.glassTableRow(row)
 	if row.Clicked() && !active {
 		s.flush()
 		a.TodoID = t.ID

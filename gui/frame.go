@@ -50,7 +50,8 @@ func (a *App) workspace(c *ui.Context) {
 			a.rail(c)
 		}
 	case LayoutGlass:
-		a.glassDock(c, off)
+		a.glassWorkspace(c, off)
+		return
 	default:
 		ui.Row(c).Hidden(off).AlignItems(ui.Stretch).Children(func() { a.macSidebar(c, a.Prefs.SideW) })
 	}
@@ -82,10 +83,8 @@ func (a *App) listCol(c *ui.Context, off, header bool) {
 	if a.Layout().Mac() {
 		bg = p.BgMain // .app.mac .list-col
 	}
-	col := ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(bg).AlignItems(ui.Stretch).Hidden(off)
-	if a.Layout() != LayoutGlass {
-		col.BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
-	}
+	col := ui.Column(c.Key("list-" + string(a.Section))).Width(a.Prefs.ListW).Shrink(0).Background(bg).AlignItems(ui.Stretch).Hidden(off).
+		BorderWidth(0, 1, 0, 0).BorderColor(p.Border)
 	col.Children(func() {
 		if sv == nil {
 			return
@@ -94,10 +93,6 @@ func (a *App) listCol(c *ui.Context, off, header bool) {
 			a.ColHeaderCount(c, sv.ListTitle(), listCount(sv), func() { sv.ListActions(c) })
 		}
 		ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() { sv.List(c) })
-		if a.Layout() == LayoutGlass {
-			// The line between the list and the page starts under the toolbar row.
-			ui.Box(c).Absolute().Top(a.Layout().Titlebar()).Bottom(0).Right(0).Width(1).Background(p.Border).PassThrough()
-		}
 	})
 	if !off {
 		a.resizer(c, "list", &a.Prefs.ListW, 200, 560)
@@ -139,25 +134,12 @@ func (a *App) resizer(c *ui.Context, key string, w *float32, minW, maxW float32)
 	}
 }
 
-// glassDock is 液态玻璃's floating card around the source list, a gap in from
-// the window's edges, the window's material showing through it alone.
-func (a *App) glassDock(c *ui.Context, off bool) {
-	p := a.P()
-	fill, rim, edge, shadow := ui.Hex("#ffffff").Alpha(0.72), ui.RGBA(255, 255, 255, 0.7), ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.08)
-	if p.Dark {
-		fill, rim, edge, shadow = ui.Hex("#2a2b2f").Alpha(0.70), ui.RGBA(255, 255, 255, 0.09), ui.RGBA(0, 0, 0, 0.5), ui.RGBA(0, 0, 0, 0.3)
-	}
-	ui.Row(c).Hidden(off).Padding(GlassGap).Background(p.BgMain).AlignItems(ui.Stretch).Children(func() {
-		card := ui.Column(c).Width(a.Prefs.SideW-2*GlassGap).Radius(GlassRadius).AlignItems(ui.Stretch).
-			Background(fill).InsetShadow(0, 0, 0, 0.5, rim).Shadow(0, 0, 0, 0.5, edge).Shadow(0, 4, 16, 0, shadow)
-		// The page around the card is the card's own: the window's
-		// material shows through the card and nowhere else.
-		card.Children(func() { a.macSidebar(c, 0) })
-	})
-}
-
 // focusExit is the way out of focus mode.
 func (a *App) focusExit(c *ui.Context) {
+	if a.Layout() == LayoutGlass {
+		a.glassFocusExit(c)
+		return
+	}
 	p := a.P()
 	b := ui.ButtonBase(c).Absolute().Top(8).Right(12).Padding(4, 8).Gap(6).Radius(Radius).Background(p.Surface2)
 	if !b.Hovered() {

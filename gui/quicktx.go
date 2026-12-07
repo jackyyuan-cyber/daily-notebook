@@ -257,6 +257,8 @@ func (a *App) quickTx(c *ui.Context) {
 		backdrop.Background(scrim).Justify(ui.Start).AlignItems(ui.Center).Padding(winH*0.12, 0, 0, 0)
 		panel.Width(min(720, winW-48)).Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong).AlignItems(ui.Stretch).Label("记一笔")
 		p.ShadowLg.Apply(panel)
+		a.glassAppear(c, backdrop, false)
+		a.glassAppear(c, panel, true)
 		panel.Children(func() {
 			ui.Grid(c).ColumnTracks(ui.Fr(1.1), ui.Fr(1), ui.Fr(0.9), ui.Fr(1.6)).Children(func() {
 				a.qtAmountField(c, q, v)

@@ -315,12 +315,13 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	picked := batching && slices.Contains(a.Selected, n.ID)
 	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().MinHeight(48).Padding(6, 8).Gap(2).Radius(RadiusSm).
 		AlignItems(ui.Stretch).Justify(ui.Center).Label(nlTitle(n.Title))
-	if a.Layout() == LayoutGlass {
-		r.Radius(RadiusLg)
-	}
+	glass := a.Layout() == LayoutGlass
 	switch {
 	case picked:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
+	case glass:
+		r.Radius(RadiusLg)
+		a.glassRowStates(r, active)
 	case active:
 		r.Background(p.Selected)
 	case r.Hovered():
@@ -343,7 +344,10 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 		r.ScrollIntoView()
 	}
 	r.Children(func() {
-		if active {
+		switch {
+		case active && glass:
+			a.glassSelection(c, "list", RadiusLg)
+		case active:
 			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent).PassThrough()
 		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
