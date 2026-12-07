@@ -16,6 +16,7 @@ func guiServices(cloud *Cloud, media *Media, shares func() sharer.ShareService) 
 	return map[string]any{
 		"cloud":   cloudAPI{cloud},
 		"files":   media,
+		"images":  Images{},
 		"updates": updatesAPI{},
 		"mcp":     mcpAPI{},
 		"quick":   quickAPI{},

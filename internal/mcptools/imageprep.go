@@ -29,7 +29,9 @@ const (
 	keepBytes = 800 * 1024 // smaller than this and not oversized: keep as-is
 )
 
-func prepareImage(mime string, data []byte) (store.AttachmentInput, error) {
+// PrepareImage makes the attachment of a picture of type mime (PNG when
+// not known): its bytes as they are stored and its size in pixels.
+func PrepareImage(mime string, data []byte) (store.AttachmentInput, error) {
 	if mime == "" {
 		mime = "image/png"
 	}

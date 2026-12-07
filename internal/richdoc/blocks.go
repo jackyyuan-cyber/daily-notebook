@@ -204,3 +204,27 @@ func WithHTMLCode(raw json.RawMessage, code string) json.RawMessage {
 	n.Attrs["code"], n.Attrs["editing"] = code, false
 	return encode(n)
 }
+
+// NewImage is the page's image block of a stored picture: its attachment,
+// its name and its size in pixels, shown at its own size.
+func NewImage(attachment, alt string, width, height int64) json.RawMessage {
+	return encode(node{Type: "image", Attrs: withDefaults("image", map[string]any{
+		"attachment": attachment, "alt": alt, "width": float64(width), "height": float64(height),
+	})})
+}
+
+// WithImageWidth is the image block raw shown pct of the text's column
+// wide, or at its own size when pct is 0.
+func WithImageWidth(raw json.RawMessage, pct float64) json.RawMessage {
+	var n node
+	if json.Unmarshal(raw, &n) != nil {
+		return raw
+	}
+	n.Attrs = withDefaults("image", n.Attrs)
+	if pct > 0 {
+		n.Attrs["widthPct"] = pct
+	} else {
+		n.Attrs["widthPct"] = nil
+	}
+	return encode(n)
+}
