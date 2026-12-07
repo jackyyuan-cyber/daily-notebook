@@ -327,18 +327,11 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 }
 
 // sure asks with the system's alert before what cannot be undone, and
-// runs run on a yes; ok names the button that goes ahead. The alert waits
-// for its answer off the window's thread.
+// runs run on a yes; ok names the button that goes ahead.
 func (a *App) sure(question, detail, ok string, run func()) {
-	ask := a.Svc.Confirm
-	if ask == nil {
-		return
+	if ask := a.Svc.Confirm; ask != nil {
+		ask(question, detail, ok, run)
 	}
-	go func() {
-		if ask(question, detail, ok) {
-			a.Update(run)
-		}
-	}()
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

@@ -111,9 +111,11 @@ func TestTrashActions(t *testing.T) {
 	if q := al.next(t, tt); q != (asked{"永久删除回收站中的 2 篇内容？", "此操作无法撤销。", "清空"}) {
 		t.Errorf("asked %+v", q)
 	}
-	waitFor(t, tt, "the empty trash", func() bool { return tt.HasText("回收站是空的") })
 	if items, _ := a.Store.ListNotes(store.NoteFilter{Trash: true}); len(items) != 0 {
 		t.Fatalf("trash still has %d", len(items))
+	}
+	if !tt.HasText("回收站是空的") {
+		t.Errorf("empty state: %q", tt.Texts())
 	}
 }
 
@@ -130,9 +132,11 @@ func TestTrashConfirmPurges(t *testing.T) {
 		t.Fatal(err)
 	}
 	al.next(t, tt)
-	waitFor(t, tt, "the note to go", func() bool { return a.TrashID == "" })
 	if n, _ := a.Store.GetNote(id); n != nil {
 		t.Errorf("not purged")
+	}
+	if a.TrashID != "" {
+		t.Errorf("still picked %q", a.TrashID)
 	}
 }
 

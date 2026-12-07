@@ -75,37 +75,32 @@ func TestSectionsRender(t *testing.T) {
 // asked is a question put to the system's alert.
 type asked struct{ question, detail, ok string }
 
-// alert stands in for the system's alert: it answers each question with
-// what yes holds as it is asked.
+// alert stands in for the system's alert: it answers each question at
+// once with what yes holds, and keeps the questions.
 type alert struct {
 	yes   bool
-	asked chan asked
+	asked []asked
 }
 
 func answers(a *App) *alert {
-	al := &alert{asked: make(chan asked, 8)}
-	a.Svc.Confirm = func(question, detail, ok string) bool {
-		yes := al.yes
-		al.asked <- asked{question, detail, ok}
-		return yes
+	al := &alert{}
+	a.Svc.Confirm = func(question, detail, ok string, yes func()) {
+		al.asked = append(al.asked, asked{question, detail, ok})
+		if al.yes {
+			yes()
+		}
 	}
 	return al
 }
 
-// next is the question the app asks next; what a yes runs comes after it,
-// from another goroutine.
+// next is the question the app has asked and the test has not yet seen.
 func (al *alert) next(t *testing.T, tt *ui.Tester) asked {
 	t.Helper()
-	for i := 0; i < 300; i++ {
-		tt.Frame()
-		select {
-		case q := <-al.asked:
-			time.Sleep(20 * time.Millisecond)
-			tt.Frame()
-			return q
-		case <-time.After(10 * time.Millisecond):
-		}
+	tt.Frame()
+	if len(al.asked) == 0 {
+		t.Fatalf("the system was not asked; texts %q", tt.Texts())
 	}
-	t.Fatalf("the system was not asked; texts %q", tt.Texts())
-	return asked{}
+	q := al.asked[0]
+	al.asked = al.asked[1:]
+	return q
 }

@@ -982,8 +982,7 @@ func TestAssistantSessions(t *testing.T) {
 	al.yes = true
 	clickRole(t, tt, ui.RoleButton, "删除这段对话")
 	al.next(t, tt)
-	waitFor(t, tt, "the row to go", func() bool { return !tt.HasText("这本书讲了什么") })
-	if left := f.keeps(t, 1); left[0].ID != kept.ID {
+	if left := f.keeps(t, 1); left[0].ID != kept.ID || tt.HasText("这本书讲了什么") {
 		t.Errorf("after deleting the first: kept %+v, %q", left, tt.Texts())
 	}
 	// A row goes to its conversation, beside its note.
@@ -998,10 +997,10 @@ func TestAssistantSessions(t *testing.T) {
 	if q := al.next(t, tt); q != (asked{"删除全部 1 段对话？", "删除后不能恢复。", "全部删除"}) {
 		t.Errorf("asked %+v", q)
 	}
-	waitFor(t, tt, "the empty history", func() bool {
-		return tt.HasText("还没有对话。在笔记或日记里按 ⌘L 打开助手，问过的对话会留在这里")
-	})
 	f.keeps(t, 0)
+	if !tt.HasText("还没有对话。在笔记或日记里按 ⌘L 打开助手，问过的对话会留在这里") {
+		t.Errorf("the history after deleting all: %q", tt.Texts())
+	}
 
 	// A later run reads what is kept: the note's latest conversation shows.
 	if err := f.SaveSession(old); err != nil {

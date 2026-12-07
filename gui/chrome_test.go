@@ -289,7 +289,6 @@ func TestFolderNav(t *testing.T) {
 	if q := al.next(t, tt); q != (asked{"删除文件夹「工作」，连同其中的1 个子文件夹和1 篇笔记（移到回收站）？", "", "删除"}) {
 		t.Errorf("asked %+v", q)
 	}
-	waitFor(t, tt, "the folder to go", func() bool { return a.FolderID == "" })
 	tree, _ = a.Store.ListFolders()
 	if tree.ByID[f.work] != nil || a.FolderID != "" {
 		t.Errorf("work left %v, showing %q", tree.ByID[f.work] != nil, a.FolderID)

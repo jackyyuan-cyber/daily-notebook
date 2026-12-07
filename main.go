@@ -78,8 +78,15 @@ func main() {
 		SetTheme:        Shell{}.SetTheme,
 		ShowQuickPanel:  showQuick,
 		CheckForUpdates: func() { go Updates{}.Check() },
-		Confirm:         confirmGone,
-		Get:             func(name string) any { return views[name] },
+		// The alert waits for its answer: off the window's thread.
+		Confirm: func(question, detail, ok string, yes func()) {
+			go func() {
+				if confirmGone(question, detail, ok) {
+					app.Update(yes)
+				}
+			}()
+		},
+		Get: func(name string) any { return views[name] },
 	})
 	sharing = startSharing(app, st, share, media)
 	bindEditorPage(app, cloud, media)
@@ -225,8 +232,8 @@ func openWindow() {
 		// the sidebar card floats 6pt in from the window's edges, which this clears.
 		TrafficLightPosition: &mygo.Point{X: 20, Y: 19},
 		BackgroundColor:      "light-dark(#f6f6f7, #212123)", // BgList in gui/theme.go
-		StateKey:    "main",
-		Content:     ui.View(app.View),
+		StateKey:             "main",
+		Content:              ui.View(app.View),
 	})
 	app.Attach(w)
 	w.OnFocus(syncFocused)
@@ -242,4 +249,3 @@ func openWindow() {
 		winMu.Unlock()
 	})
 }
-
