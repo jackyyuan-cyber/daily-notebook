@@ -164,7 +164,7 @@ func (a *App) mailToolbar(c *ui.Context) {
 	bar.Children(func() {
 		if a.PanelCollapsed && !a.Focus {
 			b := a.mailBtn(c.Key("mail-reveal"), "panel-left", "显示边栏和列表  ⌘\\", false)
-			b.Opacity(1 - f).Margin(0, 8, 0, 0)
+			b.Opacity(1-f).Margin(0, 8, 0, 0)
 			if b.Clicked() {
 				a.PanelCollapsed = false
 			}
@@ -209,7 +209,7 @@ func (a *App) mailListHead(c *ui.Context, sv SectionView) ui.Element {
 // press, the accent while on.
 func (a *App) mailBtn(c *ui.Context, icon, tip string, on bool) ui.Element {
 	p := a.P()
-	b := ui.ButtonBase(c).Size(Ctl, Ctl).Shrink(0).Radius(Radius+1).Label(tip).Tooltip(tip).Transition(mailHoverT)
+	b := ui.ButtonBase(c).Size(Ctl, Ctl).Shrink(0).Radius(Radius + 1).Label(tip).Tooltip(tip).Transition(mailHoverT)
 	color := p.Text2
 	switch {
 	case b.Pressed():
@@ -226,7 +226,9 @@ func (a *App) mailBtn(c *ui.Context, icon, tip string, on bool) ui.Element {
 	if icon == "maximize-2" {
 		glyph = 15 // the focus symbol reads larger beside the split one
 	}
-	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color).ContentTransition(ui.ContentTransition{}) })
+	b.Children(func() {
+		ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color).ContentTransition(ui.ContentTransition{})
+	})
 	return b
 }
 
@@ -250,7 +252,7 @@ func (a *App) mailSearch(c *ui.Context) {
 	p := a.P()
 	label := "搜索全部内容"
 	b := ui.ButtonBase(c.Key("mail-search")).Width(220).Shrink(1).MinWidth(140).Height(Ctl).Padding(0, 8).Gap(6).Margin(0, 0, 0, 8).
-		Radius(Radius+1).Background(a.macTone().Field).Label(label).Tooltip("搜索或输入 > 执行命令  ⌘K").Justify(ui.Start).Transition(mailHoverT)
+		Radius(Radius + 1).Background(a.macTone().Field).Label(label).Tooltip("搜索或输入 > 执行命令  ⌘K").Justify(ui.Start).Transition(mailHoverT)
 	color := p.Text3
 	if b.Hovered() {
 		color = p.Text2
@@ -363,7 +365,7 @@ func (s *notesSection) mailRow(c *ui.Context, notes []store.NoteSummary, i int, 
 	active := n.ID == a.NoteID && !batching
 	picked := batching && slices.Contains(a.Selected, n.ID)
 	nextOn := i+1 < len(notes) && (notes[i+1].ID == a.NoteID && !batching || batching && slices.Contains(a.Selected, notes[i+1].ID))
-	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().Padding(8, 12, 8, 20).Gap(2).Radius(Radius+1).
+	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().Padding(8, 12, 8, 20).Gap(2).Radius(Radius + 1).
 		AlignItems(ui.Stretch).Justify(ui.Center).Label(nlTitle(n.Title)).Transition(mailHoverT)
 	if r.Pressed() && !active {
 		r.Background(p.Hover)
