@@ -300,6 +300,36 @@ func decodeInline(content []json.RawMessage) ([]richtext.Run, bool) {
 	return runs, true
 }
 
+// CodeLanguages is the language of each line of code in t, by paragraph
+// from 0, as saving groups the lines into blocks: that of the block its
+// first line began when opened, "" for one without, or typed since.
+func (d *Doc) CodeLanguages(t richtext.Text) []string {
+	var out []string
+	lang, inCode := "", false
+	for _, p := range t.Paragraphs() {
+		code := p.Style.CodeBlock
+		if _, carried := Carried(p); carried {
+			code = false
+		}
+		if code {
+			start, begins := d.starts[p.Style.ID]
+			if !inCode || begins && p.Style.ID != "" {
+				lang = ""
+				if s, ok := start.attrs["language"].(string); ok && start.typ == "codeBlock" {
+					lang = s
+				}
+			}
+		}
+		inCode = code
+		if code {
+			out = append(out, lang)
+		} else {
+			out = append(out, "")
+		}
+	}
+	return out
+}
+
 // ---- paragraphs to JSON
 
 // encodeParas writes paragraphs as blocks, grouping the items of a list,

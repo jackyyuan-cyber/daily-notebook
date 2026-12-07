@@ -56,6 +56,26 @@ type nativeDoc struct {
 	slash               slashState
 	headings            []outlineHeading // the outline's, read at headingsAt
 	headingsAt          uint64
+	langs               []string // the code's languages by paragraph, read at langsAt
+	langsAt             uint64
+	spansGen            int
+}
+
+// codeLanguage is the language of paragraph i, a line of code: read for
+// the text's version, and the editor's spans laid out again when the
+// languages of the lines changed, as a block split in two.
+func (nd *nativeDoc) codeLanguage(i int) string {
+	if v := nd.rt.Version(); v != nd.langsAt || nd.langs == nil {
+		langs := nd.doc.CodeLanguages(nd.rt.Text())
+		if strings.Join(langs, "\x00") != strings.Join(nd.langs, "\x00") && nd.langs != nil {
+			nd.spansGen++
+		}
+		nd.langs, nd.langsAt = langs, v
+	}
+	if i < len(nd.langs) {
+		return nd.langs[i]
+	}
+	return ""
 }
 
 // empty reports whether the document holds nothing: no title, no text, no
@@ -317,6 +337,19 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 		opts.Theme.Padding = [2]float32{side, 0}
 		opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
 		opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd) }
+		// Code colored by its block's language (nativecode.go), read again
+		// as the text changes, and only once a line of code is drawn.
+		colors, tags := codeColors(p), opts.Spans
+		opts.Spans = func(i int, st richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
+			if !st.CodeBlock {
+				return tags(i, st, spans)
+			}
+			return codeSpans(spans, nd.codeLanguage(i), colors)
+		}
+		opts.SpansVersion = nd.spansGen * 2
+		if p.Dark {
+			opts.SpansVersion++
+		}
 		box := ui.Box(c.Key("native-box-" + pane)).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
 		box.Children(func() {
 			ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).

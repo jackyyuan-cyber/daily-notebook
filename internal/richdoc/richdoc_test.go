@@ -227,3 +227,16 @@ func equalBools(a, b []bool) bool {
 	}
 	return true
 }
+
+// TestCodeLanguages: each line of code has its block's language; a block
+// typed after another, split by a paragraph, has none.
+func TestCodeLanguages(t *testing.T) {
+	d := Parse(`{"type":"doc","content":[{"type":"codeBlock","attrs":{"language":"go"},"content":[{"type":"text","text":"a\nb"}]},{"type":"codeBlock","attrs":{"language":"python"},"content":[{"type":"text","text":"c"}]},{"type":"paragraph","content":[{"type":"text","text":"x"}]}]}`)
+	x := d.Text
+	x = insertAfter(x, para(t, x, "x"), richtext.Paragraph{Style: richtext.ParagraphStyle{CodeBlock: true}, Runs: []richtext.Run{{Text: "d"}}})
+	got := d.CodeLanguages(x)
+	want := []string{"go", "go", "python", "", ""}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("languages %q, want %q", got, want)
+	}
+}

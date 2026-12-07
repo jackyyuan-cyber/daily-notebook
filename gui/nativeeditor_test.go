@@ -546,7 +546,8 @@ func TestNativeEditorQuickNote(t *testing.T) {
 }
 
 // TestNativeEditorOutline: 显示目录 shows a note's headings to the right of
-// its text, the one being read marked; a click scrolls to one.
+// its text, the one being read marked; a click scrolls to one. A block of
+// code is colored by its language.
 func TestNativeEditorOutline(t *testing.T) {
 	nativeOn(t)
 	for _, layout := range []Layout{LayoutConsole, LayoutGlass} {
