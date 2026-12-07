@@ -12,6 +12,7 @@ import (
 	"os"
 
 	"daily-notebook/gui"
+	"daily-notebook/internal/sharer"
 	"daily-notebook/internal/store"
 
 	"github.com/egoist/mygo"
@@ -80,24 +81,25 @@ func main() {
 		log.Fatalf("database: %v", err)
 	}
 	cloud := &Cloud{}
-	services := map[string]any{"cloud": cloud, "media": &Media{cloud: cloud}, "share": &Share{}, "quick": Quick{}, "updates": Updates{}, "mcp": MCP{}, "web": Web{}}
+	media := &Media{cloud: cloud}
+	share := &Share{}
+	var sharing *sharer.Service
+	views := guiServices(cloud, func() sharer.ShareService { return sharing })
 	app = gui.New(st, gui.Services{
 		DataDir:         currentEnv.DataDir,
 		SetTheme:        Shell{}.SetTheme,
 		SetLayout:       setLayout,
 		ShowQuickPanel:  showQuick,
 		CheckForUpdates: func() { go Updates{}.Check() },
-		Get:             func(name string) any { return services[name] },
+		Get:             func(name string) any { return views[name] },
 	})
+	sharing = startSharing(app, st, share, media)
 	gui.BindEditor(app)
-	mygo.Bind(Shell{})
+	// What the editor page calls besides Store and Editor: sync settings,
+	// attachments, link previews.
 	mygo.Bind(cloud)
-	mygo.Bind(services["media"])
+	mygo.Bind(media)
 	mygo.Bind(Web{})
-	mygo.Bind(Quick{})
-	mygo.Bind(Updates{})
-	mygo.Bind(MCP{})
-	mygo.Bind(services["share"])
 
 	mygo.App.WhenReady(func() {
 		Shell{}.SetTheme(app.Prefs.Theme)
@@ -108,6 +110,7 @@ func main() {
 		startTempCleaner()
 		mygo.App.SetMenu(buildMenu())
 		openWindow()
+		startSync(app, st, cloud)
 		setupQuick()
 		setupUpdates(cloud)
 		if err := startMCP(); err != nil {
@@ -120,7 +123,13 @@ func main() {
 			openWindow()
 		}
 	})
-	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { app.Close() })
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
+		if s, ok := app.Sync.(*syncService); ok {
+			s.Stop()
+		}
+		sharing.Stop()
+		app.Close()
+	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
@@ -212,6 +221,7 @@ func openWindow() {
 		Content:     ui.View(app.View),
 	})
 	app.Attach(w)
+	w.OnFocus(syncFocused)
 	winMu.Lock()
 	mainWin, windowLayout = w, layout
 	winMu.Unlock()

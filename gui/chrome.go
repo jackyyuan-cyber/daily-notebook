@@ -3,7 +3,6 @@ package gui
 import (
 	"fmt"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"time"
 
@@ -269,49 +268,13 @@ func (a *App) syncStatus(c *ui.Context, mac bool) ui.Element {
 	return b
 }
 
-// updateInfo reads the update service's state (package main's Updates,
-// through Services.Get) by its fields' names, as this package cannot name
-// its type.
-type updateInfo struct {
-	Status, Version   string
-	Downloaded, Total int64
-}
-
-func (a *App) updateState() (u updateInfo, ok bool) {
-	if a.Svc.Get == nil {
-		return u, false
+// updateState is the update service's state, when there is one.
+func (a *App) updateState() (UpdateInfo, bool) {
+	api := a.updatesAPI()
+	if api == nil {
+		return UpdateInfo{}, false
 	}
-	svc := a.Svc.Get("updates")
-	if svc == nil {
-		return u, false
-	}
-	m := reflect.ValueOf(svc).MethodByName("State")
-	if !m.IsValid() || m.Type().NumIn() != 0 || m.Type().NumOut() < 1 {
-		return u, false
-	}
-	v := m.Call(nil)[0]
-	if v.Kind() == reflect.Pointer {
-		if v.IsNil() {
-			return u, false
-		}
-		v = v.Elem()
-	}
-	if v.Kind() != reflect.Struct {
-		return u, false
-	}
-	str := func(n string) string {
-		if f := v.FieldByName(n); f.IsValid() && f.Kind() == reflect.String {
-			return f.String()
-		}
-		return ""
-	}
-	num := func(n string) int64 {
-		if f := v.FieldByName(n); f.IsValid() && f.CanInt() {
-			return f.Int()
-		}
-		return 0
-	}
-	return updateInfo{str("Status"), str("Version"), num("Downloaded"), num("Total")}, true
+	return api.State(), true
 }
 
 // updateBadge shows only while a newer version waits: found, downloading or ready.

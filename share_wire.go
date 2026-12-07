@@ -38,10 +38,9 @@ func (v shareServer) Publish(slug, html string, files []sharerender.WireFile) (s
 
 func (v shareServer) Unpublish(slug string) error { return v.s.Unpublish(slug) }
 
-// startSharing makes the share service, registers it for the views as
-// services["sharer"] (a sharer.ShareService) and starts keeping published
-// pages in step when a server is connected.
-func startSharing(app *gui.App, st *store.Store, share *Share, media *Media, services map[string]any) *sharer.Service {
+// startSharing makes the share service and starts keeping published pages
+// in step when a server is connected.
+func startSharing(app *gui.App, st *store.Store, share *Share, media *Media) *sharer.Service {
 	s := sharer.New(sharer.Config{
 		Store:  st,
 		Server: shareServer{share},
@@ -54,7 +53,6 @@ func startSharing(app *gui.App, st *store.Store, share *Share, media *Media, ser
 		Flush:   func() { app.FlushEditors(3 * time.Second) },
 		Changed: app.Invalidate,
 	})
-	services["sharer"] = sharer.ShareService(s)
 	go s.Start() // reading the token may wait on the Keychain
 	return s
 }
