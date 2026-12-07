@@ -145,3 +145,17 @@ func TestMailMotion(t *testing.T) {
 	a.SetFocus(false)
 	mid("unfocus")
 }
+
+// TestMailReducedMotion: with the desktop asking for less motion the
+// panels are where they go at once.
+func TestMailReducedMotion(t *testing.T) {
+	a := newTestApp(t, LayoutMail, "light")
+	tt := ui.NewTesterWith(a.View, 1280, 820, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Frame()
+	a.PanelCollapsed = true
+	tt.Frame()
+	tt.Frame()
+	if f := a.mailState().shown; f != 0 {
+		t.Errorf("reduced motion: the panels are %v shown a frame after hiding", f)
+	}
+}

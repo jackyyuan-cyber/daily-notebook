@@ -203,7 +203,11 @@ func (a *App) glassCapsule(c *ui.Context, children func()) ui.Element {
 func (a *App) toaster(c *ui.Context) {
 	p := a.P()
 	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
-		viewport.Justify(ui.End).AlignItems(ui.Center).Padding(0, 0, 20, 0)
+		bottom := float32(20)
+		if a.Layout() == LayoutMail && isDocSection(a.Section) && !a.Focus {
+			bottom += StatusH // over 邮件's path bar
+		}
+		viewport.Justify(ui.End).AlignItems(ui.Center).Padding(0, 0, bottom, 0)
 		if len(toasts) == 0 {
 			return
 		}
