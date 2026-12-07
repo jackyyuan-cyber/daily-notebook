@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记账统计页 · 新方向</title>
+<style>
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --fs-xs: 11px; --fs-sm: 12px; --fs: 13px; --fs-md: 14px; --fs-lg: 15px; --fs-h3: 18px; --fs-h2: 22px; --fs-h1: 28px;
+  --radius-sm: 3px; --radius: 5px; --radius-lg: 8px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --desk: #dfe1e4; --rail: #eef0f2; --list: #f6f7f8; --main: #ffffff;
+  --border: #e5e7ea; --border-strong: #d1d4d9;
+  --text: #17181a; --text-2: #4a4e55; --text-3: #868b93; --text-4: #b2b6bc;
+  --hover: rgba(20,22,26,.04); --shade: rgba(20,22,26,.06); --shade-2: rgba(20,22,26,.1);
+  --green: #2f8a52; --red: #c9443a;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --desk: #08090a; --rail: #0f1012; --list: #17181b; --main: #121315;
+  --border: #25272b; --border-strong: #34363c;
+  --text: #e7e6e2; --text-2: #abacaf; --text-3: #74767c; --text-4: #50525a;
+  --hover: rgba(255,255,255,.045); --shade: rgba(255,255,255,.07); --shade-2: rgba(255,255,255,.12);
+  --green: #74c290; --red: #e8695d;
+}
+:root[data-theme="light"][data-accent="amber"] { --accent: #b7791f; }
+:root[data-theme="dark"][data-accent="amber"] { --accent: #e5a03a; }
+:root[data-theme="light"][data-accent="blue"] { --accent: #1f6fd6; }
+:root[data-theme="dark"][data-accent="blue"] { --accent: #5a9cf8; }
+:root { --selected: color-mix(in srgb, var(--accent) 11%, transparent); }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); font: var(--fs)/1.45 var(--font-ui); color: var(--text); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+svg.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- the board ---------- */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px;
+  background: color-mix(in srgb, var(--desk) 88%, transparent); backdrop-filter: blur(12px); }
+.bar h1 { font-size: var(--fs-md); font-weight: 600; margin: 0 8px 0 0; white-space: nowrap; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 14px; background: var(--shade); }
+.seg button { all: unset; cursor: pointer; white-space: nowrap; height: 24px; padding: 0 12px; border-radius: 12px; font-size: var(--fs-sm); color: var(--text-2); display: flex; align-items: center; }
+.seg button[aria-pressed="true"] { background: var(--main); color: var(--text); font-weight: 500; box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.1); }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { background: rgba(255,255,255,.16); box-shadow: none; }
+.stage { padding: 4px 20px 40px; }
+.caption { max-width: 1280px; margin: 8px auto 12px; color: var(--text-3); font-size: var(--fs); }
+.caption b { color: var(--text); font-weight: 600; margin-right: 8px; }
+.fit { width: 100%; max-width: 1280px; margin: 0 auto; }
+.fit > .win { transform-origin: 0 0; }
+
+/* ---------- the window (工作台) ---------- */
+.win { width: 1280px; height: 820px; display: grid; grid-template: 36px 1fr 24px / 44px 292px 1fr; border-radius: 10px; overflow: hidden;
+  background: var(--main); box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 20px 50px rgba(0,0,0,.18); }
+.win.page-only { width: 944px; height: 760px; grid-template: 1fr / 1fr; }
+.win.page-only .title, .win.page-only .rail, .win.page-only .list, .win.page-only .status { display: none; }
+.title { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 76px; background: var(--rail); border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); position: relative; }
+.lights { position: absolute; left: 12px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.search { margin: 0 auto; width: 440px; height: 24px; border-radius: var(--radius); background: var(--main); border: 1px solid var(--border); display: flex; align-items: center; padding: 0 8px; color: var(--text-3); gap: 6px; }
+.rail { background: var(--rail); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; }
+.rail i { width: 30px; height: 30px; border-radius: var(--radius); display: grid; place-items: center; color: var(--text-3); }
+.rail i.on { background: var(--selected); color: var(--accent); }
+.status { grid-column: 1 / -1; background: var(--rail); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-3); display: flex; align-items: center; padding: 0 12px; }
+.list { background: var(--list); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.lhead { height: 36px; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 12px; }
+.lhead b { font-weight: 600; flex: 1; }
+.ib { width: 24px; height: 24px; display: grid; place-items: center; color: var(--text-3); border-radius: var(--radius); }
+.add { height: 24px; padding: 0 8px; margin-left: 4px; border-radius: var(--radius); background: var(--accent); color: #fff; display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 500; }
+.lseg { margin: 2px 4px 8px; } .lseg .seg { display: flex; } .lseg .seg button { flex: 1; justify-content: center; }
+.lrow { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0 4px; border-radius: var(--radius); min-height: 40px; }
+.lrow.on { background: var(--selected); }
+.tile { width: 24px; height: 24px; border-radius: var(--radius); display: grid; place-items: center; flex: none; }
+.tile svg { width: 14px; height: 14px; }
+.lrow .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow .t em { font-style: normal; color: var(--text-3); margin-left: 6px; }
+.day { display: flex; justify-content: space-between; padding: 18px 12px 4px; color: var(--text-3); font-size: var(--fs-sm); }
+.day b { font-weight: 500; }
+
+/* ---------- the page ---------- */
+.page { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.phead { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.phead b { font-weight: 600; }
+.phead .tools { margin-left: auto; display: flex; gap: 2px; }
+.body { flex: 1; overflow: hidden; display: flex; justify-content: center; }
+.col { width: 100%; max-width: 760px; padding: 28px 32px 32px; }
+
+/* the answer: how much went out, and against last month */
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.eyebrow { color: var(--text-3); font-size: var(--fs-sm); }
+.big { display: flex; align-items: baseline; margin-top: 6px; line-height: 1; }
+.big .cur { font-size: var(--fs-h3); color: var(--text-2); font-weight: 500; margin-right: 3px; }
+.big .int { font-size: var(--fs-h1); font-weight: 600; letter-spacing: -.015em; }
+.big .dec { font-size: var(--fs-h3); color: var(--text-3); font-weight: 500; }
+.delta { margin-top: 10px; display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
+.pill { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 10px; font-weight: 500; font-size: var(--fs-xs); }
+.pill.good { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
+.side { display: flex; gap: 28px; padding-bottom: 2px; }
+.side .k { color: var(--text-3); font-size: var(--fs-sm); }
+.side .v { font-size: var(--fs-lg); font-weight: 500; margin-top: 2px; }
+
+.chart { margin-top: 20px; }
+.legend { display: flex; gap: 16px; margin-top: 4px; color: var(--text-3); font-size: var(--fs-xs); }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+.legend i.ghost { border-top: 1.5px dashed var(--text-4); }
+
+.split { display: grid; grid-template-columns: 1fr 200px; gap: 48px; margin-top: 36px; }
+.sh { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.sh b { font-weight: 600; }
+.sh span { color: var(--text-3); font-size: var(--fs-sm); }
+
+/* the split of the month: one bar, then the categories */
+.comp { display: flex; gap: 2px; height: 8px; margin-bottom: 8px; }
+.comp i { border-radius: 2px; }
+.comp i:first-child { border-radius: 4px 2px 2px 4px; } .comp i:last-child { border-radius: 2px 4px 4px 2px; }
+.crow { display: grid; grid-template-columns: 24px 1fr auto 48px; align-items: center; gap: 10px; height: 40px; padding: 0 8px; margin: 0 -8px; border-radius: var(--radius); }
+.crow:hover { background: var(--hover); }
+.crow .n { display: flex; flex-direction: column; min-width: 0; }
+.crow .n small { color: var(--text-3); font-size: var(--fs-xs); line-height: 14px; }
+.crow .n span { line-height: 18px; }
+.crow .a { text-align: right; font-weight: 500; }
+.crow .p { text-align: right; color: var(--text-3); font-size: var(--fs-sm); }
+.crow .track { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: var(--shade); margin-top: 4px; position: relative; display: none; }
+.v2 .comp { display: none; }
+.v2 .crow { height: 48px; grid-template-rows: 22px 8px; align-content: center; }
+.v2 .crow .tile { grid-column: 1; grid-row: 1 / 3; }
+.v2 .crow .n { grid-column: 2; grid-row: 1; }
+.v2 .crow .n small { display: none; }
+.v2 .crow .a { grid-column: 3; grid-row: 1; }
+.v2 .crow .p { grid-column: 4; grid-row: 1; }
+.v2 .crow .track { display: block; grid-column: 2 / 5; grid-row: 2; margin-top: 0; }
+.v2 .crow .track i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; }
+
+/* six months, as six quiet bars */
+.months { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; height: 132px; }
+.months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+.months i { width: 14px; border-radius: 3px; background: var(--shade-2); min-height: 2px; }
+.months .on i { background: var(--accent); }
+.months em { font-style: normal; font-size: var(--fs-xs); color: var(--text-3); }
+.months .on em { color: var(--text); font-weight: 500; }
+.months span { font-size: var(--fs-xs); color: var(--text-3); }
+.months .on span { color: var(--text); font-weight: 500; }
+.mnote { margin-top: 12px; color: var(--text-3); font-size: var(--fs-xs); line-height: 1.6; }
+.mnote b { color: var(--text-2); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>记账统计页 · 新方向</h1>
+  <div class="seg" id="variant"><button data-v="v1" aria-pressed="true">分类：一根比例条</button><button data-v="v2" aria-pressed="false">分类：每行一根条</button></div>
+  <div class="seg" id="frame"><button data-v="page" aria-pressed="true">只看页面 1:1</button><button data-v="win" aria-pressed="false">整个窗口</button></div>
+  <div class="seg" id="theme"><button data-v="light" aria-pressed="true">浅色</button><button data-v="dark" aria-pressed="false">深色</button></div>
+  <div class="seg" id="accent"><button data-v="amber" aria-pressed="true">琥珀</button><button data-v="blue" aria-pressed="false">蓝</button></div>
+</div>
+<div class="stage">
+  <div class="caption"><b>先回答「这个月花了多少，比上个月怎样」</b>一个数领头；图里叠上 11 月的累计（虚线），右边空着的部分也有了意思；分类先看一根比例条，再看明细；近 6 个月退到右侧小栏</div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CATS = [
+  { k: '居住', c: '#8b7fd6', ic: 'home', amt: 3800.00, n: 1 },
+  { k: '交通', c: '#5b8bd6', ic: 'bus', amt: 2074.67, n: 2 },
+  { k: '餐饮', c: '#d97757', ic: 'utensils', amt: 608.00, n: 9 },
+  { k: '购物', c: '#d26ba0', ic: 'bag', amt: 220.50, n: 1 },
+  { k: '娱乐', c: '#4aa58f', ic: 'film', amt: 68.00, n: 1 },
+];
+const EXPENSE = 6771.17, INCOME = 18500, ELAPSED = 6, DAYS = 31;
+// this month, a day: 居住, 交通, the rest
+const THIS = [[3800, 0, 46], [0, 0, 104], [0, 2074.67, 98], [0, 0, 305.5], [0, 0, 236], [0, 0, 107]];
+// 11月, a day (30 days, 9,233 in all; 7,200 by the 6th)
+const LAST = [3800, 60, 2400, 120, 500, 320, 90, 40, 130, 60, 210, 70, 45, 160, 80, 30, 95, 140, 60, 85, 50, 120, 75, 40, 110, 65, 90, 55, 70, 63];
+const MONTHS = [['7月', 0], ['8月', 300], ['9月', 321], ['10月', 465], ['11月', 9233], ['12月', 6771.17]];
+
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 18v3M16 18v3"/>',
+  utensils: '<path d="M4 3v7a2 2 0 0 0 2 2h1v9M8 3v6M6 3v6M17 21V3c-2 0-3 2-3 6v5h3"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  chart: '<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-7"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  book: '<path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z"/><path d="M12 6v14"/>',
+  check: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h1"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+  left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>', split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+};
+const ic = (n, s = '') => `<svg class="ic" viewBox="0 0 24 24" ${s}>${ICONS[n]}</svg>`;
+const fig = (v, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tile = (c, n) => `<span class="tile" style="background:${c}29;color:${c}">${ic(n)}</span>`;
+
+function smoothPath(pts) {
+  const n = pts.length, dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); m.push((pts[i + 1][1] - pts[i][1]) / dx[i]); }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) d += ` C${(pts[i][0] + dx[i] / 3).toFixed(1)},${(pts[i][1] + t[i] * dx[i] / 3).toFixed(1)} ${(pts[i + 1][0] - dx[i] / 3).toFixed(1)},${(pts[i + 1][1] - t[i + 1] * dx[i] / 3).toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+  return d;
+}
+// lean each day on its neighbours, keeping the total, so a running total flows
+function calm(inc) {
+  const sm = inc.map((v, i) => (inc[i - 1] ?? v) * .15 + v * .7 + (inc[i + 1] ?? v) * .15);
+  const k = inc.reduce((a, c) => a + c, 0) / (sm.reduce((a, c) => a + c, 0) || 1);
+  const out = [0]; sm.forEach(v => out.push(out[out.length - 1] + v * k)); return out;
+}
+
+function chart(w, h) {
+  const padL = 0, padR = 0, top = 16, floor = h - 24;
+  const x = d => padL + (w - padL - padR) * d / DAYS;
+  const peak = 10000; // a round ceiling over both months
+  const y = v => floor - (floor - top) * v / peak;
+  const bounds = [0, 1, 2].map(k => calm(THIS.map(d => d.slice(0, k + 1).reduce((a, c) => a + c, 0))));
+  const last = calm(LAST);
+  const pts = arr => arr.map((v, d) => [x(d), y(v)]);
+  const endX = x(ELAPSED), endY = y(bounds[2][ELAPSED]);
+  let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">
+    <defs>${[0, 1, 2].map(k => `<linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="${[.32, .24, .18][k]}"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient>`).join('')}</defs>`;
+  // two quiet guides
+  [5000].forEach(v => { s += `<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-dasharray="2 4"/><text x="${w}" y="${y(v) - 6}" font-size="11" fill="var(--text-4)" text-anchor="end" class="num">${v / 1000}k</text>`; });
+  // last month, the whole way
+  s += `<path d="${smoothPath(pts(last))}" fill="none" stroke="var(--text-4)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round"/>`;
+  s += `<text x="${x(30) - 4}" y="${y(last[30]) - 10}" font-size="11" fill="var(--text-3)" text-anchor="end">11月 <tspan class="num">9,233</tspan></text>`;
+  s += `<circle cx="${x(30)}" cy="${y(last[30])}" r="2.5" fill="var(--text-4)"/>`;
+  // this month, in layers fading down
+  for (let k = 2; k >= 0; k--) {
+    const up = pts(bounds[k]), low = k ? pts(bounds[k - 1]).reverse() : [[endX, floor], [x(0), floor]];
+    s += `<path d="${smoothPath(up)} L${low.map(p => p.map(n => n.toFixed(1)).join(',')).join(' L')} Z" fill="url(#g${k})"/>`;
+    if (k < 2) s += `<path d="${smoothPath(up)}" fill="none" stroke="var(--accent)" stroke-opacity=".4" stroke-width="1"/>`;
+  }
+  s += `<path d="${smoothPath(pts(bounds[2]))}" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linecap="round"/>`;
+  s += `<line x1="0" x2="${w}" y1="${floor}" y2="${floor}" stroke="var(--border-strong)"/>`;
+  // a bar a day along the floor
+  THIS.forEach((d, i) => { const v = d[0] + d[1] + d[2]; const bh = Math.max(2, Math.min(20, Math.sqrt(v / 600) * 12)); const cx = (x(i) + x(i + 1)) / 2;
+    s += `<rect x="${(cx - 1.5).toFixed(1)}" y="${(floor - bh).toFixed(1)}" width="3" height="${bh.toFixed(1)}" rx="1" fill="var(--accent)" fill-opacity=".35"/>`; });
+  // names inside the layers
+  [['居住', 3800], ['交通', 2075], ['其他', 897]].forEach(([n, v], k) => {
+    const lo = k ? bounds[k - 1][ELAPSED] : 0, hi = bounds[k][ELAPSED];
+    s += `<text x="${endX + 10}" y="${y((lo + hi) / 2) + 4}" font-size="11" fill="var(--text-2)">${n} <tspan fill="var(--text-3)" class="num">${fig(v, 0)}</tspan></text>`; });
+  s += `<circle cx="${endX}" cy="${endY}" r="8" fill="var(--accent)" fill-opacity=".16"/><circle cx="${endX}" cy="${endY}" r="3.5" fill="var(--accent)"/>`;
+  [[0.5, '1日'], [10, '10'], [20, '20'], [31, '31']].forEach(([d, t]) =>
+    s += `<text x="${x(d)}" y="${floor + 17}" font-size="11" fill="var(--text-3)" text-anchor="${d === 31 ? 'end' : d < 1 ? 'start' : 'middle'}">${t}</text>`);
+  s += `<text x="${endX}" y="${floor + 17}" font-size="11" fill="var(--text)" font-weight="500" text-anchor="middle">今天</text>`;
+  return s + '</svg>';
+}
+
+function listCol() {
+  const rows = [
+    ['今天 周日', '-107.00', [['餐饮', '一兰拉面', '#d97757', 'utensils', '-72.00'], ['午餐', '', '#d97757', 'utensils', '-35.00']]],
+    ['昨天 周六', '-236.00', [['电影演出', '电影', '#4aa58f', 'film', '-68.00'], ['午餐', '', '#d97757', 'utensils', '-168.00']]],
+    ['12月4日 周五', '-305.50', [['购物', '', '#d26ba0', 'bag', '-220.50'], ['午餐', '', '#d97757', 'utensils', '-85.00']]],
+    ['12月3日 周四', '-2,172.67', [['交通', '机票', '#5b8bd6', 'bus', '-2,066.67'], ['餐饮', '拉面', '#d97757', 'utensils', '-60.00'], ['公交地铁', '', '#5b8bd6', 'bus', '-8.00'], ['午餐', '', '#d97757', 'utensils', '-38.00']]],
+  ];
+  return `<div class="list">
+    <div class="lhead"><b>2026年12月</b><span class="ib">${ic('left')}</span><span class="ib">${ic('right')}</span><span class="ib">${ic('filter')}</span><span class="add">${ic('plus', 'style="width:14px;height:14px"')}记一笔</span></div>
+    <div class="lseg"><div class="seg"><button aria-pressed="true">月度</button><button>事项预算</button><button>订阅</button></div></div>
+    <div class="lrow on">${tile('#868b93', 'chart')}<span class="t">概览</span></div>
+    ${rows.map(([d, t, rs]) => `<div class="day"><b>${d}</b><span class="num">${t}</span></div>` + rs.map(r => `<div class="lrow">${tile(r[2], r[3])}<span class="t">${r[0]}${r[1] ? `<em>${r[1]}</em>` : ''}</span><span class="num">${r[4]}</span></div>`).join('')).join('')}
+  </div>`;
+}
+
+function page(variant) {
+  const max = Math.max(...MONTHS.map(m => m[1]));
+  const [int, dec] = fig(EXPENSE).split('.');
+  return `<div class="col ${variant}">
+    <div class="head">
+      <div>
+        <div class="eyebrow">12 月支出 · 1–6 日</div>
+        <div class="big num"><span class="cur">¥</span><span class="int">${int}</span><span class="dec">.${dec}</span></div>
+        <div class="delta"><span class="pill good">${ic('down', 'style="width:11px;height:11px;stroke-width:2.2"')}¥429</span>比 11 月同期少</div>
+      </div>
+      <div class="side">
+        <div><div class="k">收入</div><div class="v num" style="color:var(--green)">${fig(INCOME)}</div></div>
+        <div><div class="k">结余</div><div class="v num">${fig(INCOME - EXPENSE)}</div></div>
+        <div><div class="k">日均</div><div class="v num">${fig(1128.53)}</div></div>
+      </div>
+    </div>
+    <div class="chart">${chart(696, 220)}
+      <div class="legend"><span><i></i>12 月</span><span><i class="ghost"></i>11 月</span></div>
+    </div>
+    <div class="split">
+      <div>
+        <div class="sh"><b>花在哪儿</b><span class="num">5 类 · 14 笔</span></div>
+        <div class="comp">${CATS.map(c => `<i style="flex:${c.amt};background:${c.c}"></i>`).join('')}</div>
+        ${CATS.map(c => `<div class="crow">${tile(c.c, c.ic)}<div class="n"><span>${c.k}</span><small class="num">${c.n} 笔</small></div>
+          <span class="a num">${fig(c.amt)}</span><span class="p num">${(c.amt / EXPENSE * 100).toFixed(c.amt / EXPENSE < .1 ? 1 : 0)}%</span>
+          <span class="track"><i style="width:${(c.amt / CATS[0].amt * 100).toFixed(1)}%;background:${c.c}"></i></span></div>`).join('')}
+      </div>
+      <div>
+        <div class="sh"><b>近 6 个月</b></div>
+        <div class="months">${MONTHS.map((m, i) => `<div class="${i === 5 ? 'on' : ''}"><em class="num">${m[1] ? (m[1] >= 1000 ? (m[1] / 1000).toFixed(1) + 'k' : Math.round(m[1])) : '–'}</em><i style="height:${Math.max(2, m[1] / max * 84)}px"></i><span>${m[0]}</span></div>`).join('')}</div>
+        <div class="mnote">月均 <b class="num">2,848</b><br>12 月还剩 25 天</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function win(variant, pageOnly) {
+  return `<div class="win ${pageOnly ? 'page-only' : ''}">
+    <div class="title"><span class="lights"><i></i><i></i><i></i></span>${ic('book')}<span>记账 / 2026年12月</span><div class="search">${ic('search')}搜索或输入 &gt; 执行命令<span style="margin-left:auto;font-size:11px">⌘K</span></div></div>
+    <div class="rail"><i>${ic('cal')}</i><i>${ic('book')}</i><i>${ic('check')}</i><i class="on">${ic('wallet')}</i></div>
+    ${listCol()}
+    <div class="page"><div class="phead"><b>概览</b><span class="tools"><span class="ib">${ic('split')}</span></span></div><div class="body">${page(variant)}</div></div>
+    <div class="status">已同步 · 5 分钟前</div>
+  </div>`;
+}
+
+const state = { variant: 'v1', frame: 'page' };
+function render() {
+  const pageOnly = state.frame === 'page';
+  document.getElementById('stage').innerHTML = `<div class="fit">${win(state.variant, pageOnly)}</div>`;
+  fit();
+}
+function fit() {
+  document.querySelectorAll('.fit').forEach(f => { const w = f.firstElementChild; const W = w.offsetWidth, H = w.offsetHeight;
+    const s = Math.min(1, f.clientWidth / W); w.style.transform = `scale(${s})`; f.style.height = H * s + 'px'; });
+}
+function seg(id, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); });
+}
+seg('variant', v => { state.variant = v; render(); });
+seg('frame', v => { state.frame = v; render(); });
+seg('theme', v => document.documentElement.dataset.theme = v);
+seg('accent', v => document.documentElement.dataset.accent = v);
+addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>
