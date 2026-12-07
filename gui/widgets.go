@@ -42,6 +42,7 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 	if b.Pressed() {
 		b.Background(p.Active)
 	}
+	a.mailHover(b)
 	glyph := float32(15)
 	if size <= CtlSm {
 		glyph = 14
@@ -249,6 +250,12 @@ func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
 		r.Radius(RadiusLg)
 	}
 	switch {
+	case a.Layout() == LayoutMail:
+		r.Children(func() {
+			a.mailRowLook(c, r, active, Radius)
+			children()
+		})
+		return r
 	case active:
 		r.Background(p.Selected)
 	case r.Hovered():
@@ -271,6 +278,10 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	case active && a.Layout() == LayoutGlass:
 		r.Background(p.GlassSel)
 		color, iconColor = p.Text, p.Accent
+	case a.Layout() == LayoutMail:
+		if active {
+			color, iconColor = p.Text, p.Accent
+		}
 	case active:
 		r.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -279,6 +290,9 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 		color = p.Text
 	}
 	r.Children(func() {
+		if a.Layout() == LayoutMail {
+			a.mailRowLook(c, r, active, Radius)
+		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		}
@@ -308,7 +322,8 @@ func (a *App) Field(c *ui.Context, label string, control func()) ui.Element {
 // buttons along its bottom. It closes on Escape and a click outside.
 func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
-	ui.Modal(c, open, func() {
+	shown := *open
+	panel := ui.Modal(c, open, func() {
 		ui.Column(c).Width(width).Gap(16).Children(func() {
 			if title != "" {
 				Txt(c, title, FsMd, p.Text).FontWeight(600)
@@ -319,6 +334,9 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 			}
 		})
 	})
+	if shown {
+		a.mailPopIn(c, panel)
+	}
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

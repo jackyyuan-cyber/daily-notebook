@@ -71,11 +71,7 @@ func (a *App) tabBar(c *ui.Context) {
 	case LayoutGlass:
 		ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Children(tabs)
 	case LayoutMail:
-		// Safari's tabs: as wide as they can share. No tabs, no strip.
-		ui.Row(c).Height(32).Shrink(0).Background(p.BgList).Hidden(len(a.Tabs) == 0).AlignItems(ui.Stretch).Children(func() {
-			tabs()
-			ui.Box(c).Grow(1).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
-		})
+		a.mailTabStrip(c, tabs) // layout_mail.go
 	default:
 		ui.Row(c).Height(TabsH).Shrink(0).Background(p.BgList).AlignItems(ui.Stretch).Role(ui.RoleTabList).Children(func() {
 			ui.ScrollHorizontal(c).Shrink(1).MinWidth(0).Scrollbars(false).Children(func() {
@@ -131,14 +127,8 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			tab.Background(p.Hover)
 		}
 	case LayoutMail:
-		tab.Grow(1).Shrink(1).Basis(0).MaxWidth(240).Padding(0, 28).Justify(ui.Center).BorderWidth(0, 1, 1, 0).BorderColor(p.Border)
+		a.mailTab(tab, on, hovered)
 		showX = hovered
-		switch {
-		case on:
-			tab.Background(p.BgMain).BorderWidth(0, 1, 0, 0)
-		case hovered:
-			tab.Background(p.Hover)
-		}
 	default:
 		tab.Shrink(0).MinWidth(96).MaxWidth(220).Padding(0, 6, 0, 12).BorderWidth(0, 1, 1, 0).BorderColor(p.Border)
 		switch {
@@ -195,10 +185,8 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			xColor = p.Text
 		}
 		if layout == LayoutMail {
-			// Close sits at the tab's leading edge, as in Safari.
-			x.Absolute().Left(6).Top(7)
-		}
-		if !showX {
+			a.mailTabClose(x, showX)
+		} else if !showX {
 			x.Opacity(0)
 		}
 		x.Children(func() { ui.Icon(c, Icon("x")).Size(12, 12).TextColor(xColor) })

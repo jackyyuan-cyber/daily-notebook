@@ -309,6 +309,10 @@ func (s *notesSection) click(id string, mods ui.Modifiers, notes []store.NoteSum
 // tags and length on a quieter second one.
 func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree *store.FolderTree, batching bool) {
 	a := s.a
+	if a.Layout() == LayoutMail {
+		s.mailRow(c, notes, i, tree, batching) // layout_mail.go
+		return
+	}
 	p := a.P()
 	n := notes[i]
 	active := n.ID == a.NoteID && !batching

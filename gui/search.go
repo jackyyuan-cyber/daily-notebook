@@ -234,10 +234,12 @@ func (a *App) searchPalette(c *ui.Context) {
 	ui.Overlay(c, func() {
 		back := ui.Column(c.Key("palette")).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).
 			Padding(h*0.12, 0, 0, 0).Background(dim).Modal()
+		a.mailDim(c, back)
 		back.Children(func() {
 			panel := ui.Column(c).Width(min(600, w-48)).MaxHeight(h*0.6).Radius(RadiusLg).Background(p.Surface).
 				Border(1, p.BorderStrong).Clip().AlignItems(ui.Stretch).Role(ui.RoleDialog).Label("搜索")
 			p.ShadowLg.Apply(panel)
+			a.mailPopIn(c, panel)
 			panel.Children(func() {
 				a.paletteInput(c, st, cmdMode, forSplit)
 				ui.Scroll(c).Shrink(1).MinHeight(0).Padding(4).Children(func() {

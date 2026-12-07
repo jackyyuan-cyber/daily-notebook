@@ -43,6 +43,10 @@ func (a *App) frame(c *ui.Context) {
 
 func (a *App) workspace(c *ui.Context) {
 	layout := a.Layout()
+	if layout == LayoutMail {
+		a.mailWorkspace(c) // layout_mail.go
+		return
+	}
 	off := a.PanelCollapsed || a.Focus
 	switch layout {
 	case LayoutConsole:
@@ -56,18 +60,6 @@ func (a *App) workspace(c *ui.Context) {
 	}
 	if layout.Mac() && !off {
 		a.resizer(c, "side", &a.Prefs.SideW, 180, 360)
-	}
-	if layout == LayoutMail {
-		ui.Column(c).Grow(1).MinWidth(0).Background(a.P().BgMain).AlignItems(ui.Stretch).Children(func() {
-			if !a.Focus {
-				a.mailToolbar(c)
-			}
-			ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-				a.listCol(c, off, false)
-				a.mainCol(c)
-			})
-		})
-		return
 	}
 	a.listCol(c, off, true)
 	a.mainCol(c)
