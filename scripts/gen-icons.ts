@@ -1,6 +1,7 @@
 // Writes the lucide icons the app uses as SVG files under gui/icons, which
-// gui/icons.go embeds. Run after adding an icon name to EXTRA or to the
-// lucide imports that still exist under src/ (the editor page):
+// gui/icons.go embeds: every lucide name quoted in gui/*.go, the lucide
+// imports of the editor page (editor/src), the ledger's category icons and
+// EXTRA. Run after using a new icon:
 //
 //   bun scripts/gen-icons.ts
 //
@@ -13,7 +14,7 @@ const root = new URL("..", import.meta.url).pathname;
 const esm = join(root, "node_modules/lucide-react/dist/esm");
 const out = join(root, "gui/icons");
 
-// Names the native UI uses beyond the ones imported under src/.
+// Names built at run time rather than quoted whole in gui/*.go.
 const EXTRA = (process.argv.slice(2).length ? process.argv.slice(2) : []).concat([
   "notebook-pen",
   "calendar",
@@ -99,7 +100,17 @@ function walk(dir: string) {
     }
   }
 }
-walk(join(root, "src"));
+walk(join(root, "editor/src"));
+// Icon names the native UI quotes: any string literal in gui/*.go that is
+// a lucide file name (a few stray words that are also icon names cost a
+// small SVG each).
+const files = new Set(fileOf.values());
+for (const f of readdirSync(join(root, "gui"))) {
+  if (!f.endsWith(".go")) continue;
+  for (const m of readFileSync(join(root, "gui", f), "utf8").matchAll(/"([a-z][a-z0-9-]*)"/g)) {
+    if (files.has(m[1]!)) wanted.add(m[1]!);
+  }
+}
 // The ledger's category icons (internal/categories).
 for (const m of readFileSync(join(root, "internal/categories/categories.json"), "utf8").matchAll(/"icon": "([a-z0-9-]+)"/g)) wanted.add(m[1]!);
 
