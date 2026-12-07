@@ -123,17 +123,24 @@ func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) boo
 			on := *value == o.Value
 			b := ui.ButtonBase(c.Key(o.Value)).Height(CtlSm).Padding(0, 12).Gap(4).Radius(RadiusSm).Disabled(o.Disabled)
 			color := p.Text2
+			console := a.consoleMotion()
+			ring := p.Border
+			if p.Dark {
+				ring = p.BorderStrong
+			}
 			if on {
-				ring := p.Border
-				if p.Dark {
-					ring = p.BorderStrong
+				if !console {
+					b.Background(p.BgMain).Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
 				}
-				b.Background(p.BgMain).Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
 				color = p.Text
 			} else if b.Hovered() {
 				color = p.Text
 			}
+			color = a.fadeColor(b, "fg", color)
 			b.Children(func() {
+				if on && console {
+					segThumb(a, c, b, value, ring)
+				}
 				if o.Icon != "" {
 					ui.Icon(c, Icon(o.Icon)).Size(13, 13).TextColor(color)
 				}
@@ -264,9 +271,10 @@ func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
 		return r
 	}
 	a.fadeHover(r)
+	a.revealSelected(r, active)
 	r.Children(func() {
 		if active {
-			a.selTile(c, "rows", Radius, false)
+			a.selTile(c, r, "rows", Radius, false)
 		}
 		children()
 	})
@@ -299,7 +307,7 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
 		if active && a.consoleMotion() {
-			a.selTile(c, "nav", Radius, false)
+			a.selTile(c, r, "nav", Radius, false)
 		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)

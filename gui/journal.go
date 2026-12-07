@@ -62,6 +62,15 @@ func (s *journalSection) List(c *ui.Context) {
 			recent = append(recent, e)
 		}
 	}
+	if a.consoleMotion() {
+		dates := make([]string, len(recent))
+		for i, e := range recent {
+			dates[i] = *e.JournalDate
+		}
+		if d, ok := trListKeys(a, c, dates, a.JournalDate); ok {
+			a.OpenJournal(d, false)
+		}
+	}
 	ui.Scroll(c.Key("jl-scroll")).Grow(1).MinHeight(0).Padding(4, 4, 16, 4).Children(func() {
 		ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 			s.calendar(c, written)

@@ -355,8 +355,8 @@ func (m *monthView) listKeys(c *ui.Context, txs []store.Transaction) {
 	if len(txs) == 0 || c.FocusTakesText() || a.QuickTxOpen || a.SearchOpen || a.Settings != "" {
 		return
 	}
-	down := c.Shortcut(0, ui.KeyDown)
-	up := !down && c.Shortcut(0, ui.KeyUp)
+	step := a.listStep(c)
+	down, up := step > 0, step < 0
 	if !down && !up {
 		return
 	}

@@ -74,9 +74,18 @@ type selMatch struct{ list string }
 // sliding from the row selected before in the same list. Build it first among
 // the row's children. bar adds the accent mark at its leading edge (the
 // notes list's).
-func (a *App) selTile(c *ui.Context, list string, radius float32, bar bool) {
+//
+// The row holding the tile paints under its siblings, so that on its way
+// the tile passes under the rows it crosses rather than over their text.
+func (a *App) selTile(c *ui.Context, row ui.Element, list string, radius float32, bar bool) {
+	a.selTileColor(c, row, list, radius, a.P().Selected, bar)
+}
+
+// selTileColor is a selTile in another color (the palette's, Active).
+func (a *App) selTileColor(c *ui.Context, row ui.Element, list string, radius float32, color ui.Color, bar bool) {
 	p := a.P()
-	tile := ui.Box(c.Key("sel-tile")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(radius).Background(p.Selected).PassThrough().ZIndex(-1)
+	row.ZIndex(-1)
+	tile := ui.Box(c.Key("sel-tile")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(radius).Background(color).PassThrough().ZIndex(-1)
 	tile.Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: selMatch{a.pageKey() + "|" + list}})
 	if bar {
 		tile.Children(func() {
@@ -99,7 +108,8 @@ func (a *App) pageKey() string {
 
 // consoleList is the console's list column: it folds to nothing and back
 // with ⌘\ and focus mode, its content keeping its width as the column
-// closes over it, and a section's list crossfades over the last one's.
+// closes over it, and a section's list crossfades over the last one's (the
+// ledger's views share one, so the thumb of their switch slides).
 func (a *App) consoleList(c *ui.Context, off bool) {
 	p := a.P()
 	sv := a.SectionView(a.Section)
@@ -124,7 +134,7 @@ func (a *App) consoleList(c *ui.Context, off bool) {
 	}
 	clip.Width(w).Hidden(off && w < 0.5)
 	clip.Children(func() {
-		ui.Column(c.Key("list-"+a.pageKey())).Width(a.Prefs.ListW).FillHeight().Shrink(0).Background(p.BgList).
+		ui.Column(c.Key("list-"+string(a.Section))).Width(a.Prefs.ListW).FillHeight().Shrink(0).Background(p.BgList).
 			AlignItems(ui.Stretch).BorderWidth(0, 1, 0, 0).BorderColor(p.Border).Transition(pageFade).Children(func() {
 			if sv == nil {
 				return
@@ -260,4 +270,40 @@ func (a *App) consoleFold(c *ui.Context, key string, shown, sideways bool, size 
 		box.Height(size * open)
 	}
 	box.Children(func() { bar(c) })
+}
+
+// listStep is the step a list's keys ask for: ↓ 1, ↑ -1, else 0. The
+// console, keyboard first, takes j and k as well, as its todos do.
+func (a *App) listStep(c *ui.Context) int {
+	switch {
+	case c.Shortcut(0, ui.KeyDown), a.consoleMotion() && c.Shortcut(0, ui.KeyJ):
+		return 1
+	case c.Shortcut(0, ui.KeyUp), a.consoleMotion() && c.Shortcut(0, ui.KeyK):
+		return -1
+	}
+	return 0
+}
+
+// revealSelected scrolls a console row that just became selected into view,
+// gliding as little as shows it, as j and k walk past the list's edge.
+func (a *App) revealSelected(r ui.Element, active bool) {
+	was := ui.Local(r, "was-selected", func() bool { return active })
+	if active && !*was {
+		r.ScrollIntoView(ui.ScrollIntoViewOptions{Animation: &animMove})
+	}
+	*was = active
+}
+
+// segMatch is the identity of a segmented control's thumb: the control's
+// value, so each control's thumb slides within it alone.
+type segMatch struct{ value any }
+
+// segThumb is the console's selected segment: a raised thumb sliding from
+// the segment chosen before.
+func segThumb[K comparable](a *App, c *ui.Context, seg ui.Element, value *K, ring ui.Color) {
+	p := a.P()
+	seg.ZIndex(-1) // under the other segments, as selTile's row
+	ui.Box(c.Key("seg-thumb")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(RadiusSm).Background(p.BgMain).
+		Shadow(0, 0, 0, 1, ring).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06)).PassThrough().ZIndex(-1).
+		Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: segMatch{value}})
 }

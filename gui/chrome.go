@@ -449,6 +449,7 @@ func (a *App) railBtnSel(c *ui.Context, icon, label, tip string, glyph float32, 
 	color = b.AnimateColor("fg", color, animHover)
 	b.Children(func() {
 		if on && slide {
+			b.ZIndex(-1) // the tile passes under the other buttons' glyphs
 			ui.Box(c.Key("rail-tile")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(p.AccentSoft).PassThrough().ZIndex(-1).
 				Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: railTile{}})
 		}
@@ -596,7 +597,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
 		if active && !drop && a.consoleMotion() {
-			a.selTile(c, "nav", Radius, false)
+			a.selTile(c, r, "nav", Radius, false)
 		}
 		if lead != nil {
 			lead(hovered)

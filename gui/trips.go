@@ -203,8 +203,8 @@ func trListKeys(a *App, c *ui.Context, ids []string, cur string) (string, bool) 
 	if len(ids) == 0 || c.FocusTakesText() || !a.trNoOverlay() {
 		return "", false
 	}
-	down := c.Shortcut(0, ui.KeyDown)
-	up := !down && c.Shortcut(0, ui.KeyUp)
+	step := a.listStep(c)
+	down, up := step > 0, step < 0
 	if !down && !up {
 		return "", false
 	}

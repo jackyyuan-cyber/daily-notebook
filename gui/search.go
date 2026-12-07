@@ -324,8 +324,11 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 		}
 		on := i == st.index
 		row := ui.ButtonBase(c.Key(it.key)).FillWidth().MinHeight(32).Padding(6, 10).Gap(8).Radius(Radius).AlignItems(ui.Center).Justify(ui.Start).Label(it.title)
+		console := a.consoleMotion()
 		if on {
-			row.Background(p.Active)
+			if !console {
+				row.Background(p.Active)
+			}
 			if st.scroll {
 				row.ScrollIntoView()
 				st.scroll = false
@@ -342,6 +345,9 @@ func (a *App) paletteRows(c *ui.Context, st *palette, query string) {
 			iconColor = p.Text
 		}
 		row.Children(func() {
+			if on && console {
+				a.selTileColor(c, row, "palette", Radius, p.Active, false)
+			}
 			if it.cat != "" {
 				cat := categories.Get(it.cat)
 				col := ui.Hex(cat.Color)

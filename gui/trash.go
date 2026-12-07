@@ -67,6 +67,15 @@ func (s *trashSection) List(c *ui.Context) {
 	a := s.a
 	p := a.P()
 	items := s.items()
+	if a.consoleMotion() {
+		ids := make([]string, len(items))
+		for i, n := range items {
+			ids[i] = n.ID
+		}
+		if id, ok := trListKeys(a, c, ids, a.TrashID); ok {
+			a.TrashID = id
+		}
+	}
 	ui.Scroll(c.Key("tr-scroll")).Grow(1).MinHeight(0).Padding(4, 4, 16, 4).Children(func() {
 		ui.Column(c).Gap(1).AlignItems(ui.Stretch).Children(func() {
 			for _, n := range items {

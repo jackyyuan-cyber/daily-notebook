@@ -131,6 +131,8 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 		Role(ui.RoleTab).Selected(on)
 	color, iconColor := p.Text2, p.Text3
 	switch {
+	case on && a.consoleMotion():
+		color, iconColor = p.Text, p.Accent
 	case on:
 		b.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -138,7 +140,11 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 		b.Background(p.Hover)
 		color = p.Text
 	}
+	a.fadeHover(b)
 	b.Children(func() {
+		if on && a.consoleMotion() {
+			a.selTile(c, b, "settings", Radius, false)
+		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()
 		if on {

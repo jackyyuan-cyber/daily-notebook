@@ -233,12 +233,7 @@ func (s *notesSection) keys(c *ui.Context, notes []store.NoteSummary, batching b
 	if len(notes) == 0 {
 		return
 	}
-	step := 0
-	if c.Shortcut(0, ui.KeyDown) {
-		step = 1
-	} else if c.Shortcut(0, ui.KeyUp) {
-		step = -1
-	}
+	step := a.listStep(c)
 	if step == 0 {
 		return
 	}
@@ -348,7 +343,7 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	r.Children(func() {
 		switch {
 		case active && a.consoleMotion():
-			a.selTile(c, "notes", RadiusSm, true)
+			a.selTile(c, r, "notes", RadiusSm, true)
 		case active:
 			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent).PassThrough()
 		}

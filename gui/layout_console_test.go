@@ -138,6 +138,24 @@ func TestConsoleMotion(t *testing.T) {
 	a.Go(SecNotes)
 	settle(tt)
 
+	a.Go(SecLedger)
+	settle(tt)
+	tt.Click("事项预算")
+	tt.Advance(80 * time.Millisecond)
+	snapshot(t, tt, "motion-seg-mid")
+	settle(tt)
+	if a.LedgerView != LedgerTrips {
+		t.Errorf("the segment did not switch the view: %v", a.LedgerView)
+	}
+	a.LedgerView = LedgerSubs
+	tt.Frame()
+	tt.Advance(60 * time.Millisecond)
+	snapshot(t, tt, "motion-seg2-mid")
+	settle(tt)
+	a.LedgerView = LedgerMonth
+	a.Go(SecNotes)
+	settle(tt)
+
 	a.SetSearchOpen(true, "", "")
 	tt.Frame()
 	tt.Advance(50 * time.Millisecond)
