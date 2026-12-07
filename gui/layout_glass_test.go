@@ -165,6 +165,10 @@ func TestGlassSnapshots(t *testing.T) {
 		a.Toast("已移到「旅行」")
 		shot("toast")
 
+		a.OpenSplit(&a.Tabs[0])
+		shot("split")
+		a.OpenSplit(nil)
+
 		narrow := glassTester(a, 900, 560)
 		narrow.Frame()
 		narrow.Advance(600 * time.Millisecond)

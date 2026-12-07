@@ -136,7 +136,9 @@ func (a *App) DocArea(c *ui.Context) {
 		})
 		if a.Split != nil {
 			a.splitDivider(c)
-			ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
+			split := ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border)
+			a.glassSplitPane(split)
+			split.Children(func() {
 				if a.editors != nil && a.editors.split != nil {
 					ui.WebView(c, a.editors.split).Grow(1)
 				}
@@ -203,5 +205,8 @@ func (a *App) splitDivider(c *ui.Context) {
 	}
 	if h.DoubleClicked() {
 		a.Prefs.SplitRatio = 0.5
+	}
+	if a.Layout() == LayoutGlass {
+		a.glassSplitHandle(c, h)
 	}
 }

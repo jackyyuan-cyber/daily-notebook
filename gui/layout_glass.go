@@ -487,3 +487,30 @@ func (s stx) glassSeg(key, value string, opts []segOpt, disabled bool) string {
 	})
 	return picked
 }
+
+// ---------- The split pane ----------
+
+// glassSplitPane is the right-hand document: no rule beside it, the one
+// line of the layout being the list's; it fades in as it opens.
+func (a *App) glassSplitPane(e ui.Element) {
+	if a.Layout() != LayoutGlass {
+		return
+	}
+	e.BorderWidth(0, 0, 0, 0).Transition(ui.ElementTransition{Animation: &glassPop, Colors: true, Enter: &ui.Motion{}})
+}
+
+// glassSplitHandle shows where the panes meet only while the pointer is on
+// the handle or drags it: a thin line in the accent, fading in and out.
+func (a *App) glassSplitHandle(c *ui.Context, h ui.Element) {
+	p := a.P()
+	on := h.Hovered() || h.Dragging()
+	h.Children(func() {
+		grip := ui.Box(c.Key("grip")).Absolute().Left(1).Top(0).Bottom(0).Width(3).Radius(2).PassThrough().
+			Transition(ui.ElementTransition{Colors: true, Duration: glassFade})
+		if on {
+			grip.Background(p.AccentLine)
+		} else {
+			grip.Background(ui.Transparent)
+		}
+	})
+}
