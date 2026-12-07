@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
 
 // DefaultQuickShortcut summons the quick capture panel from anywhere, until
@@ -41,13 +42,16 @@ func (Quick) Hide() {
 	}
 }
 
-// Submit hands text to the main window to append to today's journal. It
-// reports false when no main window is open: the panel then writes it itself.
+// Submit appends text to today's journal, as Enter in the panel does:
+// through the editor page showing today's journal, or else to the store
+// (gui.App.SubmitQuick). It reports whether the text was written.
 func (Quick) Submit(text string) bool {
-	winMu.Lock()
-	w := mainWin
-	winMu.Unlock()
-	return w != nil && gui.QuickNote.Emit(w, text) == nil
+	var err error
+	mygo.RunOnMain(func() { err = app.SubmitQuick(text) })
+	if err != nil {
+		log.Printf("quick capture: %v", err)
+	}
+	return err == nil
 }
 
 func panel() *mygo.Window {
@@ -69,7 +73,8 @@ func setupQuick() {
 		DisableResize:   true,
 		CornerRadius:    12,
 		BackgroundColor: "light-dark(#ffffff, #1c1d21)", // --surface in src/styles
-		URL:             "/?quick",
+		// Native UI: the panel shows at once and loads no web page.
+		Content: ui.View(gui.QuickView(app, Quick{}.Hide)),
 	})
 	// Clicking elsewhere puts it away, as Spotlight does; the draft stays.
 	w.OnBlur(w.Hide)
