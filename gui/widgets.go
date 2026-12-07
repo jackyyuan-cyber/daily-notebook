@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 )
 
@@ -329,7 +331,14 @@ func (a *App) Field(c *ui.Context, label string, control func()) ui.Element {
 // buttons along its bottom. It closes on Escape and a click outside.
 func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
-	a.macEnter(c, ui.Modal(c, open, func() {
+	// ui.Modal's look, built on DialogBase so the backdrop can fade in too.
+	t := c.Theme()
+	w, h := c.Size()
+	ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+		backdrop.Background(ui.RGBA(0, 0, 0, 0.4))
+		panel.Padding(t.Space(5)).Gap(t.Space(3)).Radius(t.Space(2.5)).Background(t.Background).
+			MaxWidth(w-t.Space(10)).MaxHeight(h-t.Space(10)).Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
+		dialogEnter(c, backdrop, panel)
 		ui.Column(c).Width(width).Gap(16).Children(func() {
 			if title != "" {
 				Txt(c, title, FsMd, p.Text).FontWeight(600)
@@ -339,7 +348,30 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 				ui.Row(c).Gap(8).Justify(ui.End).Children(buttons)
 			}
 		})
-	}))
+	})
+}
+
+// easeStandard is the curve of the app's motion, AppKit's standard one:
+// off quickly, settling gently.
+var easeStandard = ui.CubicBezier(0.2, 0, 0, 1)
+
+// enter brings e in from a pose (a few DIPs off, faded), once, as it
+// first shows, after delay. Under reduced motion it only fades.
+func enter(c *ui.Context, e ui.Element, from ui.Pose, delay time.Duration) {
+	entered := ui.Local(e, "entered", func() bool { return false })
+	pose := ui.Pose{}
+	if !*entered {
+		pose, *entered = from, true
+		c.Invalidate()
+	}
+	e.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: easeStandard, Delay: delay})
+}
+
+// dialogEnter is how every dialog and the palette appear: the dimmed
+// window fades in, the panel with it from 4px higher.
+func dialogEnter(c *ui.Context, backdrop, panel ui.Element) {
+	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
+	enter(c, panel, ui.Pose{Y: -4}, 0)
 }
 
 // Hairline is a 1px rule in Border, across its row or column.

@@ -19,8 +19,8 @@ import (
 // fold their rows away, dialogs and the palette come in with a fade and a
 // 4px drop. MyGo holds all of it still while the system asks for less motion.
 
-// macEase is AppKit's standard curve: off quickly, settling gently.
-var macEase = ui.CubicBezier(0.2, 0, 0, 1)
+// macEase is AppKit's standard curve (easeStandard, widgets.go).
+var macEase = easeStandard
 
 var (
 	macPanelAnim = ui.Animation{Duration: 240 * time.Millisecond, Ease: macEase}
@@ -53,24 +53,6 @@ func (a *App) macSel(c *ui.Context, scope string, color ui.Color) {
 		t.Match = macSelMatch{scope}
 	}
 	ui.Box(c.Key("mac-sel")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(color).ZIndex(-1).PassThrough().Transition(t)
-}
-
-// macEnter brings an overlay in (the palette, a dialog): from 4px higher
-// and transparent, once, as it first shows.
-func (a *App) macEnter(c *ui.Context, e ui.Element) { a.macEnterAfter(c, e, 0) }
-
-// macEnterAfter is macEnter after a delay.
-func (a *App) macEnterAfter(c *ui.Context, e ui.Element, delay time.Duration) {
-	if a.Layout() != LayoutMac {
-		return
-	}
-	entered := ui.Local(e, "mac-entered", func() bool { return false })
-	pose := ui.Pose{}
-	if !*entered {
-		pose, *entered = ui.Pose{Y: -4, Fade: 1}, true
-		c.Invalidate()
-	}
-	e.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: macEase, Delay: delay})
 }
 
 // ---------- The window ----------
@@ -167,7 +149,7 @@ func (a *App) macReveal(c *ui.Context) {
 	l := a.Layout()
 	b := a.toolBtn(c.Key("mac-reveal"), "panel-left", "显示边栏和列表  ⌘\\", shapeSm, false)
 	b.Absolute().Top((l.Titlebar() - CtlSm) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6)
-	a.macEnterAfter(c, b, 120*time.Millisecond) // as the panels finish leaving
+	enter(c, b, ui.Pose{Y: -4, Fade: 1}, 120*time.Millisecond) // as the panels finish leaving
 	if b.Clicked() {
 		a.PanelCollapsed = false
 	}

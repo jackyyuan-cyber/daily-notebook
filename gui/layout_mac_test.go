@@ -116,3 +116,33 @@ func TestMacMotion(t *testing.T) {
 	}
 	snapshot(t, tt, "mac-motion-end")
 }
+
+// TestDialogEnter: in every layout a dialog comes in from a little higher
+// and settles in its place.
+func TestDialogEnter(t *testing.T) {
+	for _, l := range Layouts {
+		a := newTestApp(t, l, "light")
+		_, folder := seedNotes(t, a)
+		a.ShowNotes("", "")
+		tt := newTester(a)
+		tt.Frame()
+		tt.Advance(time.Second)
+		tt.Frame()
+		Local(a, "folder-nav", func() *folderNav { return &folderNav{} }).deleting = a.folderTree().ByID[folder]
+		tt.Frame()
+		tt.Advance(40 * time.Millisecond)
+		tt.Frame()
+		snapshot(t, tt, "enter-mid-"+string(l))
+		mid, ok := tt.Find("取消")
+		if !ok {
+			t.Fatalf("%s: no dialog", l)
+		}
+		tt.Advance(time.Second)
+		tt.Frame()
+		snapshot(t, tt, "enter-end-"+string(l))
+		end, _ := tt.Find("取消")
+		if !(mid.Y < end.Y) {
+			t.Errorf("%s: the dialog did not come down into place (%v, then %v)", l, mid.Y, end.Y)
+		}
+	}
+}
