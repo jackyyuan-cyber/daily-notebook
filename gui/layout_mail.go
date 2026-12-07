@@ -547,12 +547,11 @@ func (a *App) mailThumb(c *ui.Context, scope string) {
 
 // ---------- The split pane ----------
 
-// mailSplit slides the split pane in from the right as it opens, the page
-// narrowing to its share, and out again as it closes, still showing its
-// document until it is gone. It returns the document the split pane
-// shows, nil when there is none, and how far the pane is open, 0 to 1.
-// A drag on the divider moves the panes at once: only opening and
-// closing animate.
+// mailSplit slides the split pane in from the window's right edge as it
+// opens and out again as it closes, still showing its document until it
+// is gone. It returns the document the split pane shows, nil when there
+// is none, and how far the pane is in, 0 to 1. A drag on the divider
+// moves the panes at once: only opening and closing animate.
 func (a *App) mailSplit(panes ui.Element) (*Tab, float32) {
 	ms := a.mailState()
 	target := float32(0)
@@ -565,4 +564,13 @@ func (a *App) mailSplit(panes ui.Element) (*Tab, float32) {
 		ms.split = nil
 	}
 	return ms.split, ms.splitShown
+}
+
+// mailSlide places the split pane on its way: at the width it has once
+// open, moved out past the right edge by what is left of the way, so the
+// editor in it never lays its text out anew as it moves. The page beside
+// it already has its own width (DocArea), changed once as the pane set off.
+func (a *App) mailSlide(panes, pane ui.Element, shown float32) {
+	w := panes.Bounds().W * (1 - a.Prefs.SplitRatio)
+	pane.Absolute().Top(0).Bottom(0).Width(w).Right(-(1 - shown) * w).Background(a.P().BgMain)
 }

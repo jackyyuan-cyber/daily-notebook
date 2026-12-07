@@ -123,10 +123,12 @@ func (a *App) DocArea(c *ui.Context) {
 	if a.Layout() == LayoutMail {
 		split, shown = a.mailSplit(panes) // layout_mail.go
 	}
+	// While it slides, the page already has the width it goes to.
+	sliding := split != nil && shown < 1
 	panes.Children(func() {
 		main := ui.Column(c.Key("pane-main")).MinWidth(0).AlignItems(ui.Stretch)
-		if split != nil {
-			main.BasisPercent((1 - shown*(1-a.Prefs.SplitRatio)) * 100).Grow(0).Shrink(1)
+		if split != nil && a.Split != nil {
+			main.BasisPercent(a.Prefs.SplitRatio * 100).Grow(0).Shrink(1)
 		} else {
 			main.Grow(1)
 		}
@@ -144,10 +146,16 @@ func (a *App) DocArea(c *ui.Context) {
 			}
 		})
 		if split != nil {
-			if a.Split != nil {
+			if !sliding {
 				a.splitDivider(c)
 			}
-			ui.Column(c.Key("pane-split")).Grow(1).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
+			pane := ui.Column(c.Key("pane-split")).MinWidth(0).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, 1).BorderColor(p.Border)
+			if sliding {
+				a.mailSlide(panes, pane, shown) // layout_mail.go
+			} else {
+				pane.Grow(1)
+			}
+			pane.Children(func() {
 				if a.editors != nil && a.editors.split != nil {
 					ui.WebView(c, a.editors.split).Grow(1)
 				}
