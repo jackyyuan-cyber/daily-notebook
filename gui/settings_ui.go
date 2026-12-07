@@ -42,7 +42,7 @@ func (s stx) modal(key string, w, h float32, label string, body func()) bool {
 			panel.MaxHeight(wh * 0.8)
 		}
 		p.ShadowLg.Apply(panel)
-		dialogEnter(s.c, backdrop, panel)
+		s.a.overlayIn(s.c, backdrop, panel)
 		body()
 	})
 	return open
@@ -360,7 +360,10 @@ type segOpt struct {
 // seg is .seg: segments choosing one value, each with an optional tooltip.
 // It reports the value clicked, "" for none.
 func (s stx) seg(key, value string, opts []segOpt, disabled bool) string {
-	if s.a.Layout() == LayoutMac {
+	switch s.a.Layout() {
+	case LayoutGlass:
+		return s.glassSeg(key, value, opts, disabled)
+	case LayoutMac:
 		items := make([]macSegItem, len(opts))
 		for i, o := range opts {
 			items[i] = macSegItem{label: o.label, icon: o.icon, tip: o.tip, key: o.value, on: o.value == value, disabled: disabled}

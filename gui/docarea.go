@@ -159,6 +159,7 @@ func (a *App) DocArea(c *ui.Context) {
 			} else {
 				pane.Grow(1)
 			}
+			a.glassSplitPane(pane)
 			pane.Children(func() {
 				if a.editors != nil && a.editors.split != nil {
 					ui.WebView(c, a.editors.split).Grow(1)
@@ -223,5 +224,8 @@ func (a *App) splitDivider(c *ui.Context) {
 	}
 	if h.DoubleClicked() {
 		a.Prefs.SplitRatio = 0.5
+	}
+	if a.Layout() == LayoutGlass {
+		a.glassSplitHandle(c, h)
 	}
 }

@@ -58,6 +58,10 @@ func (a *App) showLedgerView(v LedgerView) { a.LedgerView, a.TripItem = v, nil }
 // ledgerViewSwitch is the switch between 月度 / 事项预算 / 订阅 under the list's
 // header (.lg-views): a segmented control in equal thirds.
 func (a *App) ledgerViewSwitch(c *ui.Context) {
+	if a.Layout() == LayoutGlass {
+		a.glassLedgerViewSwitch(c)
+		return
+	}
 	p := a.P()
 	opts := []struct {
 		v     LedgerView

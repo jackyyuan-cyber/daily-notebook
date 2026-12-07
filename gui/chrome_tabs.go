@@ -69,7 +69,8 @@ func (a *App) tabBar(c *ui.Context) {
 	case LayoutMac:
 		ui.Row(c).Grow(1).MinWidth(0).FillHeight().ClipX().Padding(0, 8).Gap(2).AlignItems(ui.Center).Children(tabs)
 	case LayoutGlass:
-		ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Children(tabs)
+		// Easing to its width with the capsule, so a tab sliding over does not clip.
+		ui.Row(c).MinWidth(0).Shrink(1).ClipX().Gap(2).AlignItems(ui.Center).Transition(ui.ElementTransition{Width: true, Animation: &glassGlide}).Children(tabs)
 	case LayoutMail:
 		a.mailTabStrip(c, tabs) // layout_mail.go
 	default:
@@ -114,12 +115,9 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 		a.macTabLook(tab, on) // layout_mac.go
 	case LayoutGlass:
 		tab.Height(26).MinWidth(80).MaxWidth(180).Padding(0, 4, 0, 12).Radius(13)
-		switch {
-		case on:
-			tab.Background(p.GlassSel)
+		a.glassTab(tab, on)
+		if on {
 			iconColor = p.Accent
-		case hovered:
-			tab.Background(p.Hover)
 		}
 	case LayoutMail:
 		a.mailTab(tab, on, hovered)
@@ -160,6 +158,9 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 		}
 		if on && layout == LayoutConsole {
 			a.consoleTabMark(c)
+		}
+		if on && layout == LayoutGlass {
+			a.glassSelection(c, "tabs", 13)
 		}
 		icon := "calendar-days"
 		if t.IsNote() {

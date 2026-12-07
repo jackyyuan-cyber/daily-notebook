@@ -445,32 +445,6 @@ func (s *notesSection) mailRow(c *ui.Context, notes []store.NoteSummary, i int, 
 	r.ContextMenu(func(m *ui.Menu) { s.rowMenu(c, m, notes, i, tree) })
 }
 
-// ---------- Overlays ----------
-
-// mailPopIn brings a panel in (the palette, a dialog): it fades in and
-// settles 4pt down into place. The panel's view keeps whether it came in.
-func (a *App) mailPopIn(c *ui.Context, panel ui.Element) {
-	if a.Layout() != LayoutMail {
-		return
-	}
-	in := ui.Local(panel, "mail-in", func() bool { return false })
-	pose := ui.Pose{}
-	if !*in {
-		pose, *in = ui.Pose{Y: -4, Fade: 1}, true
-		c.Invalidate()
-	}
-	panel.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut})
-}
-
-// mailDim fades a dialog's backdrop in, and the dialog out with it as it goes.
-func (a *App) mailDim(c *ui.Context, back ui.Element) {
-	if a.Layout() != LayoutMail {
-		return
-	}
-	back.Transition(ui.ElementTransition{Duration: 160 * time.Millisecond, ExitDuration: 120 * time.Millisecond,
-		Enter: &ui.Motion{}, Exit: &ui.Motion{}})
-}
-
 // ---------- Tabs ----------
 
 // mailTabsH is the tab bar's height, Safari's.

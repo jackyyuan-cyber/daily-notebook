@@ -52,6 +52,9 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 		glyph = 14
 	}
 	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color) })
+	if a.Layout() == LayoutGlass {
+		a.glassButton(b, false)
+	}
 	return b
 }
 
@@ -122,8 +125,13 @@ type SegOption[K comparable] struct {
 // Seg is .seg: segments choosing one of a few views. It reports whether the
 // choice changed.
 func Seg[K comparable](a *App, c *ui.Context, value *K, opts []SegOption[K]) bool {
-	if a.Layout() == LayoutMac {
+	switch a.Layout() {
+	case LayoutMac:
 		return macSeg(a, c, value, opts) // layout_mac.go
+	case LayoutGlass:
+		v, changed := glassSeg(a, c, value, *value, opts, false, nil)
+		*value = v
+		return changed
 	}
 	p := a.P()
 	changed := false
@@ -260,6 +268,9 @@ func (a *App) PageTitle(c *ui.Context, s string) ui.Element {
 // the page's top bar (revealButton), 0 when it is not shown.
 func (a *App) revealInset(c *ui.Context) float32 {
 	l := a.Layout()
+	if l == LayoutGlass {
+		return a.glassRevealInset(c)
+	}
 	if !l.Mac() || l == LayoutMail || !a.PanelCollapsed || a.Focus {
 		return 0
 	}
@@ -269,14 +280,14 @@ func (a *App) revealInset(c *ui.Context) float32 {
 // ListRow is .list-row: a row of a list, hovered and selected in the
 // palette's colors; build its content in children.
 func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
-	if a.Layout() == LayoutMac {
+	switch a.Layout() {
+	case LayoutMac:
 		return a.macListRow(c, active, children) // layout_mac.go
+	case LayoutGlass:
+		return a.glassListRow(c, active, children) // layout_glass.go
 	}
 	p := a.P()
 	r := ui.ButtonBase(c).FillWidth().Padding(8).Radius(Radius).AlignItems(ui.Stretch).Justify(ui.Start)
-	if a.Layout() == LayoutGlass {
-		r.Radius(RadiusLg)
-	}
 	console := a.consoleMotion()
 	switch {
 	case a.Layout() == LayoutMail:
@@ -319,10 +330,17 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 		r.Radius(RadiusLg)
 	}
 	color, iconColor := p.Text2, p.Text3
+	glass := a.Layout() == LayoutGlass
+	if glass {
+		a.glassRowStates(r, active)
+	}
 	switch {
-	case active && a.Layout() == LayoutGlass:
-		r.Background(p.GlassSel)
+	case active && glass:
 		color, iconColor = p.Text, p.Accent
+	case glass:
+		if r.Hovered() {
+			color = p.Text
+		}
 	case a.Layout() == LayoutMail:
 		if active {
 			color, iconColor = p.Text, p.Accent
@@ -340,6 +358,8 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
 		switch {
+		case active && glass:
+			a.glassSelection(c, a.glassListScope(), RadiusLg)
 		case a.Layout() == LayoutMail:
 			a.mailRowLook(c, r, active, Radius)
 		case active && a.consoleMotion():
@@ -385,7 +405,7 @@ func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, bod
 		backdrop.Background(ui.RGBA(0, 0, 0, 0.4))
 		panel.Padding(t.Space(5)).Gap(t.Space(3)).Radius(t.Space(2.5)).Background(t.Background).
 			MaxWidth(w-t.Space(10)).MaxHeight(h-t.Space(10)).Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
-		dialogEnter(c, backdrop, panel)
+		a.overlayIn(c, backdrop, panel)
 		ui.Column(c).Width(width).Gap(16).Children(func() {
 			if title != "" {
 				Txt(c, title, FsMd, p.Text).FontWeight(600)
@@ -501,6 +521,20 @@ var popMenu = ui.PopoverMenuOptions{Panel: popIn}
 func dialogEnter(c *ui.Context, backdrop, panel ui.Element) {
 	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
 	enter(c, panel, ui.Pose{Y: -4}, 0)
+	backdrop.Transition(dialogExit)
+}
+
+// overlayIn is how the palette, the dialogs and 记一笔 come and go: as
+// dialogEnter in every layout, except that 液态玻璃's panel is rounder and
+// rises from a touch smaller, as glass does.
+func (a *App) overlayIn(c *ui.Context, backdrop, panel ui.Element) {
+	if a.Layout() != LayoutGlass {
+		dialogEnter(c, backdrop, panel)
+		return
+	}
+	panel.Radius(GlassRadius).Clip()
+	enter(c, backdrop, ui.Pose{Fade: 1}, 0)
+	glassEnter(c, panel, ui.Pose{Y: -4, Scale: 0.97}, glassPop)
 	backdrop.Transition(dialogExit)
 }
 

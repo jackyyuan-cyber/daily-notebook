@@ -130,9 +130,16 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	b := ui.ButtonBase(c.Key(id)).Height(RowH).Padding(0, 8).Gap(8).Radius(Radius).Justify(ui.Start).
 		Role(ui.RoleTab).Selected(on)
 	color, iconColor := p.Text2, p.Text3
-	mac := a.Layout() == LayoutMac
-	a.macFade(b)
+	mac, glass := a.Layout() == LayoutMac, a.Layout() == LayoutGlass
 	switch {
+	case glass:
+		b.Radius(RadiusLg)
+		a.glassRowStates(b, on)
+		if on {
+			color, iconColor = p.Text, p.Accent
+		} else if b.Hovered() {
+			color = p.Text
+		}
 	case on && (mac || a.consoleMotion()):
 		color, iconColor = p.Text, p.Accent // the selection glides
 	case on:
@@ -145,6 +152,8 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	a.fadeHover(b)
 	b.Children(func() {
 		switch {
+		case on && glass:
+			a.glassSelection(c, "settings", RadiusLg)
 		case on && a.consoleMotion():
 			a.navTile(c, b, "settings")
 		case on && mac:

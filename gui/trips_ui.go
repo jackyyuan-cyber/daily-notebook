@@ -78,7 +78,9 @@ func (a *App) trSum(c *ui.Context, width float32, cells []trSumCell) {
 	} else if n != 4 && width > 0 && width < 640 {
 		n = 3
 	}
-	ui.Grid(c).Columns(n).FillWidth().BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	grid := ui.Grid(c).Columns(n).FillWidth().BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	a.glassFlat(grid)
+	grid.Children(func() {
 		for i, s := range cells {
 			cell := ui.Column(c.Key(i)).Padding(12, 16).MinWidth(0).AlignItems(ui.Stretch).Gap(4)
 			left, top := float32(0), float32(0)
@@ -89,6 +91,7 @@ func (a *App) trSum(c *ui.Context, width float32, cells []trSumCell) {
 				top = 1
 			}
 			cell.BorderWidth(top, 0, 0, left).BorderColor(p.Border)
+			a.glassFlat(cell)
 			cell.Children(func() {
 				Txt(c, s.K, FsSm, p.Text3).NoWrap()
 				ui.Row(c).AlignItems(ui.Baseline).Gap(6).MinWidth(0).Children(func() {
@@ -165,13 +168,16 @@ func (a *App) trTabHead(c *ui.Context, cols []trCol, narrow bool) {
 		t := col.Title
 		cells[i] = func() { Txt(c, t, FsSm, p.Text3).NoWrap() }
 	}
-	ui.Row(c).Height(28).FillWidth().AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	head := ui.Row(c).Height(28).AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	a.glassInset(head)
+	head.Children(func() {
 		trCells(c, cols, narrow, cells)
 	})
 }
 
 // trTabRow is a row of a table; hv rows highlight under the pointer and
-// take clicks (Clicked on the returned element).
+// take clicks (Clicked on the returned element). Like the head, it has no
+// FillWidth: the page's column stretches it, and 液态玻璃 insets it.
 func (a *App) trTabRow(c *ui.Context, cols []trCol, narrow, hv bool, cells ...func()) ui.Element {
 	p := a.P()
 	var row ui.Element
@@ -183,7 +189,9 @@ func (a *App) trTabRow(c *ui.Context, cols []trCol, narrow, hv bool, cells ...fu
 	} else {
 		row = ui.Row(c)
 	}
-	row.Height(RowH).FillWidth().AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6)).Children(func() {
+	row.Height(RowH).AlignItems(ui.Stretch).BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6))
+	a.glassInset(row)
+	row.Children(func() {
 		trCells(c, cols, narrow, cells)
 	})
 	return row

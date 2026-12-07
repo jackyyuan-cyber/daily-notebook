@@ -211,8 +211,10 @@ func (s *todosView) table(c *ui.Context, todos []store.Todo) {
 		s.quickAdd(c)
 	}
 	// .td-head
-	ui.Row(c).Height(28).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	thead := ui.Row(c).Height(28).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
+		BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	a.glassFlat(thead)
+	thead.Children(func() {
 		head := func(s string) ui.Element { return Txt(c, s, FsSm, p.Text3).FontWeight(500).NoWrap() }
 		ui.Box(c).Width(16).Shrink(0)
 		head("标题").Grow(1).MinWidth(0)
@@ -248,8 +250,10 @@ func (s *todosView) table(c *ui.Context, todos []store.Todo) {
 func (s *todosView) quickAdd(c *ui.Context) {
 	p := s.a.P()
 	q := parseQuickTodo(s.draft, today())
-	ui.Row(c).Height(40).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(p.Border).Children(func() {
+	line := ui.Row(c).Height(40).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
+		BorderWidth(0, 0, 1, 0).BorderColor(p.Border)
+	s.a.glassField(line)
+	line.Children(func() {
 		ui.Icon(c, Icon("plus")).Size(16, 16).TextColor(p.Text3)
 		in := ui.TextInputBase(c.Key("quick-add"), &s.draft).Grow(1).MinWidth(0).FontSize(Fs).TextColor(p.Text).
 			Placeholder("新建待办").PlaceholderColor(p.Text3).Label("新建待办").
@@ -326,12 +330,14 @@ func (s *todosView) row(c *ui.Context, t store.Todo, todos []store.Todo) {
 	row := ui.Row(c.Key(t.ID)).Height(32).Shrink(0).Padding(0, 16).Gap(12).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(p.Border.Alpha(0.6)).Label(t.Title).
 		Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Colors: true, Exit: &ui.Motion{Collapse: true}})
+	glass := a.Layout() == LayoutGlass
 	switch {
-	case active:
+	case active && !glass:
 		row.Background(p.Selected)
-	case row.Hovered():
+	case !active && row.Hovered():
 		row.Background(p.Hover)
 	}
+	a.glassTableRow(row)
 	if row.Clicked() && !active {
 		s.flush()
 		a.TodoID = t.ID
@@ -341,7 +347,7 @@ func (s *todosView) row(c *ui.Context, t store.Todo, todos []store.Todo) {
 	}
 	row.Children(func() {
 		if active {
-			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(2).Background(p.Accent).PassThrough()
+			a.glassRowMark(c, "todos:"+string(a.TodoFilter))
 		}
 		tip := "完成  X"
 		if done {

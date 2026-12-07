@@ -345,6 +345,7 @@ func (v *subsView) overview(c *ui.Context) {
 					nil, nil, nil,
 					func() { Money(Txt(c, store.Yuan(paid), Fs, p.Text)).FontWeight(500) })
 				r.BorderWidth(1, 0, 1, 0).BorderColor(p.BorderStrong)
+				a.glassFlat(r) // a total, set apart by its weight
 			}
 		})
 	})

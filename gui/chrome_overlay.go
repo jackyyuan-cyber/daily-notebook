@@ -42,8 +42,12 @@ func (a *App) Peeking(edge string) bool {
 // now under the traffic lights (邮件 has it in its own toolbar).
 func (a *App) revealButton(c *ui.Context) {
 	l := a.Layout()
+	if l == LayoutGlass {
+		a.glassRevealButton(c)
+		return
+	}
 	if !l.Mac() || l == LayoutMail || l == LayoutMac || !a.PanelCollapsed || a.Focus {
-		return // 备忘录 has its own (macReveal)
+		return // 备忘录 has its own (macReveal), 邮件 its toolbar's
 	}
 	b := a.toolBtn(c, "panel-left", "显示边栏和列表  ⌘\\", shapeSm, false)
 	b.Absolute().Top((l.Titlebar() - CtlSm) / 2).Left(insetLeft(c, 0) + 8).ZIndex(6)
@@ -92,16 +96,15 @@ func (a *App) focusPeek(c *ui.Context) {
 		left := zone("left")
 		show(&pk.left, left, func() ui.Element {
 			e := ui.Row(c.Key("peek-left-panel")).Absolute().Left(0).Top(0).Bottom(0).AlignItems(ui.Stretch).ZIndex(20)
+			if l == LayoutGlass {
+				e.Children(func() { a.glassPeekSheet(c) })
+				glassEnter(c, e, ui.Pose{X: -24, Fade: 1}, glassSlide)
+				return e
+			}
 			e.Children(func() {
 				switch l {
 				case LayoutConsole:
 					a.rail(c)
-				case LayoutGlass:
-					ui.Row(c).Padding(GlassGap).AlignItems(ui.Stretch).Children(func() {
-						card := ui.Column(c).Width(a.Prefs.SideW - 2*GlassGap).Radius(GlassRadius).AlignItems(ui.Stretch).Background(p.BgSidebar)
-						p.ShadowLg.Apply(card)
-						card.Children(func() { a.macSidebar(c, 0) })
-					})
 				default:
 					ui.Row(c).Background(p.BgSidebar).AlignItems(ui.Stretch).Children(func() { a.macSidebar(c, a.Prefs.SideW) })
 				}
@@ -120,15 +123,14 @@ func (a *App) focusPeek(c *ui.Context) {
 					})
 				}
 			})
-			if l != LayoutGlass {
-				p.ShadowLg.Apply(e)
-			}
+			p.ShadowLg.Apply(e)
 			return e
 		})
 
 		top := zone("top")
 		show(&pk.top, top, func() ui.Element {
 			e := ui.Column(c.Key("peek-top-panel")).Absolute().Left(0).Right(0).Top(0).AlignItems(ui.Stretch).Background(p.BgMain).ZIndex(20)
+			a.glassAppear(c, e, false)
 			e.Children(func() {
 				switch l {
 				case LayoutConsole:
@@ -187,17 +189,6 @@ func (a *App) peekDocBar(c *ui.Context) {
 	})
 }
 
-// glassCapsule is 液态玻璃's .capsule: a pill of glass around controls.
-func (a *App) glassCapsule(c *ui.Context, children func()) ui.Element {
-	p := a.P()
-	fill, rim, edge, shadow := ui.Hex("#ffffff").Alpha(0.72), ui.RGBA(255, 255, 255, 0.7), ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.08)
-	if p.Dark {
-		fill, rim, edge, shadow = ui.Hex("#2a2b2f").Alpha(0.70), ui.RGBA(255, 255, 255, 0.09), ui.RGBA(0, 0, 0, 0.5), ui.RGBA(0, 0, 0, 0.3)
-	}
-	return ui.Row(c).Height(32).Shrink(0).Padding(0, 3).Gap(2).Radius(16).Background(fill).AlignItems(ui.Center).
-		InsetShadow(0, 0, 0, 0.5, rim).Shadow(0, 0, 0, 0.5, edge).Shadow(0, 4, 16, 0, shadow).Children(children)
-}
-
 // toaster draws the toasts as Toast.tsx did: one at a time, the newest, an
 // inverted pill at the bottom center with its action and a close button.
 func (a *App) toaster(c *ui.Context) {
@@ -224,6 +215,10 @@ func (a *App) toaster(c *ui.Context) {
 		tb.Root.Row().Height(36).Padding(0, 4, 0, 16).Gap(4).Radius(RadiusLg).Background(bg).AlignItems(ui.Center)
 		p.ShadowLg.Apply(tb.Root)
 		tb.Root.Transition(ui.ElementTransition{Enter: &ui.Motion{Y: 4}, Exit: &ui.Motion{Y: 4}})
+		glass := a.Layout() == LayoutGlass
+		if glass {
+			tb.Root.Radius(18).Transition(glassToastMotion)
+		}
 		tb.Root.Children(func() {
 			Txt(c, t.Title, Fs, fg).NoWrap().Margin(0, 8, 0, 0)
 			if t.Action != "" {
@@ -234,6 +229,9 @@ func (a *App) toaster(c *ui.Context) {
 				b.Children(func() { Txt(c, t.Action, Fs, action).FontWeight(600).NoWrap() })
 			}
 			x := tb.CloseButton().Size(Ctl, Ctl).Radius(Radius).Label("关闭").Tooltip("关闭")
+			if glass {
+				x.Radius(Ctl / 2)
+			}
 			if x.Hovered() {
 				x.Background(fg.Alpha(0.14))
 			}

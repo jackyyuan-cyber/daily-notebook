@@ -314,15 +314,15 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	picked := batching && slices.Contains(a.Selected, n.ID)
 	r := ui.ButtonBase(c.Key(n.ID)).Column().FillWidth().MinHeight(48).Padding(6, 8).Gap(2).Radius(RadiusSm).
 		AlignItems(ui.Stretch).Justify(ui.Center).Label(nlTitle(n.Title))
-	if a.Layout() == LayoutGlass {
-		r.Radius(RadiusLg)
-	}
-	mac := a.Layout() == LayoutMac
+	glass, mac := a.Layout() == LayoutGlass, a.Layout() == LayoutMac
 	switch {
 	case mac:
 		s.macRowLook(r, active, picked) // layout_mac.go
 	case picked:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
+	case glass:
+		r.Radius(RadiusLg)
+		a.glassRowStates(r, active)
 	case active && a.consoleMotion():
 		// A tile sliding from row to row, its accent mark with it (selTile).
 	case active:
@@ -353,6 +353,8 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 			return
 		}
 		switch {
+		case active && glass:
+			a.glassSelection(c, a.glassListScope(), RadiusLg)
 		case active && a.consoleMotion():
 			a.selTile(c, r, "notes", RadiusSm, true)
 		case active:
