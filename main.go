@@ -16,6 +16,8 @@ import (
 	"daily-notebook/internal/store"
 
 	"github.com/egoist/mygo"
+	// MyGo's own strings (calendars, date fields, menus by role) in Chinese.
+	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 )
 
