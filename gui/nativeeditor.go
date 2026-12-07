@@ -49,6 +49,24 @@ type nativeDoc struct {
 	words               int
 	wordsAt             uint64
 	focusText           bool // Return in the title: the text takes the keyboard
+	focusTitle          bool // a new note: the caret starts in its title
+	trashed             bool // moved to the trash, not left empty
+}
+
+// empty reports whether the document holds nothing: no title, no text, no
+// picture. A note left so is discarded.
+func (nd *nativeDoc) empty() bool {
+	if strings.TrimSpace(nd.title) != "" {
+		return false
+	}
+	for _, p := range nd.rt.Text().Paragraphs() {
+		for _, r := range p.Runs {
+			if r.Attributes.Attachment != nil || strings.TrimSpace(r.Text) != "" {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // nativeDocs are the documents the native editor opened, by docKey.
@@ -75,12 +93,6 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		return false
 	}
 	key := docKey(d)
-	// Leaving a document saves what is pending in it at once.
-	shown := Local(a, "native-shown-"+pane, func() *string { s := ""; return &s })
-	if *shown != key {
-		a.flushNative(c.Now(), true)
-		*shown = key
-	}
 	note := Load(a, "native:"+key, func() (*store.Note, error) {
 		if d.Kind == "journal" {
 			return a.Store.FindJournal(d.Date)
@@ -106,6 +118,8 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		if note != nil {
 			nd.id = note.ID
 		}
+		// A new note opens with the caret in its title, as the page's.
+		nd.focusTitle = pane == "main" && !nd.journal && nd.empty()
 		docs[key] = nd
 	} else if content != nd.stored && !nd.dirty {
 		// Changed elsewhere, as by a sync: show what the store holds now.
@@ -117,22 +131,29 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		nd.doc, nd.stored = doc, content
 		nd.rt.SetText(doc.Text)
 	}
+	if nd.journal && !nd.dirty {
+		// A day's entry trashed starts the day over; restored, it is back.
+		nd.id = ""
+		if note != nil {
+			nd.id = note.ID
+		}
+	}
 	if title != nd.storedTitle && !nd.titleDirty {
 		nd.title, nd.storedTitle = title, title
 	}
-	a.nativeView(c, pane, d, nd)
+	if v := nd.rt.Version(); v != nd.wordsAt || nd.wordsAt == 0 {
+		nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()), v
+	}
+	a.nativeView(c, pane, d, nd, note)
 	a.flushNative(c.Now(), false)
 	if pane == "main" {
-		if v := nd.rt.Version(); v != nd.wordsAt || nd.wordsAt == 0 {
-			nd.words, nd.wordsAt = countWords(nd.rt.Text().PlainText()), v
-		}
 		a.Doc = &DocStats{Words: nd.words, Saving: nd.dirty || nd.titleDirty}
 	}
 	return true
 }
 
 // carries reports whether t holds a block the native editor carries whole,
-// which only the page edits.
+// which only the page shows.
 func carries(t richtext.Text) bool {
 	for _, p := range t.Paragraphs() {
 		if _, ok := richdoc.Carried(p); ok {
@@ -142,9 +163,41 @@ func carries(t richtext.Text) bool {
 	return false
 }
 
-// nativeView draws the document: its title (a note's, editable) or its
-// date (a journal day's), and the text, in the page's column.
-func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc) {
+// nativeLeave saves the documents no pane shows any more and forgets them;
+// a note left with nothing in it is discarded, as the page discards it.
+// The window calls it after building each frame.
+func (a *App) nativeLeave() {
+	docs := a.nativeDocs()
+	if len(docs) == 0 || a.Store == nil {
+		return
+	}
+	shown := map[string]bool{}
+	for _, pane := range []string{"main", "split"} {
+		if d := a.docFor(pane); d.Kind != "" {
+			shown[docKey(d)] = true
+		}
+	}
+	for key, nd := range docs {
+		if shown[key] {
+			continue
+		}
+		a.saveNative(nd)
+		delete(docs, key)
+		if nd.journal || nd.trashed || nd.id == "" || !nd.empty() {
+			continue
+		}
+		if gone, _ := a.Store.DiscardIfEmpty(nd.id); gone {
+			id := nd.id
+			a.CloseTabsFor(func(t Tab) bool { return t.IsNote() && t.ID == id })
+			a.Rev++
+		}
+	}
+}
+
+// nativeView draws the document: its title (a note's, editable) and line
+// of folder, time and tags, or its date (a journal day's), and the text,
+// in the page's column, with the buttons at the pane's top right.
+func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc, note *store.Note) {
 	p := a.P()
 	col := ui.Column(c.Key("native-" + pane)).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch).Background(p.BgMain)
 	// The text's column: 720 wide less the page's padding of 48, or 1120 in
@@ -154,8 +207,9 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc)
 		maxW = 1120
 	}
 	side := max(float32(24), (col.LayoutBounds().W-maxW)/2+48)
+	glass := a.Layout() == LayoutGlass
 	col.Children(func() {
-		head := ui.Column(c).Padding(32, side, 0, side).Gap(4).Shrink(0).AlignItems(ui.Stretch)
+		head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
 		head.Children(func() {
 			if nd.journal {
 				a.nativeDayHead(c, nd.date)
@@ -163,6 +217,10 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc)
 			}
 			in := ui.TextInput(c.Key("title"), &nd.title).Placeholder("无标题").Label("标题").FontSize(FsH1).FontWeight(600).
 				Background(ui.Transparent).Border(0, ui.Transparent).Padding(0).Height(FsH1 * 1.3)
+			if nd.focusTitle {
+				in.Focus()
+				nd.focusTitle = false
+			}
 			if in.Changed() {
 				a.nativeChanged(c, nd, true)
 			}
@@ -171,36 +229,38 @@ func (a *App) nativeView(c *ui.Context, pane string, d EditorDoc, nd *nativeDoc)
 				nd.rt.SetSelection(0, 0)
 				nd.focusText = true
 			}
+			if note != nil {
+				a.nativeMeta(c, nd, note)
+			}
 		})
-		ui.Box(c).Height(1).Margin(12, side, 16, side).Background(p.Border).Shrink(0)
+		// 液态玻璃 keeps one rule, between the list and the text: none here.
+		// The page's doc-meta and journal-head: a rule 12 and 24 (16 and 20
+		// under a day) from what is above and below it.
+		above, below := float32(12), float32(24)
+		if nd.journal {
+			above, below = 16, 20
+		}
+		rule := ui.Box(c).Height(1).Margin(above, side, below, side).Shrink(0).Background(p.Border)
+		if glass {
+			rule.Height(0).Margin(0, side, 28, side).Background(ui.Transparent)
+		}
 		// Editor, not EditorBase, for its padding, which keeps the scroll
 		// bar at the pane's edge; its text area's look taken away.
 		opts := a.nativeOptions()
 		opts.Theme.Padding = [2]float32{side, 0}
-		ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).
-			Background(p.BgMain).Border(0, ui.Transparent).Radius(0)
-		if nd.focusText {
-			ed.Focus()
-			nd.focusText = false
-		}
-		if ed.Changed() {
-			a.nativeChanged(c, nd, false)
-		}
-	})
-}
-
-// nativeDayHead is a journal day's heading: 11月30日, then 周一 · 2026年.
-func (a *App) nativeDayHead(c *ui.Context, date string) {
-	p := a.P()
-	day, err := time.Parse("2006-01-02", date)
-	if err != nil {
-		Txt(c, date, FsH1, p.Text).FontWeight(600)
-		return
-	}
-	wd := []string{"周日", "周一", "周二", "周三", "周四", "周五", "周六"}[day.Weekday()]
-	ui.Row(c).Gap(12).AlignItems(ui.Baseline).Children(func() {
-		Txt(c, day.Format("1月2日"), FsH1, p.Text).FontWeight(600)
-		Txt(c, wd+" · "+day.Format("2006年"), Fs, p.Text3)
+		box := ui.Box(c.Key("native-box-" + pane)).Grow(1).MinHeight(0).AlignItems(ui.Stretch)
+		box.Children(func() {
+			ed := richtext.Editor(c.Key("native-text-"+pane), nd.rt, opts).Grow(1).MinHeight(0).
+				Background(p.BgMain).Border(0, ui.Transparent).Radius(0)
+			if nd.focusText {
+				ed.Focus()
+				nd.focusText = false
+			}
+			if ed.Changed() {
+				a.nativeChanged(c, nd, false)
+			}
+		})
+		a.nativeActions(c, pane, nd, note)
 	})
 }
 

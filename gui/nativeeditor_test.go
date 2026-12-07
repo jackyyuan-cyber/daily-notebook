@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -132,19 +133,19 @@ func TestNativeEditorJournal(t *testing.T) {
 	}
 }
 
-// TestNativeEditorLeavesBlocks: a note with a picture stays with the page.
+// TestNativeEditorLeavesBlocks: a note with a video stays with the page.
 func TestNativeEditorLeavesBlocks(t *testing.T) {
 	nativeOn(t)
 	a := newTestApp(t, LayoutConsole, "light")
-	id, _ := a.Store.CreateNote(store.NewNote{Title: "带图"})
-	doc := `{"type":"doc","content":[{"type":"image","attrs":{"attachment":"x","src":null,"alt":"","width":10,"height":10,"widthPct":null}}]}`
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "带视频"})
+	doc := `{"type":"doc","content":[{"type":"video","attrs":{"attachment":"x","src":null,"width":null,"height":null,"widthPct":null}}]}`
 	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, OpenTasks: []string{}})
 	a.Go(SecNotes)
 	a.OpenNote(id, false)
 	tt := newTester(a)
 	tt.Frame()
 	if a.nativeDocs()["note:"+id] != nil {
-		t.Error("a note with a picture opened in the native editor")
+		t.Error("a note with a video opened in the native editor")
 	}
 }
 
@@ -167,4 +168,123 @@ func clickAccess(t *testing.T, tt *ui.Tester, name string) {
 	b := info.Bounds
 	tt.ClickAt(b.X+b.W/2, b.Y+min(b.H/2, 20))
 	tt.Frame()
+}
+
+// TestNativeEditorHeader: the buttons at the top right pin a note, copy it
+// as Markdown, open it on the right and trash it; the line under the title
+// moves it to a folder and shows its tags.
+func TestNativeEditorHeader(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	folder, _ := a.Store.CreateFolder("工作", nil)
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "周会"})
+	doc := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"同步完成 #工作"}]}]}`
+	_ = a.Store.SaveNoteContent(id, store.NoteContentPatch{Content: doc, Plain: "同步完成 #工作", Tags: []string{"工作"}, OpenTasks: []string{}})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	for _, s := range []string{"未归档", "#工作", "6 字"} {
+		if !tt.HasText(s) {
+			t.Errorf("no %q in %q", s, tt.Texts())
+		}
+	}
+	snapshot(t, tt, "native-header")
+
+	clickAccess(t, tt, "置顶")
+	if n, _ := a.Store.GetNote(id); n.Pinned == 0 {
+		t.Error("置顶 left the note unpinned")
+	}
+
+	clickAccess(t, tt, "移动到文件夹")
+	if m := tt.Menu(); !slices.Contains(m, "工作") || !slices.Contains(m, "不放入文件夹") {
+		t.Fatalf("folder menu %q", m)
+	}
+	if err := tt.ChooseMenuItem("工作"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if n, _ := a.Store.GetNote(id); n.FolderID == nil || *n.FolderID != folder {
+		t.Errorf("moved to %v", n.FolderID)
+	}
+
+	clickAccess(t, tt, "更多")
+	menu := tt.Menu()
+	for _, want := range []string{"分享为网页…", "复制为 Markdown", "在右侧打开", "移到回收站"} {
+		if !slices.Contains(menu, want) {
+			t.Errorf("more menu %q lacks %q", menu, want)
+		}
+	}
+	if err := tt.ChooseMenuItem("复制为 Markdown"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := tt.Clipboard(); got != "# 周会\n\n同步完成 #工作" {
+		t.Errorf("copied %q", got)
+	}
+
+	// Another note on the right has its own buttons, and one to close it.
+	other, _ := a.Store.CreateNote(store.NewNote{Title: "右边"})
+	right := NoteTab(other)
+	a.OpenSplit(&right)
+	tt.Frame()
+	tt.Frame()
+	if a.nativeDocs()["note:"+other] == nil {
+		t.Fatal("the split did not open in the native editor")
+	}
+	tt.Advance(time.Second)
+	tt.Frame()
+	snapshot(t, tt, "native-split")
+	clickAccess(t, tt, "关闭分屏  ⌥⌘\\")
+	if a.Split != nil {
+		t.Errorf("the split stayed open: %+v", a.Split)
+	}
+	tt.Frame()
+	clickAccess(t, tt, "更多")
+	if err := tt.ChooseMenuItem("移到回收站"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if n, _ := a.Store.GetNote(id); n == nil || n.DeletedAt == nil {
+		t.Errorf("not trashed: %+v", n)
+	}
+}
+
+// TestNativeEditorNewNote: a new note opens with the caret in its title;
+// left empty, it is discarded and its tab closes, but not one written in.
+func TestNativeEditorNewNote(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, LayoutConsole, "light")
+	other, _ := a.Store.CreateNote(store.NewNote{Title: "别的"})
+	empty, _ := a.Store.CreateNote(store.NewNote{})
+	a.Go(SecNotes)
+	a.OpenNote(empty, true)
+	tt := newTester(a)
+	tt.Frame()
+	tt.Frame()
+	tt.Type("新")
+	tt.Frame()
+	if nd := a.nativeDocs()["note:"+empty]; nd == nil || nd.title != "新" {
+		t.Fatalf("typing went elsewhere: %+v", nd)
+	}
+	a.OpenNote(other, true)
+	tt.Frame()
+	if n, _ := a.Store.GetNote(empty); n == nil || n.Title != "新" {
+		t.Fatalf("a note with a title was discarded: %+v", n)
+	}
+
+	fresh, _ := a.Store.CreateNote(store.NewNote{})
+	a.OpenNote(fresh, true)
+	tt.Frame()
+	tt.Frame()
+	a.OpenNote(other, false)
+	tt.Frame()
+	if n, _ := a.Store.GetNote(fresh); n != nil {
+		t.Errorf("the empty note was kept: %+v", n)
+	}
+	for _, tab := range a.Tabs {
+		if tab.ID == fresh {
+			t.Error("the empty note's tab stayed open")
+		}
+	}
 }
