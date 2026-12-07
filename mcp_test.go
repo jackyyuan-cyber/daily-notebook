@@ -12,7 +12,77 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"daily-notebook/internal/store"
 )
+
+// The app answers on its socket from the store itself: a tool call writes
+// there, and an answer comes back on the same connection.
+func TestMCPServesStore(t *testing.T) {
+	defer func(env Environment) { currentEnv = env }(currentEnv)
+	dir, err := os.MkdirTemp("", "dn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	currentEnv = Environment{Kind: "release", DataDir: dir}
+	st, err := store.OpenIn(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	defer func() {
+		stopMCP()
+		mcpState.mu.Lock()
+		mcpState.srv = nil
+		mcpState.mu.Unlock()
+	}()
+
+	// Before the store is there, a request gets an error, not silence.
+	if out := answerMCP([]byte(`{"jsonrpc":"2.0","id":1,"method":"ping"}`)); !strings.Contains(string(out), `"error"`) {
+		t.Errorf("without a store: %s", out)
+	}
+	if err := startMCPOn(st); err != nil {
+		t.Fatal(err)
+	}
+	if !(MCP{}).Status().Listening {
+		t.Fatal("not listening")
+	}
+	c, err := net.Dial("unix", mcpSocketPath(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	in := bufio.NewReader(c)
+	ask := func(line string) string {
+		t.Helper()
+		c.SetDeadline(time.Now().Add(5 * time.Second))
+		if _, err := c.Write([]byte(line + "\n")); err != nil {
+			t.Fatal(err)
+		}
+		out, err := in.ReadString('\n')
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if out := ask(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`); !strings.Contains(out, `"protocolVersion":"2025-06-18"`) {
+		t.Errorf("initialize: %s", out)
+	}
+	// A notification gets no answer: the next line read is the ping's.
+	c.Write([]byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}` + "\n"))
+	if out := ask(`{"jsonrpc":"2.0","id":"p","method":"ping"}`); out != `{"jsonrpc":"2.0","id":"p","result":{}}`+"\n" {
+		t.Errorf("ping: %q", out)
+	}
+	out := ask(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"save_todo","arguments":{"title":"买牛奶"}}}`)
+	if !strings.Contains(out, `\"title\": \"买牛奶\"`) || strings.Contains(out, "isError") {
+		t.Errorf("save_todo: %s", out)
+	}
+	todos, err := st.ListTodos(store.TodosAll)
+	if err != nil || len(todos) != 1 || todos[0].Title != "买牛奶" {
+		t.Errorf("store has %+v, %v", todos, err)
+	}
+}
 
 func TestMCPSocketPath(t *testing.T) {
 	short := mcpSocketPath("/Users/a/Library/Application Support/Daily Notebook")
