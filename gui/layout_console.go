@@ -400,6 +400,6 @@ func (a *App) focusExitMotion(b ui.Element) {
 // navTile is the selection of a place to go (a folder, a todo filter): a
 // neutral tile, its icon in the accent, so that the accent tint stays with
 // the item open in the page, the view's one primary.
-func (a *App) navTile(c *ui.Context, row ui.Element) {
-	a.selTileColor(c, row, "nav", Radius, a.P().Active, false)
+func (a *App) navTile(c *ui.Context, row ui.Element, list string) {
+	a.selTileColor(c, row, list, Radius, a.P().Active, false)
 }

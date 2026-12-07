@@ -143,7 +143,7 @@ func (a *App) settingsNavItem(c *ui.Context, id SettingsPage, label, icon string
 	a.fadeHover(b)
 	b.Children(func() {
 		if on && a.consoleMotion() {
-			a.selTile(c, b, "settings", Radius, false)
+			a.navTile(c, b, "settings")
 		}
 		ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		t := Txt(c, label, Fs, color).NoWrap()

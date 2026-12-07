@@ -307,7 +307,7 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
 		if active && a.consoleMotion() {
-			a.navTile(c, r)
+			a.navTile(c, r, "nav")
 		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)

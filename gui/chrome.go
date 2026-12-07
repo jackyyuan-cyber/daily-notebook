@@ -603,7 +603,7 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
 		if active && !drop && a.consoleMotion() {
-			a.navTile(c, r)
+			a.navTile(c, r, "nav")
 		}
 		if lead != nil {
 			lead(hovered)
