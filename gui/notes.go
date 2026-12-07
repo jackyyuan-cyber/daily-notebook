@@ -321,11 +321,14 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 	switch {
 	case picked:
 		r.Background(p.AccentSoft).InsetShadow(0, 0, 0, 1, p.AccentLine)
+	case active && a.consoleMotion():
+		// A tile sliding from row to row, its accent mark with it (selTile).
 	case active:
 		r.Background(p.Selected)
 	case r.Hovered():
 		r.Background(p.Hover)
 	}
+	a.fadeHover(r)
 	if n.Snippet != "" {
 		r.Tooltip(n.Snippet)
 	}
@@ -343,7 +346,10 @@ func (s *notesSection) row(c *ui.Context, notes []store.NoteSummary, i int, tree
 		r.ScrollIntoView()
 	}
 	r.Children(func() {
-		if active {
+		switch {
+		case active && a.consoleMotion():
+			a.selTile(c, "notes", RadiusSm, true)
+		case active:
 			ui.Box(c).Absolute().Left(0).Top(8).Bottom(8).Width(2).Radius(1).Background(p.Accent).PassThrough()
 		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {

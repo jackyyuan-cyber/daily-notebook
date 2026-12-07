@@ -42,6 +42,8 @@ func (a *App) IconBtn(c *ui.Context, icon, tip string, size float32) ui.Element 
 	if b.Pressed() {
 		b.Background(p.Active)
 	}
+	a.fadeHover(b)
+	color = a.fadeColor(b, "fg", color)
 	glyph := float32(15)
 	if size <= CtlSm {
 		glyph = 14
@@ -248,13 +250,26 @@ func (a *App) ListRow(c *ui.Context, active bool, children func()) ui.Element {
 	if a.Layout() == LayoutGlass {
 		r.Radius(RadiusLg)
 	}
+	console := a.consoleMotion()
 	switch {
+	case active && console:
+		// The console's selection is a tile sliding from row to row (selTile).
 	case active:
 		r.Background(p.Selected)
 	case r.Hovered():
 		r.Background(p.Hover)
 	}
-	r.Children(children)
+	if !console {
+		r.Children(children)
+		return r
+	}
+	a.fadeHover(r)
+	r.Children(func() {
+		if active {
+			a.selTile(c, "rows", Radius, false)
+		}
+		children()
+	})
 	return r
 }
 
@@ -271,6 +286,8 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 	case active && a.Layout() == LayoutGlass:
 		r.Background(p.GlassSel)
 		color, iconColor = p.Text, p.Accent
+	case active && a.consoleMotion():
+		color, iconColor = p.Text, p.Accent
 	case active:
 		r.Background(p.Selected)
 		color, iconColor = p.Text, p.Accent
@@ -278,7 +295,12 @@ func (a *App) NavItem(c *ui.Context, icon, label, count string, active bool) ui.
 		r.Background(p.Hover)
 		color = p.Text
 	}
+	a.fadeHover(r)
+	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
+		if active && a.consoleMotion() {
+			a.selTile(c, "nav", Radius, false)
+		}
 		if icon != "" {
 			ui.Icon(c, Icon(icon)).Size(15, 15).TextColor(iconColor)
 		}
@@ -308,6 +330,10 @@ func (a *App) Field(c *ui.Context, label string, control func()) ui.Element {
 // buttons along its bottom. It closes on Escape and a click outside.
 func (a *App) Dialog(c *ui.Context, open *bool, title string, width float32, body func(), buttons func()) {
 	p := a.P()
+	if a.consoleMotion() {
+		a.consoleDialog(c, open, title, width, body, buttons)
+		return
+	}
 	ui.Modal(c, open, func() {
 		ui.Column(c).Width(width).Gap(16).Children(func() {
 			if title != "" {

@@ -158,6 +158,10 @@ func (a *App) DocArea(c *ui.Context) {
 // docBar is the bar over the document: the tabs, and in the macOS layouts
 // what the console's title bar and status bar hold for it.
 func (a *App) docBar(c *ui.Context) {
+	if a.consoleMotion() {
+		a.consoleFold(c, "tabs", !a.Focus, false, TabsH, a.tabBar)
+		return
+	}
 	if a.Focus {
 		return
 	}

@@ -55,6 +55,8 @@ func (a *App) toolBtn(c *ui.Context, icon, tip string, s btnShape, on bool) ui.E
 	if on {
 		color = p.Accent
 	}
+	a.fadeHover(b)
+	color = a.fadeColor(b, "fg", color)
 	glyph := s.Glyph
 	if icon == "maximize-2" {
 		glyph-- // the focus button's symbol reads larger: 14 beside 15
@@ -344,37 +346,51 @@ func (a *App) docStateText() string {
 // ---------- Console: title bar, rail, status bar ----------
 
 // titleBar is the console's 36px strip: it clears the traffic lights, says
-// where you are and holds the command bar. Empty stretches drag the window.
+// where you are and holds the command bar, centered on the window. Empty
+// stretches drag the window.
 func (a *App) titleBar(c *ui.Context) {
 	p := a.P()
 	w, _ := c.Size()
 	doc := isDocSection(a.Section)
-	ui.Row(c).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, c.TitleBar().Right+8, 0, insetLeft(c, 4)+8).Gap(8).AlignItems(ui.Center).
-		Background(p.BgRail).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).DragWindow().Children(func() {
-		if a.toolBtn(c, "panel-left", "显示/隐藏列表  ⌘\\", shapeSm, false).Clicked() {
-			a.PanelCollapsed = !a.PanelCollapsed
-		}
-		a.crumbs(c, false)
-		a.envChip(c)
+	left := insetLeft(c, 4) + 8
+	// The command bar sits on the window's center line; what is left of it
+	// truncates before reaching it.
+	tw := min(440, max(240, w*0.36))
+	room := (w-tw)/2 - left - 12
+	bar := ui.Row(c.Key("titlebar")).Height(a.Layout().Titlebar()).Shrink(0).Padding(0, c.TitleBar().Right+8, 0, left).Gap(8).AlignItems(ui.Center).
+		Background(p.BgRail).BorderWidth(0, 0, 1, 0).BorderColor(p.Border).DragWindow()
+	bar.Children(func() {
+		ui.Row(c).MaxWidth(max(0, room)).MinWidth(0).Shrink(1).Gap(8).AlignItems(ui.Center).Children(func() {
+			if a.toolBtn(c, "panel-left", "显示/隐藏列表  ⌘\\", shapeSm, false).Clicked() {
+				a.PanelCollapsed = !a.PanelCollapsed
+			}
+			a.crumbs(c, false)
+			a.envChip(c)
+		})
 		ui.Spacer(c)
-		trig := ui.ButtonBase(c).Width(min(420, w*0.4)).Shrink(1).Height(CtlSm).Padding(0, 4, 0, 8).Gap(8).Radius(Radius).
-			Border(1, p.Border).Background(p.BgMain).Label("搜索或输入 > 执行命令")
+		trig := ui.ButtonBase(c.Key("cmdbar")).Absolute().Left((w-tw)/2).Top((a.Layout().Titlebar()-CtlSm)/2).Width(tw).Height(CtlSm).
+			Padding(0, 4, 0, 8).Gap(8).Radius(Radius).Border(1, p.Border).Background(p.BgMain).Label("搜索或输入 > 执行命令").Tooltip("搜索与命令  ⌘K")
+		trig.Transition(hoverFade)
 		color := p.Text3
-		if trig.Hovered() {
+		switch {
+		case trig.Pressed():
+			trig.BorderColor(p.BorderStrong).Background(mix(p.BgMain, p.Text, 0.97))
+			color = p.Text2
+		case trig.Hovered():
 			trig.BorderColor(p.BorderStrong)
 			color = p.Text2
 		}
+		color = trig.AnimateColor("fg", color, animHover)
 		trig.Children(func() {
 			ui.Icon(c, Icon("search")).Size(13, 13).TextColor(color)
 			Txt(c, "搜索或输入 > 执行命令", FsSm, color).SingleLine().Grow(1).MinWidth(0)
-			a.Kbd(c, "⌘K")
+			a.quietKbd(c, "⌘K").Margin(0, 4, 0, 0)
 		})
 		if trig.Clicked() {
 			a.SetSearchOpen(true, "", "")
 		}
-		ui.Spacer(c)
 		if doc {
-			a.splitFocusBtns(c, shapeSm)
+			ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() { a.splitFocusBtns(c, shapeSm) })
 		}
 	})
 }
@@ -405,35 +421,58 @@ var railModules = []struct {
 	{SecLedger, "记账", "wallet", "G L"},
 }
 
-// railBtn is .rail-btn: a 32px tile, tinted with the accent when on.
+// railBtn is .rail-btn: a 32px tile, tinted with the accent when on. The
+// tint of the module shown is one tile that slides from module to module.
 func (a *App) railBtn(c *ui.Context, icon, label, tip string, glyph float32, on bool) ui.Element {
+	return a.railBtnSel(c, icon, label, tip, glyph, on, on)
+}
+
+// railBtnSel is a railBtn whose tint is the sliding module tile (slide) or
+// its own (on without slide: settings, over whatever module is shown).
+func (a *App) railBtnSel(c *ui.Context, icon, label, tip string, glyph float32, on, slide bool) ui.Element {
 	p := a.P()
-	b := ui.ButtonBase(c).Size(32, 32).Shrink(0).Radius(Radius).Label(label).Tooltip(tip)
+	b := ui.ButtonBase(c).Size(32, 32).Shrink(0).Radius(Radius).Label(label).Tooltip(tip).Transition(hoverFade)
 	color := p.Text3
 	switch {
 	case on:
-		b.Background(p.AccentSoft)
 		color = p.Accent
+		if !slide {
+			b.Background(p.AccentSoft)
+		}
+	case b.Pressed():
+		b.Background(p.Active)
+		color = p.Text
 	case b.Hovered():
 		b.Background(p.Hover)
 		color = p.Text
 	}
-	b.Children(func() { ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color) })
+	color = b.AnimateColor("fg", color, animHover)
+	b.Children(func() {
+		if on && slide {
+			ui.Box(c.Key("rail-tile")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(Radius).Background(p.AccentSoft).PassThrough().ZIndex(-1).
+				Transition(ui.ElementTransition{Animation: &animSlide, Position: true, Size: true, Match: railTile{}})
+		}
+		ui.Icon(c, Icon(icon)).Size(glyph, glyph).TextColor(color)
+	})
 	return b
 }
+
+// railTile is the identity of the rail's sliding tint.
+type railTile struct{}
 
 // rail is the console's 44px strip of module icons on the far left.
 func (a *App) rail(c *ui.Context) {
 	p := a.P()
 	n := a.counts()
-	ui.Column(c).Width(RailW).Shrink(0).Padding(8, 0).Gap(2).AlignItems(ui.Center).Background(p.BgRail).
+	ui.Column(c.Key("rail")).Width(RailW).Shrink(0).Padding(8, 0).Gap(4).AlignItems(ui.Center).Background(p.BgRail).
 		BorderWidth(0, 1, 0, 0).BorderColor(p.Border).Children(func() {
 		for _, m := range railModules {
 			b := a.railBtn(c.Key(m.Sec), m.Icon, m.Label, m.Label+"  "+m.Keys, 18, a.Section == m.Sec)
 			if m.Sec == SecTodos && n.Todos > 0 {
 				b.Children(func() {
 					Mono(Txt(c, fmt.Sprint(n.Todos), 9, p.AccentText)).FontWeight(600).FixedLineHeight(14).TextAlign(ui.Center).
-						Absolute().Right(1).Top(2).MinWidth(14).Height(14).Padding(0, 3).Radius(7).Background(p.Accent).PassThrough()
+						Absolute().Right(1).Top(2).MinWidth(14).Height(14).Padding(0, 3).Radius(7).Background(p.Accent).PassThrough().
+						ContentTransition(ui.ContentTransition{Numeric: true})
 				})
 			}
 			if b.Clicked() {
@@ -445,18 +484,19 @@ func (a *App) rail(c *ui.Context) {
 			}
 		}
 		ui.Spacer(c)
-		if a.railBtn(c, "search", "搜索", "搜索与命令  ⌘K", 17, false).Clicked() {
+		if a.railBtn(c.Key("search"), "search", "搜索", "搜索与命令  ⌘K", 17, false).Clicked() {
 			a.SetSearchOpen(true, "", "")
 		}
-		trash := a.railBtn(c, "trash-2", "回收站", "回收站  G R（可把笔记拖到这里）", 17, a.Section == SecTrash)
+		trash := a.railBtn(c.Key("trash"), "trash-2", "回收站", "回收站  G R（可把笔记拖到这里）", 17, a.Section == SecTrash)
 		a.trashDrop(c, trash, false)
 		if trash.Clicked() {
 			a.Go(SecTrash)
 		}
-		if a.railBtn(c, themeIcon[a.Prefs.Theme], "切换外观", "外观："+themeLabel[a.Prefs.Theme]+"  ⌘⇧D", 17, false).Clicked() {
+		theme := a.railBtn(c.Key("theme"), themeIcon[a.Prefs.Theme], "切换外观", "外观："+themeLabel[a.Prefs.Theme]+"  ⌘⇧D", 17, false)
+		if theme.Clicked() {
 			a.cycleTheme()
 		}
-		if a.railBtn(c, "settings", "设置", "设置  ⌘,", 17, a.Settings != "").Clicked() {
+		if a.railBtnSel(c.Key("settings"), "settings", "设置", "设置  ⌘,", 17, a.Settings != "", false).Clicked() {
 			a.Settings = "general"
 		}
 	})
@@ -481,7 +521,7 @@ func (a *App) trashDrop(c *ui.Context, e ui.Element, mac bool) {
 // the document's count and save, updates).
 func (a *App) statusBar(c *ui.Context) {
 	p := a.P()
-	ui.Row(c).Height(StatusH).Shrink(0).Padding(0, 12).Gap(16).AlignItems(ui.Center).ClipX().
+	ui.Row(c.Key("statusbar")).Height(StatusH).Shrink(0).Padding(0, 12).Gap(16).AlignItems(ui.Center).ClipX().
 		Background(p.BgRail).BorderWidth(1, 0, 0, 0).BorderColor(p.Border).Children(func() {
 		a.syncStatus(c, false)
 		if isDocSection(a.Section) && a.Doc != nil {
@@ -541,6 +581,8 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 	case active && look.mac:
 		r.Background(a.macTone().Sel)
 		color, weight = p.Text, 500
+	case active && a.consoleMotion():
+		color, iconColor, weight = p.Text, p.Accent, 500
 	case active:
 		r.Background(p.Selected)
 		color, iconColor, weight = p.Text, p.Accent, 500
@@ -550,7 +592,12 @@ func (a *App) navRow(c *ui.Context, look navLook, icon, label string, active, dr
 		r.Background(p.Hover)
 		color = p.Text
 	}
+	a.fadeHover(r)
+	color, iconColor = a.fadeColor(r, "fg", color), a.fadeColor(r, "icon", iconColor)
 	r.Children(func() {
+		if active && !drop && a.consoleMotion() {
+			a.selTile(c, "nav", Radius, false)
+		}
 		if lead != nil {
 			lead(hovered)
 		}

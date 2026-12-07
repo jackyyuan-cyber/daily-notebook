@@ -26,14 +26,14 @@ func (a *App) frame(c *ui.Context) {
 		root.Background(p.BgMain)
 	}
 	root.Children(func() {
-		if layout == LayoutConsole && !a.Focus {
-			a.titleBar(c)
+		if layout == LayoutConsole {
+			a.consoleFold(c, "titlebar", !a.Focus, false, LayoutConsole.Titlebar(), a.titleBar)
 		}
 		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 			a.workspace(c)
 		})
-		if layout == LayoutConsole && !a.Focus {
-			a.statusBar(c)
+		if layout == LayoutConsole {
+			a.consoleFold(c, "statusbar", !a.Focus, false, StatusH, a.statusBar)
 		}
 	})
 	if a.Focus {
@@ -46,9 +46,7 @@ func (a *App) workspace(c *ui.Context) {
 	off := a.PanelCollapsed || a.Focus
 	switch layout {
 	case LayoutConsole:
-		if !a.Focus {
-			a.rail(c)
-		}
+		a.consoleFold(c, "rail", !a.Focus, true, RailW, a.rail)
 	case LayoutGlass:
 		a.glassDock(c, off)
 	default:
@@ -56,6 +54,11 @@ func (a *App) workspace(c *ui.Context) {
 	}
 	if layout.Mac() && !off {
 		a.resizer(c, "side", &a.Prefs.SideW, 180, 360)
+	}
+	if layout == LayoutConsole {
+		a.consoleList(c, off)
+		a.consolePage(c)
+		return
 	}
 	if layout == LayoutMail {
 		ui.Column(c).Grow(1).MinWidth(0).Background(a.P().BgMain).AlignItems(ui.Stretch).Children(func() {

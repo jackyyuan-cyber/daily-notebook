@@ -110,6 +110,7 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 	case hovered:
 		color = p.Text2
 	}
+	color = a.fadeColor(tab, "fg", color)
 	iconColor := color
 	showX := hovered || on
 	switch layout {
@@ -140,14 +141,7 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			tab.Background(p.Hover)
 		}
 	default:
-		tab.Shrink(0).MinWidth(96).MaxWidth(220).Padding(0, 6, 0, 12).BorderWidth(0, 1, 1, 0).BorderColor(p.Border)
-		switch {
-		case on:
-			// The active tab opens into the page: its top edge glows, its floor is gone.
-			tab.Background(p.BgMain).BorderWidth(0, 1, 0, 0)
-		case hovered:
-			tab.Background(p.Hover)
-		}
+		a.consoleTab(c, tab, t, on, hovered)
 	}
 	if _, over := ui.DragOver[tabDrag](tab); over {
 		tab.InsetShadow(2, 0, 0, 0, p.Accent)
@@ -175,7 +169,7 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 	})
 	tab.Children(func() {
 		if on && layout == LayoutConsole {
-			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(2).Background(p.Accent).PassThrough()
+			a.consoleTabMark(c)
 		}
 		icon := "calendar-days"
 		if t.IsNote() {
@@ -198,7 +192,10 @@ func (a *App) docTab(c *ui.Context, i int, t Tab) (action func()) {
 			// Close sits at the tab's leading edge, as in Safari.
 			x.Absolute().Left(6).Top(7)
 		}
-		if !showX {
+		if layout == LayoutConsole {
+			x.Opacity(x.AnimateTo("shown", map[bool]float32{true: 1, false: 0}[showX], animHover))
+			xColor = x.AnimateColor("fg", xColor, animHover)
+		} else if !showX {
 			x.Opacity(0)
 		}
 		x.Children(func() { ui.Icon(c, Icon("x")).Size(12, 12).TextColor(xColor) })

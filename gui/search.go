@@ -238,6 +238,7 @@ func (a *App) searchPalette(c *ui.Context) {
 			panel := ui.Column(c).Width(min(600, w-48)).MaxHeight(h*0.6).Radius(RadiusLg).Background(p.Surface).
 				Border(1, p.BorderStrong).Clip().AlignItems(ui.Stretch).Role(ui.RoleDialog).Label("搜索")
 			p.ShadowLg.Apply(panel)
+			a.overlayMotion(c, back, panel)
 			panel.Children(func() {
 				a.paletteInput(c, st, cmdMode, forSplit)
 				ui.Scroll(c).Shrink(1).MinHeight(0).Padding(4).Children(func() {
