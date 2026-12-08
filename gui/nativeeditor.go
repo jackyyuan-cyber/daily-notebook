@@ -58,6 +58,7 @@ type nativeDoc struct {
 	focusTitle          bool // a new note: the caret starts in its title
 	trashed             bool // moved to the trash, not left empty
 	slash               slashState
+	ask                 *mdAsk           // the question about Markdown files on their way in
 	headings            []outlineHeading // the outline's, read at headingsAt
 	headingsAt          uint64
 	langs               []string // the code's languages by paragraph, read at langsAt
@@ -437,9 +438,9 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 			if !nd.journal && note != nil {
 				page.ContextMenu(func(m *ui.Menu) { a.nativeViewItems(m, nd, note) })
 			}
-			// Pictures dropped from Finder go in at the caret.
+			// Files dropped from Finder go in at the caret.
 			if files := page.DroppedFiles(); files != nil {
-				a.dropFiles(nd, files)
+				a.putFiles(nd, files)
 			}
 			// The text's column as the pane has it, which the pictures are
 			// sized to: those an edit of the app's put in, as one picked or
@@ -485,7 +486,9 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				opts := a.nativeOptions()
 				opts.Theme.Padding = [2]float32{side, 0}
 				opts.NoScrollbar = true
-				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool { return nd.slash.key(nd.rt, key, mods) }
+				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
+					return a.askKey(nd, key, mods) || nd.slash.key(nd.rt, key, mods)
+				}
 				opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd, note) }
 				svc := c.Services()
 				opts.OnCommand = func(name string) bool {
@@ -532,8 +535,15 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 					if ed.Changed() {
 						a.nativeChanged(c, nd, false)
 					}
-					if ed.Focused() {
-						a.nativeSlash(c, nd, shownTop, shownBottom)
+					// The question about Markdown files goes as the text is
+					// typed in, and its files with it.
+					if nd.ask != nil && ed.Changed() {
+						nd.ask = nil
+					}
+					if nd.ask != nil {
+						a.nativeAsk(c, nd, box, shownTop, shownBottom, side)
+					} else if ed.Focused() || nd.slash.over {
+						a.nativeSlash(c, nd, box, shownTop, shownBottom)
 					}
 					a.revealCaret(nd, ed.Focused(), shownTop, viewH)
 					if nd.slash.picked {
@@ -543,6 +553,10 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 					if nd.slash.image {
 						nd.slash.image = false
 						a.pickImages(nd)
+					}
+					if nd.slash.file {
+						nd.slash.file = false
+						a.pickFiles(nd)
 					}
 					// Pictures come with edits too, as a paste or an undo.
 					a.refreshImages(c, nd)

@@ -26,6 +26,7 @@ func init() {
 	cell := [][2]any{{"colspan", 1.0}, {"rowspan", 1.0}, {"colwidth", nil}, {"align", nil}}
 	defaults["tableCell"], defaults["tableHeader"] = cell, cell
 	defaults["htmlBlock"] = [][2]any{{"code", ""}, {"editing", false}, {"collapsed", false}}
+	defaults["attachment"] = [][2]any{{"media", nil}, {"file", nil}, {"name", ""}, {"size", 0.0}, {"mime", ""}, {"uploadKey", nil}}
 }
 
 // ParseTable opens raw, a table block, as cells of text.
@@ -210,6 +211,15 @@ func WithHTMLCode(raw json.RawMessage, code string) json.RawMessage {
 func NewImage(attachment, alt string, width, height int64) json.RawMessage {
 	return encode(node{Type: "image", Attrs: withDefaults("image", map[string]any{
 		"attachment": attachment, "alt": alt, "width": float64(width), "height": float64(height),
+	})})
+}
+
+// NewAttachment is the page's attachment block of a file kept as it is: its
+// media row and the file's name in the media folder, the name it had, its
+// size in bytes and its type.
+func NewAttachment(media, file, name string, size int64, mime string) json.RawMessage {
+	return encode(node{Type: "attachment", Attrs: withDefaults("attachment", map[string]any{
+		"media": media, "file": file, "name": name, "size": float64(size), "mime": mime,
 	})})
 }
 

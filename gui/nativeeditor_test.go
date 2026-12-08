@@ -9,7 +9,10 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -966,8 +969,25 @@ func TestHTMLFrame(t *testing.T) {
 	}
 }
 
-// fakeFiles records what the cards' buttons ask of the stored files.
-type fakeFiles struct{ calls []string }
+// fakeFiles records what the cards' buttons ask of the stored files, and
+// stands for the system's panel and the media folder for files going in.
+type fakeFiles struct {
+	calls []string
+	pick  []string
+	n     int
+}
+
+func (f *fakeFiles) Pick(context.Context) ([]string, error) { return f.pick, nil }
+func (f *fakeFiles) Import(_ context.Context, path string) (StoredFile, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return StoredFile{}, err
+	}
+	f.n++
+	id := "m" + strconv.Itoa(f.n)
+	f.calls = append(f.calls, "import "+filepath.Base(path))
+	return StoredFile{ID: id, File: id + filepath.Ext(path), Size: info.Size()}, nil
+}
 
 func (f *fakeFiles) QuickLook(_ context.Context, file, name string) error {
 	f.calls = append(f.calls, "look "+file+" "+name)
@@ -1142,5 +1162,63 @@ func TestNativeEditorScroll(t *testing.T) {
 	caret, ok := tt.TextCaret()
 	if !ok || caret.Y < 52 || caret.Y+caret.H > 820 {
 		t.Fatalf("typed at the end, the caret is at %+v (%v), the page at %v", caret, ok, nd.scroll.Y)
+	}
+}
+
+// TestNativeSlashClick: an item of the / menu takes a click, in the text
+// and under its last line, where the menu reaches past the editor; and the
+// text goes on taking the keys.
+func TestNativeSlashClick(t *testing.T) {
+	nativeOn(t)
+	a := newTestApp(t, "light")
+	id, _ := a.Store.CreateNote(store.NewNote{Title: "菜单"})
+	a.Go(SecNotes)
+	a.OpenNote(id, false)
+	tt := newTester(a)
+	tt.Frame()
+	clickAccess(t, tt, "正文")
+	nd := a.nativeDocs()["note:"+id]
+	pick := func(what, item string, low bool) richtext.ParagraphStyle {
+		t.Helper()
+		tt.Type("/")
+		tt.Frame()
+		tt.Frame()
+		row, ed := mustAccess(t, tt, item), mustAccess(t, tt, "正文")
+		if under := row.Y >= ed.Y+ed.H; under != low {
+			t.Fatalf("%s: %s at %+v, the text at %+v", what, item, row, ed)
+		}
+		tt.Image()
+		snapshot(t, tt, "native-slash-"+what)
+		tt.Move(row.X+row.W/2, row.Y+row.H/2)
+		tt.Frame()
+		tt.ClickAt(row.X+row.W/2, row.Y+row.H/2)
+		tt.Frame()
+		tt.Frame()
+		if _, ok := tt.Access(item); ok {
+			t.Fatalf("%s: the menu stays after a click on %s", what, item)
+		}
+		_, caret := nd.rt.Selection()
+		return nd.rt.Text().ParagraphStyleAt(caret)
+	}
+	if st := pick("first", "一级标题", false); st.Heading != 1 {
+		t.Fatalf("in the text: %+v", st)
+	}
+	tt.Type("第一行")
+	for range 3 {
+		tt.Key(0, ui.KeyEnter)
+		tt.Type("行")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if st := pick("low", "引用", true); !st.Quote || st.Heading != 0 {
+		t.Fatalf("under the text: %+v", st)
+	}
+	tt.Type("引文")
+	tt.Frame()
+	pause(tt)
+	n, _ := a.Store.GetNote(id)
+	if !strings.Contains(n.Content, `{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"第一行"}]}`) ||
+		!strings.Contains(n.Content, `{"type":"blockquote","content":[{"type":"paragraph","content":[{"type":"text","text":"引文"}]}]}`) ||
+		strings.Contains(n.Content, "/") {
+		t.Errorf("saved %s", n.Content)
 	}
 }

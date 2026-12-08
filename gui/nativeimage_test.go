@@ -407,7 +407,7 @@ func TestNativeImageAdd(t *testing.T) {
 	}
 	tt.Frame()
 	tt.Frame()
-	if !tt.HasText("暂时只支持插入图片") {
-		t.Errorf("no word about a file that is no picture: %q", tt.Texts())
+	if !tt.HasText("这种文件暂时要在网页编辑器中插入") {
+		t.Errorf("no word about a file that is the page's: %q", tt.Texts())
 	}
 }

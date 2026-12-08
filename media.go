@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 
+	"daily-notebook/gui"
+
 	"github.com/egoist/mygo"
 )
 
@@ -154,6 +156,42 @@ func (m *Media) Finish(id string) (MediaFile, error) {
 		return MediaFile{}, err
 	}
 	return MediaFile{ID: id, File: file, Size: u.size}, nil
+}
+
+// importFile copies the file at path into dir under a new ID, keeping its
+// extension, with the limits of an import by the page.
+func importFile(dir, path string) (gui.StoredFile, error) {
+	info, err := os.Stat(path)
+	switch {
+	case err != nil:
+		return gui.StoredFile{}, err
+	case info.IsDir():
+		return gui.StoredFile{}, errors.New("这是一个文件夹")
+	case info.Size() <= 0:
+		return gui.StoredFile{}, errors.New("文件为空")
+	case info.Size() > MaxMediaSize:
+		return gui.StoredFile{}, fmt.Errorf("文件超过 %d MB 上限", MaxMediaSize>>20)
+	}
+	tmp, err := os.CreateTemp(dir, ".import-*")
+	if err != nil {
+		return gui.StoredFile{}, err
+	}
+	tmp.Close()
+	id := randomID()
+	file := id + "." + extOf(path)
+	if err = copyFile(path, tmp.Name()); err == nil {
+		err = os.Rename(tmp.Name(), filepath.Join(dir, file))
+	}
+	if err != nil {
+		_ = os.Remove(tmp.Name())
+		return gui.StoredFile{}, err
+	}
+	// What was copied, should the file have changed meanwhile.
+	size := info.Size()
+	if st, err := os.Stat(filepath.Join(dir, file)); err == nil {
+		size = st.Size()
+	}
+	return gui.StoredFile{ID: id, File: file, Size: size}, nil
 }
 
 // Abort drops an unfinished import.

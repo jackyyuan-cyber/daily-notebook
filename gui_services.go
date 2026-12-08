@@ -9,13 +9,15 @@ import (
 
 	"daily-notebook/gui"
 	"daily-notebook/internal/sharer"
+
+	"github.com/egoist/mygo"
 )
 
 // guiServices are the services the views ask Services.Get for.
 func guiServices(cloud *Cloud, media *Media, shares func() sharer.ShareService, assistant *Assistant) map[string]any {
 	return map[string]any{
 		"cloud":     cloudAPI{cloud},
-		"files":     media,
+		"files":     filesAPI{media},
 		"images":    Images{},
 		"updates":   updatesAPI{},
 		"mcp":       mcpAPI{},
@@ -25,7 +27,33 @@ func guiServices(cloud *Cloud, media *Media, shares func() sharer.ShareService, 
 	}
 }
 
-var _ gui.FilesAPI = (*Media)(nil)
+// filesAPI is Media as the native editor sees it: the stored originals'
+// Quick Look, open and save as, which the page has too, and, for files on
+// their way into a note, the system's panel and a copy into the media
+// folder. These two take paths on this Mac, so they are here and not
+// Media's: the page, which Media's exported methods are bound for
+// (mygo.Bind), has no call to copy a file it names.
+type filesAPI struct{ *Media }
+
+var _ gui.FilesAPI = filesAPI{}
+
+// Pick asks for files to put in a note; none when cancelled.
+func (filesAPI) Pick(ctx context.Context) ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:   mygo.CallerWindow(ctx),
+		Title:    "选择文件",
+		Multiple: true,
+	})
+}
+
+// Import copies the file at path into the media folder.
+func (filesAPI) Import(_ context.Context, path string) (gui.StoredFile, error) {
+	dir, err := mediaDir()
+	if err != nil {
+		return gui.StoredFile{}, err
+	}
+	return importFile(dir, path)
+}
 
 type cloudAPI struct{ c *Cloud }
 

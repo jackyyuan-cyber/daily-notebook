@@ -13,8 +13,8 @@ import (
 // of a line or after a space opens a list of blocks under the caret, which
 // what is typed after it filters; the arrows move in it, Enter or Tab
 // turns the paragraph into the block, Escape closes it. The blocks are
-// those the native editor edits, tables and pictures among them; videos
-// and files stay the page's.
+// those the native editor edits, tables and pictures among them, and files
+// (nativefiles.go); videos stay the page's.
 
 // slashItem is a block of the menu: its title, the Markdown that types it,
 // the words (and pinyin) it is found by, and what it does to the paragraph.
@@ -45,8 +45,9 @@ var slashItems = []slashItem{
 	{"有序列表", "1.", "ordered number list ol liebiao", "list-ordered", slashBlock(func(p *richtext.ParagraphStyle) { p.List = richtext.Numbers })},
 	{"引用", ">", "quote blockquote yinyong", "quote", slashBlock(func(p *richtext.ParagraphStyle) { p.Quote = true })},
 	{"代码块", "```", "code block daima", "code", slashBlock(func(p *richtext.ParagraphStyle) { p.CodeBlock = true })},
-	{"图片", "", "image picture photo tupian zhaopian", "image", nil}, // pickImages
-	{"表格", "", "table biaoge grid", "table-2", nil},                 // insertTable
+	{"图片", "", "image picture photo tupian zhaopian", "image", nil},            // pickImages
+	{"文件", "", "file attachment markdown md wenjian fujian", "paperclip", nil}, // pickFiles
+	{"表格", "", "table biaoge grid", "table-2", nil},                            // insertTable
 	{"今天日期", "", "date today riqi jintian", "calendar-days", func(d *richtext.Document) { d.InsertText(longDate(time.Now()) + " ") }},
 	{"当前时间", "", "time now shijian", "clock", func(d *richtext.Document) { d.InsertText(time.Now().Format("15:04") + " ") }},
 }
@@ -82,6 +83,8 @@ type slashState struct {
 	picked    bool   // an item changed the document, which Changed doesn't report
 	table     int    // a table the menu put in, where it is plus 1, to edit its first cell
 	image     bool   // 图片 was picked: ask for pictures
+	file      bool   // 文件 was picked: ask for files
+	over      bool   // the pointer is on the menu: a press there, which takes the keyboard from the text, is still the menu's
 }
 
 // slashAt finds the "/" the caret is typing after: in the caret's
@@ -142,6 +145,8 @@ func (s *slashState) pick(d *richtext.Document, it slashItem) {
 		it.run(d)
 	case it.title == "图片":
 		s.image = true
+	case it.title == "文件":
+		s.file = true
 	default:
 		s.table = insertTable(d) + 1
 	}
@@ -178,13 +183,16 @@ func (s *slashState) key(d *richtext.Document, key ui.Key, mods ui.Modifiers) bo
 }
 
 // nativeSlash draws the menu under the caret, or above it when it would
-// go out of the pane, in the box holding the editor: the pane shows the
-// box from top to bottom, in the box's coordinates.
-func (a *App) nativeSlash(c *ui.Context, nd *nativeDoc, top, bottom float32) {
+// go out of the pane, over the window: under the last lines of a note it
+// reaches past the editor, where an element of the editor's box would get
+// no pointer. box holds the editor, which the pane shows from top to
+// bottom, in the box's coordinates.
+func (a *App) nativeSlash(c *ui.Context, nd *nativeDoc, box ui.Element, top, bottom float32) {
 	p := a.P()
 	s := &nd.slash
 	caret, ok := nd.rt.CaretRect()
 	if !ok || !s.update(nd.rt) {
+		s.over = false
 		return
 	}
 	items := slashMatches(s.query)
@@ -194,38 +202,42 @@ func (a *App) nativeSlash(c *ui.Context, nd *nativeDoc, top, bottom float32) {
 	if at+h > bottom && caret.Y-6-h >= top {
 		at = caret.Y - 6 - h
 	}
-	list := ui.Scroll(c.Key("slash")).Absolute().Left(caret.X).Top(at).Width(220).MaxHeight(maxH).Padding(4).
-		Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong).ZIndex(5).Label("插入")
-	p.Shadow.Apply(list).Children(func() {
-		ui.Column(c).AlignItems(ui.Stretch).Children(func() {
-			for i, it := range items {
-				active := i == s.index
-				row := ui.Row(c.Key(it.title)).Height(rowH-4).Padding(0, 8).Gap(8).Radius(RadiusSm).AlignItems(ui.Center).
-					Cursor(ui.CursorPointer).Label(it.title)
-				if active {
-					row.Background(p.Active)
-				}
-				row.Children(func() {
-					ui.Icon(c, Icon(it.icon)).Size(15, 15).TextColor(p.Text2).Shrink(0)
-					Txt(c, it.title, Fs, p.Text).NoWrap()
-					ui.Spacer(c)
-					if it.hint != "" {
-						Txt(c, it.hint, FsXs, p.Text3).NoWrap()
+	origin := box.Bounds()
+	ui.Overlay(c, func() {
+		list := ui.Scroll(c.Key("slash")).Absolute().Left(origin.X+caret.X).Top(origin.Y+at).Width(220).MaxHeight(maxH).Padding(4).
+			Radius(RadiusLg).Background(p.Surface).Border(1, p.BorderStrong).Label("插入")
+		p.Shadow.Apply(list).Children(func() {
+			ui.Column(c).AlignItems(ui.Stretch).Children(func() {
+				for i, it := range items {
+					active := i == s.index
+					row := ui.Row(c.Key(it.title)).Height(rowH-4).Padding(0, 8).Gap(8).Radius(RadiusSm).AlignItems(ui.Center).
+						Cursor(ui.CursorPointer).Label(it.title)
+					if active {
+						row.Background(p.Active)
 					}
-				})
-				if row.Hovered() && !active {
-					s.index = i
-					c.Invalidate()
+					row.Children(func() {
+						ui.Icon(c, Icon(it.icon)).Size(15, 15).TextColor(p.Text2).Shrink(0)
+						Txt(c, it.title, Fs, p.Text).NoWrap()
+						ui.Spacer(c)
+						if it.hint != "" {
+							Txt(c, it.hint, FsXs, p.Text3).NoWrap()
+						}
+					})
+					if row.Hovered() && !active {
+						s.index = i
+						c.Invalidate()
+					}
+					if active && s.scroll {
+						row.ScrollIntoView()
+						s.scroll = false
+					}
+					if row.Clicked() {
+						s.pick(nd.rt, it)
+						nd.focusText = true
+					}
 				}
-				if active && s.scroll {
-					row.ScrollIntoView()
-					s.scroll = false
-				}
-				if row.Clicked() {
-					s.pick(nd.rt, it)
-					nd.focusText = true
-				}
-			}
+			})
 		})
+		s.over = list.Hovered()
 	})
 }

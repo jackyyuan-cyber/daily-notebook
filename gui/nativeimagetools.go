@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"daily-notebook/internal/mcptools"
 	"daily-notebook/internal/richdoc"
 
 	"github.com/egoist/mygo/transfer"
@@ -28,7 +27,8 @@ import (
 // at it large (a double click does too), copy it, save it and delete it,
 // and its right edge to drag it wider or narrower; the same in its context
 // menu, with widths to pick. Pictures come in from the "/" menu, pasted, or
-// dropped from Finder, stored as the page stores them (lib/images.ts).
+// dropped from Finder (nativefiles.go), stored as the page stores them
+// (lib/images.ts).
 
 // ImagesAPI is what the pictures need outside the window, as package
 // main's Images: the system's panels to pick pictures and to save one, and
@@ -497,15 +497,12 @@ func (a *App) addPictures(nd *nativeDoc, read func() ([]newPicture, error)) {
 		pics, err := read()
 		var blocks []richtext.Paragraph
 		for _, pic := range pics {
-			in, perr := mcptools.PrepareImage(pic.mime, pic.data)
-			if perr == nil {
-				var id string
-				if id, perr = a.Store.SaveAttachment(in); perr == nil {
-					blocks = append(blocks, richdoc.Carry(richdoc.NewImage(id, pic.name, in.Width, in.Height)))
-					continue
-				}
+			block, perr := a.storePicture(pic)
+			if perr != nil {
+				err = perr
+				continue
 			}
-			err = errors.New("无法读取图片「" + pic.name + "」")
+			blocks = append(blocks, block)
 		}
 		a.Update(func() {
 			if err != nil {
@@ -514,11 +511,9 @@ func (a *App) addPictures(nd *nativeDoc, read func() ([]newPicture, error)) {
 			if len(blocks) == 0 {
 				return
 			}
-			for _, open := range a.nativeDocs() {
-				if open == nd {
-					insertBlocks(nd.rt, blocks...)
-					a.nativeEdited(nd)
-				}
+			if a.nativeOpen(nd) {
+				insertBlocks(nd.rt, blocks...)
+				a.nativeEdited(nd)
 			}
 		})
 	}
@@ -555,8 +550,10 @@ func insertBlocks(d *richtext.Document, blocks ...richtext.Paragraph) int {
 			at = end + 1
 		}
 		// Lines inserted take the style of the line they go into: the
-		// pictures' and the one after them are plain.
+		// pictures' and the one after them are plain. The one after is
+		// named alone, as a range leaves out a line it only reaches.
 		e.FormatParagraphs(at, at+2*n, plainPara)
+		e.FormatParagraphs(at+2*n, at+2*n, plainPara)
 		e.Select(at+2*n, at+2*n)
 	})
 	return at
@@ -579,42 +576,18 @@ func (a *App) pickImages(nd *nativeDoc) {
 	})
 }
 
-// dropFiles puts the pictures among files dropped on the page in the
-// document; the page's other files, as videos, stay the page's.
-func (a *App) dropFiles(nd *nativeDoc, paths []string) {
-	var pics []string
-	for _, p := range paths {
-		if imageFile(p) {
-			pics = append(pics, p)
-		}
-	}
-	if len(pics) == 0 {
-		a.Toast("暂时只支持插入图片")
-		return
-	}
-	a.addPictures(nd, func() ([]newPicture, error) { return readPictures(pics) })
-}
-
 // pasteImage pastes a picture on the clipboard, a screenshot or one copied
-// from another app, or picture files copied in Finder, reporting whether it
-// did; false leaves the paste to the editor. Text that comes with a
-// picture of it, as a spreadsheet's cells, pastes as text.
+// from another app, or files copied in Finder, which go in as files dropped
+// do (nativefiles.go), reporting whether it did; false leaves the paste to
+// the editor. Text that comes with a picture of it, as a spreadsheet's
+// cells, pastes as text.
 func (a *App) pasteImage(svc ui.Services, nd *nativeDoc) bool {
 	d := svc.ReadClipboardData(richtext.Format, transfer.FileList, transfer.PNG, transfer.Text)
 	if b, err := d.Read(richtext.Format); err == nil && len(b) > 0 {
 		return false
 	}
 	if files, err := d.Files(); err == nil && len(files) > 0 {
-		var pics []string
-		for _, f := range files {
-			if imageFile(f) {
-				pics = append(pics, f)
-			}
-		}
-		if len(pics) == 0 {
-			return false
-		}
-		a.addPictures(nd, func() ([]newPicture, error) { return readPictures(pics) })
+		a.putFiles(nd, files)
 		return true
 	}
 	data, err := d.Read(transfer.PNG)

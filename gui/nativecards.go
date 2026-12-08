@@ -205,11 +205,15 @@ func (s *cardSpot) buttonAt(x, y float32) int {
 }
 
 // FilesAPI opens and saves the stored originals of files, as package
-// main's Media does for the page.
+// main's Media does for the page; and, for files going into a note
+// (nativefiles.go), asks for them with the system's panel and copies one
+// into the media folder.
 type FilesAPI interface {
 	QuickLook(ctx context.Context, file, name string) error
 	OpenCopy(ctx context.Context, file, name string) error
 	SaveAs(ctx context.Context, file, name string) (string, error)
+	Pick(ctx context.Context) ([]string, error)
+	Import(ctx context.Context, path string) (StoredFile, error)
 }
 
 func (a *App) filesAPI() FilesAPI { return svcOf[FilesAPI](a, "files") }
