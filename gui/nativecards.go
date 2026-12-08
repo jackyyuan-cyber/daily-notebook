@@ -162,6 +162,10 @@ func fileSize(n float64) string {
 // the border.
 const nativeCardH = 50
 
+// nativeRuleH is a rule's height: .prose hr, a line with 1.6em of room
+// around it.
+const nativeRuleH = 2 * 1.6 * FsLg
+
 // cardSpot is a card as last drawn, in window DIPs, with its buttons, which
 // a click on the card runs where it lands.
 type cardSpot struct {
@@ -289,7 +293,11 @@ func (a *App) cardButtons(nd *nativeDoc, att *richtext.Attachment, typ string, c
 // text's column of textW, and forgets the cards t no longer holds: one an
 // edit replaced comes back with an undo, and gets its look again then.
 func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
+	if textW <= 0 {
+		textW = a.blockW(nd)
+	}
 	present := map[*richtext.Attachment]bool{}
+	nd.rules = nd.rules[:0]
 	for _, p := range t.Paragraphs() {
 		raw, ok := richdoc.Carried(p)
 		if !ok {
@@ -301,12 +309,13 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 			continue
 		}
 		if typ == "horizontalRule" {
+			nd.rules = append(nd.rules, att)
 			if att.Draw == nil {
-				// .prose hr: a line with 1.6em of room around it.
-				att.Name, att.Width, att.Height = "分割线", textW, 2*1.6*FsLg
+				att.Name, att.Width, att.Height = "分割线", textW, nativeRuleH
 				att.Draw = func(pt *ui.Painter, r ui.Rect) {
 					pt.Fill(ui.Rect{X: r.X, Y: r.Y + r.H/2, W: r.W, H: 1}, a.P().Border, 0)
 				}
+				nd.spansGen++ // laid out again, if the text has it already
 			}
 			continue
 		}
@@ -324,8 +333,10 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 		nd.spots[att], present[att] = spot, true
 		att.Draw = func(pt *ui.Painter, r ui.Rect) {
 			spot.rect, spot.shown = r, true
+			a.noteRoom(nd, att, r)
 			a.drawCard(pt, r, cd, spot)
 		}
+		nd.spansGen++ // laid out again, if the text has it already
 	}
 	for att := range nd.spots {
 		if !present[att] {

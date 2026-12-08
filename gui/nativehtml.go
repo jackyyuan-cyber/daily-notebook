@@ -74,7 +74,7 @@ func (a *App) saveHTML(c *ui.Context, nd *nativeDoc) {
 		e.Replace(at, at+1, richtext.TextOf(para))
 		e.Select(anchor, caret)
 	})
-	a.nativeCards(nd, nd.rt.Text(), nativeTextW(a.WideDoc))
+	a.nativeCards(nd, nd.rt.Text(), a.blockW(nd))
 	a.nativeChanged(c, nd, false)
 }
 

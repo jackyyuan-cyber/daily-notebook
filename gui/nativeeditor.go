@@ -65,7 +65,9 @@ type nativeDoc struct {
 	spansGen            int
 	pasted              *nativePasted // the last paste as Markdown, which the toast takes back
 	tables              map[*richtext.Attachment]*nativeTable
-	tablesAt            uint64                             // the version the tables were looked for in
+	tablesAt            uint64                             // the version the tables, cards and rules were looked for in
+	rules               []*richtext.Attachment             // the rules of the text
+	rooms               map[*richtext.Attachment]blockRoom // the blocks in lines narrower than the column
 	cell                *cellEdit                          // the cell being edited
 	hover               *tableCell                         // the cell under the pointer
 	spots               map[*richtext.Attachment]*cardSpot // the HTML blocks' cards, which a click opens
@@ -152,6 +154,9 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		content, title = note.Content, note.Title
 	}
 	textW := nativeTextW(d.Wide)
+	if nd != nil && nd.colW > 0 {
+		textW = nd.colW // the column as the pane has it
+	}
 	if nd == nil {
 		doc := richdoc.Parse(content)
 		if pageOnly(doc.Text) {
@@ -184,8 +189,8 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		nd.pics, nd.pic = nil, picTools{}
 		a.nativeImages(nd, doc.Text, textW)
 		keepBitmaps(was, nd.images)
-		a.nativeCards(nd, doc.Text, textW)
 		nd.tables, nd.cell, nd.spots, nd.html = nil, nil, nil, nil
+		a.nativeCards(nd, doc.Text, textW)
 		a.nativeTables(nd, doc.Text, textW)
 		nd.rt.SetText(doc.Text)
 	}
@@ -210,13 +215,111 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 	return true
 }
 
-// nativeTextW is the width of the text's column, which pictures and cards
-// are sized to: the page's 720, or 1120 in 宽版, less its padding.
+// nativeTextW is the width of the text's column at its widest: the page's
+// 720, or 1120 in 宽版, less its padding. A pane narrower than that has a
+// narrower column (nativeDoc.colW), which pictures, cards and tables are
+// sized to.
 func nativeTextW(wide bool) float32 {
 	if wide {
 		return 1120 - 96
 	}
 	return 720 - 96
+}
+
+// blockW is the width the document's cards and tables are sized to: the
+// text's column as the pane has it, or at its widest until a pane shows it.
+func (a *App) blockW(nd *nativeDoc) float32 {
+	if nd.colW > 0 {
+		return nd.colW
+	}
+	return nativeTextW(a.WideDoc)
+}
+
+// refreshBlocks looks for the tables, cards and rules again when the text
+// changed, as by a paste, an undo or the / menu, and sizes them all to the
+// pane's column.
+func (a *App) refreshBlocks(nd *nativeDoc) {
+	if v := nd.rt.Version(); v != nd.tablesAt {
+		nd.tablesAt = v
+		a.nativeTables(nd, nd.rt.Text(), nd.colW)
+		a.nativeCards(nd, nd.rt.Text(), nd.colW)
+		for att := range nd.rooms {
+			if nd.spots[att] == nil && nd.tables[att] == nil {
+				delete(nd.rooms, att)
+			}
+		}
+	}
+	a.sizeBlocks(nd, nd.colW)
+}
+
+// blockRoom is the width the editor had for a block in a line narrower than
+// the column of colW, as one in a quote or a list.
+type blockRoom struct{ w, colW float32 }
+
+// noteRoom is told the box r a card or a table was drawn in: one narrower
+// than the block is a line with less room than the column, which the block
+// is sized to from the next frame on.
+func (a *App) noteRoom(nd *nativeDoc, att *richtext.Attachment, r ui.Rect) {
+	if nd.colW <= 0 || r.W >= att.Width-0.5 {
+		return
+	}
+	if nd.rooms == nil {
+		nd.rooms = map[*richtext.Attachment]blockRoom{}
+	}
+	nd.rooms[att] = blockRoom{w: r.W, colW: nd.colW}
+	a.Invalidate()
+}
+
+// roomFor is the width a block has in a column of colW: the column's, or
+// its line's when that was found narrower in this column.
+func (nd *nativeDoc) roomFor(att *richtext.Attachment, colW float32) float32 {
+	if rm, ok := nd.rooms[att]; ok {
+		if rm.colW == colW {
+			return min(colW, rm.w)
+		}
+		delete(nd.rooms, att) // another column: found again if it is still so
+	}
+	return colW
+}
+
+// sizeBlocks gives the cards, rules and tables the size they show at in a
+// column of colW, and has the text laid out again when one changed, as the
+// pane goes narrow with the assistant beside it. The editor shrinks a box
+// wider than its column as it does a picture, its height with its width:
+// a card would be squeezed flat, and a table, laid out again for the
+// narrower column and taller for it, cut short. So none is ever wider than
+// the column: a card is as wide and as tall as ever, a table as tall as its
+// rows are in it.
+func (a *App) sizeBlocks(nd *nativeDoc, colW float32) {
+	if colW <= 0 {
+		return
+	}
+	changed := false
+	size := func(att *richtext.Attachment, w, h float32) {
+		if dw, dh := w-att.Width, h-att.Height; dw > 0.5 || dw < -0.5 || dh > 0.5 || dh < -0.5 {
+			att.Width, att.Height = w, h
+			changed = true
+		}
+	}
+	for att := range nd.spots {
+		size(att, nd.roomFor(att, colW), nativeCardH)
+	}
+	for _, att := range nd.rules {
+		size(att, colW, nativeRuleH)
+	}
+	for att, nt := range nd.tables {
+		w := nd.roomFor(att, colW)
+		if d := nt.fit - w; d > 0.5 || d < -0.5 {
+			a.layoutTable(nt, w)
+		}
+		size(att, nt.width, nt.height())
+	}
+	if changed {
+		// The editor keeps a paragraph's layout while its runs are the
+		// same: the spans' version has it laid out again.
+		nd.spansGen++
+		a.Invalidate()
+	}
 }
 
 // nativeLeave saves the documents no pane shows any more and forgets them;
@@ -346,6 +449,8 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				nd.colW = min(nd.colW, w-2*side)
 			}
 			a.refreshImages(c, nd)
+			// Cards and tables too: none is ever wider than the column.
+			a.refreshBlocks(nd)
 			page.Children(func() {
 				head := ui.Column(c).Padding(32, side, 0, side).Gap(8).Shrink(0).AlignItems(ui.Stretch)
 				head.Children(func() {
@@ -441,12 +546,9 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 					}
 					// Pictures come with edits too, as a paste or an undo.
 					a.refreshImages(c, nd)
-					// Tables come with edits too, as a paste or the / menu's.
-					if v := nd.rt.Version(); v != nd.tablesAt {
-						nd.tablesAt = v
-						a.nativeTables(nd, nd.rt.Text(), nativeTextW(d.Wide))
-						a.nativeCards(nd, nd.rt.Text(), nativeTextW(d.Wide))
-					}
+					// Tables and cards come with edits too, as a paste or the /
+					// menu's.
+					a.refreshBlocks(nd)
 					if at := nd.slash.table; at > 0 {
 						nd.slash.table = 0
 						if t := nd.rt.Text(); at-1 < t.Len() {

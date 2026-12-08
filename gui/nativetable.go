@@ -24,7 +24,8 @@ import (
 // for columns of a width, and where it was last drawn.
 type nativeTable struct {
 	tb    *richdoc.Table
-	width float32
+	fit   float32 // the column's width it was laid out for
+	width float32 // its own: the column's, or less when every column has a width given
 	cols  []float32
 	rows  []float32
 	cells [][]*ui.TextLayout
@@ -81,6 +82,7 @@ func (a *App) cellSpans(c richdoc.Cell) []ui.Span {
 // as wide as they are; rows as tall as their tallest cell; each cell's
 // lines aligned as it says (align).
 func (a *App) layoutTable(nt *nativeTable, width float32) {
+	nt.fit = width
 	nt.cols = tableCols(nt.tb, width)
 	nt.width = 0
 	for _, w := range nt.cols {
@@ -210,6 +212,9 @@ func (nt *nativeTable) cellAt(x, y float32) (row, col int, ok bool) {
 // column of textW, and forgets those t no longer holds: one an edit
 // replaced comes back with an undo, and is laid out again then.
 func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
+	if textW <= 0 {
+		textW = a.blockW(nd)
+	}
 	present := map[*richtext.Attachment]bool{}
 	for _, p := range t.Paragraphs() {
 		raw, ok := richdoc.Carried(p)
@@ -232,7 +237,15 @@ func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
 		}
 		nd.tables[att], present[att] = nt, true
 		att.Name, att.Width, att.Height = "表格", nt.width, nt.height()
-		att.Draw = func(pt *ui.Painter, r ui.Rect) { a.drawTable(pt, r, nt) }
+		att.Draw = func(pt *ui.Painter, r ui.Rect) {
+			a.noteRoom(nd, att, r)
+			a.drawTable(pt, r, nt)
+		}
+		// Laid out again, if the text has it already: a table the / menu or
+		// a paste put in was laid out before it had a size, as a box of
+		// nothing.
+		nd.spansGen++
+		a.Invalidate()
 	}
 	for att := range nd.tables {
 		if !present[att] {
@@ -244,11 +257,24 @@ func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
 // drawTable is .prose table: a header's cells on Surface2, a rule of
 // BorderStrong around every cell.
 func (a *App) drawTable(pt *ui.Painter, r ui.Rect, nt *nativeTable) {
-	p := a.P()
-	if r.W < nt.width-0.5 {
-		a.layoutTable(nt, r.W) // a column narrower than the table, which the editor fits it to
+	if r.W < nt.width-0.5 || r.H < nt.height()-0.5 {
+		// A box smaller than the table: the text was laid out before the
+		// table had its size for this room (sizeBlocks), as while the
+		// window is dragged narrower, and is laid out again for the next
+		// frame. What fits of it shows till then; its cells are not where
+		// this box says, so it is not where a click or a cell's editor
+		// finds it.
+		a.Invalidate()
+		pt.Clip(r, 0, func() { a.paintTable(pt, r, nt) })
+		return
 	}
 	nt.rect, nt.shown = r, true
+	a.paintTable(pt, r, nt)
+}
+
+// paintTable draws the table as it is laid out, from r's corner.
+func (a *App) paintTable(pt *ui.Painter, r ui.Rect, nt *nativeTable) {
+	p := a.P()
 	pt.Fill(r, p.BgMain, 0)
 	y := r.Y
 	for ri, row := range nt.tb.Rows {
@@ -361,7 +387,7 @@ func (a *App) changeTable(c *ui.Context, nd *nativeDoc, att *richtext.Attachment
 		e.Select(anchor, caret)
 	})
 	old := nd.tables[att]
-	a.nativeTables(nd, nd.rt.Text(), nativeTextW(a.WideDoc))
+	a.nativeTables(nd, nd.rt.Text(), a.blockW(nd))
 	if nt := nd.tables[next]; nt != nil && old != nil {
 		nt.rect, nt.shown = old.rect, old.shown // there until drawn again
 		nt.rect.H = nt.height()
@@ -565,6 +591,12 @@ func (a *App) nativeCellEditor(c *ui.Context, nd *nativeDoc, box ui.Element, edF
 	if ce.had && edFocused {
 		// A click in the text, not in a cell: done.
 		a.closeCell(c, nd, false)
+		return
+	}
+	if !nt.shown {
+		// A table just put in, not drawn yet: its cells are nowhere. The
+		// cell's editor comes with the frame that draws it.
+		a.Invalidate()
 		return
 	}
 	p := a.P()
