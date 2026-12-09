@@ -14,6 +14,7 @@ const (
 	SecNotes   Section = "notes"
 	SecTodos   Section = "todos"
 	SecLedger  Section = "ledger"
+	SecMail    Section = "mail"
 	SecTrash   Section = "trash"
 )
 
@@ -28,6 +29,7 @@ var Sections = []struct {
 	{SecNotes, "笔记", "file-text", "N"},
 	{SecTodos, "待办", "circle-check", "T"},
 	{SecLedger, "记账", "wallet", "L"},
+	{SecMail, "邮件", "mail", "M"},
 	{SecTrash, "废纸篓", "trash-2", "R"},
 }
 
@@ -182,7 +184,7 @@ func newUIState(p *Prefs) UIState {
 	}
 	// A window made again (a new layout, a restart) opens where the last one was.
 	switch sec := Section(p.Reopen); sec {
-	case SecNotes, SecJournal, SecTodos, SecLedger, SecTrash:
+	case SecNotes, SecJournal, SecTodos, SecLedger, SecMail, SecTrash:
 		s.Go(sec)
 	}
 	s.PanelCollapsed = p.PanelCollapsed

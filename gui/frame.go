@@ -93,6 +93,8 @@ func keyOf(letter string) ui.Key {
 		return ui.KeyL
 	case "R":
 		return ui.KeyR
+	case "M":
+		return ui.KeyM
 	}
 	return ui.KeyG
 }

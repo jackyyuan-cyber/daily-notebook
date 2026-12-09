@@ -15,10 +15,11 @@ gives exact signatures.
 
 | Path | What |
 |---|---|
-| `main.go`, `*.go` (package main) | App wiring: window, menus, platform services (Cloud, Media, Share, Updates, MCP, Quick panel). `gui_services.go` adapts them to the interfaces package gui declares (`Services.Get`); `sync_wire.go` and `share_wire.go` start sync and sharing. |
+| `main.go`, `*.go` (package main) | App wiring: window, menus, platform services (Cloud, Media, Share, Updates, MCP, Quick panel, Mail). `gui_services.go` adapts them to the interfaces package gui declares (`Services.Get`); `sync_wire.go` and `share_wire.go` start sync and sharing. |
 | `internal/store` | The SQLite data layer: every query the app makes. Go owns the database (`notebook.db` in the data folder). |
 | `internal/syncer` | The sync engine and its service (sync on start, on focus, after edits, every 5 minutes). It writes the same remote objects as the old TypeScript engine; `testdata/crosscheck.json` pins that. |
 | `internal/sharer`, `internal/sharerender` | Publishing notes: the share flow, and a note → the static HTML page the share server serves. |
+| `internal/gmail`, `internal/mailsort` | Mail: a read-only Gmail client (OAuth for a desktop app, inbox, headers, body text), and the two prompts that sort a batch of mail and read a bill. `mail.go` in package main runs them daily and keeps the result in the `mail_*` tables, which do not sync. |
 | `internal/categories` | The ledger's categories (`categories.json`), their icons and colors. |
 | `gui/` (package gui) | The whole native interface. |
 | `gui/icons/*.svg` | lucide icons; `gui.Icon("folder-plus")`. After using a new one, run `bun scripts/gen-icons.ts`: it picks up every lucide name quoted in `gui/*.go` (names built at run time go in its `EXTRA`). |
@@ -45,7 +46,7 @@ gives exact signatures.
   `widgets.go` the shared controls; `theme.go` the tokens.
 - Services package main provides are interfaces declared here
   (`settings_services.go`: `CloudAPI`, `UpdatesAPI`, `MCPAPI`, `QuickAPI`,
-  `ShareService`, `AssistantAPI`; `services.go`: `SyncService`), looked up through
+  `ShareService`, `AssistantAPI`; `mail_services.go`: `MailAPI`; `services.go`: `SyncService`), looked up through
   `Services.Get`. A nil one shows its page as unavailable, which is how the
   tests run.
 

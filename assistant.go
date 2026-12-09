@@ -28,6 +28,7 @@ import (
 
 	"daily-notebook/gui"
 	"daily-notebook/internal/assistant"
+	"daily-notebook/internal/mailsort"
 	"daily-notebook/internal/mcptools"
 	"daily-notebook/internal/store"
 )
@@ -305,6 +306,40 @@ func (s *Assistant) client(in gui.AssistantSetup, question bool, given string) (
 		return nil, err
 	}
 	return assistant.New(cfg, assistantTools{notebookTools: s.notebook(), pages: s.Pages, given: given}), nil
+}
+
+// asker is the saved model service as work that is no conversation asks
+// it (the mail's sort, internal/mailsort): one question a request, under
+// the caller's system prompt, with no tools and without the person's
+// instructions for the assistant's answers. model, when not "", is asked
+// in place of the saved one. It is an *assistant.Error (Unset) until a
+// service is set up.
+func (s *Assistant) asker(model string) (mailsort.Asker, error) {
+	s.load.Do(s.read)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	in := s.saved()
+	if model = strings.TrimSpace(model); model != "" {
+		in.Model = model
+	}
+	cfg, complete, err := s.config(in)
+	if err != nil {
+		return nil, err
+	}
+	if !complete {
+		return nil, &assistant.Error{Reason: assistant.Unset}
+	}
+	cfg.Instructions = ""
+	// Sorting takes little thought; a Chat service keeps the effort the
+	// settings name, which it may not take another for.
+	if cfg.Protocol == assistant.Claude {
+		cfg.Effort = "low"
+	}
+	return func(ctx context.Context, system, ask string) (string, error) {
+		c := cfg
+		c.System = system
+		return assistant.New(c, assistant.NoTools{}).Complete(ctx, ask)
+	}, nil
 }
 
 // Check asks the form's model for one word, with the request a question

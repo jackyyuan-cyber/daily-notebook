@@ -43,15 +43,15 @@ func (w *claudeWire) user(lead, ask string) {
 }
 
 func (w *claudeWire) request(brief bool) anthropic.MessageNewParams {
-	listed := w.c.tools.List()
-	tools := make([]anthropic.ToolUnionParam, len(listed))
-	for i, tool := range listed {
-		tools[i] = anthropic.ToolUnionParam{OfTool: &anthropic.ToolParam{
+	// No tools is no field, not an empty list.
+	var tools []anthropic.ToolUnionParam
+	for _, tool := range w.c.tools.List() {
+		tools = append(tools, anthropic.ToolUnionParam{OfTool: &anthropic.ToolParam{
 			Name:        tool.Name,
 			Description: anthropic.String(tool.Description),
 			// The schema goes as the registry wrote it, byte for byte.
 			InputSchema: param.Override[anthropic.ToolInputSchemaParam](tool.InputSchema),
-		}}
+		}})
 	}
 	effort := anthropic.OutputConfigEffortMedium
 	if w.c.cfg.Effort != "" {

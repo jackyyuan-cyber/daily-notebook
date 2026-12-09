@@ -197,6 +197,14 @@ func init() {
 			a.LedgerView, a.TripItem = LedgerSubs, nil
 			a.OpenSub("new", false)
 		}},
+		&Command{ID: "go-mail", Label: "转到邮件", Keys: "G M", Kw: "zd yj mail gmail 邮箱", Icon: "mail", Run: func(a *App) { a.Go(SecMail) }},
+		&Command{ID: "sort-mail", Label: "立即整理邮件", Kw: "ljzl yj mail gmail sort 分类", Icon: "refresh-cw", Run: func(a *App) {
+			a.Go(SecMail)
+			if m := a.mailAPI(); m != nil {
+				m.Run()
+			}
+		}, When: func(a *App) bool { return a.mailAPI() != nil && len(a.mailAccounts()) > 0 }},
+		&Command{ID: "mail-settings", Label: "邮件设置", Kw: "yjsz mail gmail settings 连接", Icon: "mail", Run: func(a *App) { a.Settings = "mail" }},
 		&Command{ID: "go-trash", Label: "转到回收站", Keys: "G R", Kw: "zd hsz trash", Icon: "trash-2", Run: func(a *App) { a.Go(SecTrash) }},
 		&Command{ID: "focus", Label: "专注模式", Keys: "⌘.", Kw: "zzms zz focus zen", Icon: "maximize-2", Run: func(a *App) { a.SetFocus(!a.Focus) }},
 		&Command{ID: "split", Label: "在右侧打开…", Keys: "⌥⌘\\", Kw: "fp zcdk split", Icon: "columns-2", Run: func(a *App) {

@@ -80,7 +80,7 @@ func insetLeft(c *ui.Context, fallback float32) float32 {
 	return fallback
 }
 
-var sectionLabel = map[Section]string{SecJournal: "日记", SecNotes: "笔记", SecTodos: "待办", SecLedger: "记账", SecTrash: "回收站"}
+var sectionLabel = map[Section]string{SecJournal: "日记", SecNotes: "笔记", SecTodos: "待办", SecLedger: "记账", SecMail: "邮件", SecTrash: "回收站"}
 var todoLabel = map[TodoFilter]string{"today": "今天", "upcoming": "计划", "all": "全部", "done": "已完成", "notes": "笔记中"}
 
 // folderTree is every folder, an empty tree without a store.
@@ -442,6 +442,7 @@ var macModules = []struct {
 	{SecJournal, "日记", "calendar-days", "G D"},
 	{SecTodos, "待办", "circle-check", "G T"},
 	{SecLedger, "记账", "wallet", "G L"},
+	{SecMail, "邮件", "mail", "G M"},
 }
 
 // searchBox is the source list's search (mac-search) and the toolbars'

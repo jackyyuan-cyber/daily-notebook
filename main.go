@@ -71,8 +71,9 @@ func main() {
 	}
 	share := &Share{}
 	var sharing *sharer.Service
-	views := guiServices(cloud, media, func() sharer.ShareService { return sharing },
-		&Assistant{store: st, Pages: readPage})
+	assistant := &Assistant{store: st, Pages: readPage}
+	mail := newMail(st, assistant)
+	views := guiServices(cloud, media, func() sharer.ShareService { return sharing }, assistant, mail)
 	app = gui.New(st, gui.Services{
 		DataDir:         currentEnv.DataDir,
 		SetTheme:        Shell{}.SetTheme,
@@ -106,6 +107,7 @@ func main() {
 		if err := startMCP(); err != nil {
 			log.Printf("mcp: %v", err)
 		}
+		mail.start()
 	})
 	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.OnActivate(func(hasVisibleWindows bool) {
@@ -118,6 +120,7 @@ func main() {
 			s.Stop()
 		}
 		sharing.Stop()
+		mail.Stop()
 		app.Close()
 	})
 	if err := mygo.App.Run(); err != nil {

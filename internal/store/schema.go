@@ -215,6 +215,41 @@ var migrations = [][]string{
 		// ETags, newest first); NULL when that is not known.
 		`ALTER TABLE sync_state ADD COLUMN trail TEXT`,
 	},
+	{
+		// Mail (mail.go): the Gmail accounts connected on this Mac and what
+		// the daily sort made of their messages. Neither is in SyncTables:
+		// the mail itself stays at Gmail, and each Mac connects on its own.
+		`CREATE TABLE IF NOT EXISTS mail_accounts (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      added_at INTEGER NOT NULL,
+      synced_at INTEGER,
+      last_error TEXT NOT NULL DEFAULT '',
+      cursor INTEGER NOT NULL DEFAULT 0
+    )`,
+		`CREATE TABLE IF NOT EXISTS mail_messages (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL,
+      gmail_id TEXT NOT NULL,
+      thread_id TEXT NOT NULL DEFAULT '',
+      sender TEXT NOT NULL DEFAULT '',
+      sender_addr TEXT NOT NULL DEFAULT '',
+      subject TEXT NOT NULL DEFAULT '',
+      snippet TEXT NOT NULL DEFAULT '',
+      hints TEXT NOT NULL DEFAULT '',
+      received_at INTEGER NOT NULL,
+      category TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      bill_payee TEXT NOT NULL DEFAULT '',
+      bill_amount TEXT NOT NULL DEFAULT '',
+      bill_due TEXT,
+      bill_checked INTEGER NOT NULL DEFAULT 0,
+      todo_id TEXT,
+      created_at INTEGER NOT NULL
+    )`,
+		`CREATE INDEX IF NOT EXISTS mail_by_time ON mail_messages(received_at DESC)`,
+		`CREATE INDEX IF NOT EXISTS mail_by_account ON mail_messages(account_id, received_at DESC)`,
+	},
 }
 
 // clockTables are the tables migration 11 gives an updated_at clock trigger.

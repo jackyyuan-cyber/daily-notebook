@@ -23,6 +23,7 @@ var settingsPages = []struct {
 	{"assistant", "AI 助手", "sparkles"},
 	{"history", "对话历史", "clock"},
 	{"ai", "AI 接入", "bot"},
+	{"mail", "邮件", "mail"},
 	{"share", "分享", "globe"},
 	{"update", "版本与更新", "circle-arrow-up"},
 	{"shortcuts", "快捷键", "keyboard"},
@@ -43,6 +44,7 @@ type settingsUI struct {
 	mcp       *mcpPane
 	share     *sharePane
 	upd       *updatePane
+	mail      *mailPane
 }
 
 func (a *App) settingsUI() *settingsUI {
@@ -80,7 +82,7 @@ func (a *App) settingsDialog(c *ui.Context) {
 	}
 	if st.page != page {
 		st.page = page
-		st.sync, st.assistant, st.mcp, st.share, st.upd = nil, nil, nil, nil, nil
+		st.sync, st.assistant, st.mcp, st.share, st.upd, st.mail = nil, nil, nil, nil, nil, nil
 		st.pickColor, st.quickErr = false, ""
 	}
 	s := a.stx(c)
@@ -114,6 +116,8 @@ func (a *App) settingsDialog(c *ui.Context) {
 						a.historyPane(s, st)
 					case "ai":
 						a.mcpPane(s, st)
+					case "mail":
+						a.mailPane(s, st)
 					case "share":
 						a.sharePane(s, st)
 					case "update":

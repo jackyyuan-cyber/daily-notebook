@@ -69,6 +69,10 @@ type Config struct {
 	Effort string
 	// Instructions are the person's own, after the assistant's.
 	Instructions string
+	// System, when set, is the whole system prompt, in place of the note
+	// assistant's and the person's instructions: for a client that asks
+	// something else of the model (Complete), as the mail's sort.
+	System string
 }
 
 // Tool is a tool the model may call: its name, the title a person reads,
@@ -291,6 +295,9 @@ func (c *Client) made() string {
 
 // system is the system prompt: the assistant's, then the person's.
 func (c *Client) system() string {
+	if c.cfg.System != "" {
+		return c.cfg.System
+	}
 	if c.cfg.Instructions == "" {
 		return systemPrompt
 	}
@@ -426,6 +433,50 @@ func (c *Client) Run(ctx context.Context, t Turn, emit func(Event)) (Thread, Out
 		}
 		w.results(results)
 	}
+}
+
+// NoTools is a client's tools when its model is to call none.
+type NoTools struct{}
+
+func (NoTools) List() []Tool { return nil }
+func (NoTools) Call(context.Context, string, json.RawMessage, func(Ask) Answer) (string, bool) {
+	return "没有这个工具", true
+}
+
+// Complete asks once, outside any conversation, and returns the whole
+// reply: for work done with a model that is no chat, by a client made with
+// Config.System and NoTools. A reply that was cut short, refused, or that
+// called a tool is an error, as is one with no text; errors but ctx's are
+// an *Error.
+func (c *Client) Complete(ctx context.Context, ask string) (string, error) {
+	if err := c.ready(); err != nil {
+		return "", err
+	}
+	w := c.wire(Thread{})
+	w.user("", ask)
+	var said strings.Builder
+	r, err := w.reply(ctx, false, func(s string) { said.WriteString(s) })
+	if err != nil {
+		return "", explain(ctx, err)
+	}
+	switch r.stop {
+	case stopEnd:
+		if strings.TrimSpace(said.String()) == "" {
+			return "", &Error{Reason: Other, Detail: "模型没有回答"}
+		}
+		return said.String(), nil
+	case stopCut:
+		return "", &Error{Reason: Other, Detail: "回答太长，被截断了"}
+	case stopRefused:
+		return "", &Error{Reason: Other, Detail: "模型拒绝回答"}
+	case stopFull:
+		return "", &Error{Reason: ContextFull}
+	case stopBroken:
+		return "", &Error{Reason: Network}
+	case stopTools:
+		return "", &Error{Reason: Other, Detail: "模型调用了不存在的工具"}
+	}
+	return "", &Error{Reason: Other, Detail: r.detail}
 }
 
 // Checked is a service that answered.
