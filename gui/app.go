@@ -101,6 +101,8 @@ type App struct {
 	cache       map[string]cached
 	mu          sync.Mutex
 	toasts      []string
+	// turns is the main thread of an App with no window. turns.go
+	turns turns
 	// local holds state a module keeps across frames, by the module's key.
 	local map[string]any
 }
@@ -138,6 +140,15 @@ func (a *App) Attach(w *mygo.Window) {
 
 // View is the window's content.
 func (a *App) View(c *ui.Context) {
+	if a.Win == nil {
+		a.turns.begin()
+		defer func() {
+			// What waited for the frame shows in the next.
+			if a.turns.end() {
+				c.Invalidate()
+			}
+		}()
+	}
 	dark := c.Theme().Dark
 	switch a.Prefs.Theme {
 	case "light":
@@ -175,9 +186,10 @@ func (a *App) LedgerViewOf(v LedgerView) SectionView { return a.ledgerViews[v] }
 
 // Update runs fn on the main thread and draws a new frame; it is how
 // goroutines (the store's writes, sync, network calls) change the state.
+// With no window, in a test, it runs here, between the frames.
 func (a *App) Update(fn func()) {
 	if a.Win == nil {
-		fn()
+		a.turns.update(fn)
 		return
 	}
 	a.Win.Update(fn)

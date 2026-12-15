@@ -941,7 +941,11 @@ func TestAssistantSessions(t *testing.T) {
 	}
 	next.emit(assistant.TextDelta{Text: "川端康成。"})
 	next.end <- fakeEnd{outcome: assistant.Finished}
-	waitFor(t, tt, "the reply to end", func() bool { return tt.HasText("川端康成。") && hasButton(tt, "发送") })
+	waitFor(t, tt, "the reply to end", func() bool { return hasButton(tt, "发送") })
+	settle(tt) // its last words come in
+	if !tt.HasText("川端康成。") {
+		t.Errorf("the reply that went on: %q", tt.Texts())
+	}
 
 	// A new conversation leaves the one before among the kept.
 	clickRole(t, tt, ui.RoleButton, "新对话")
