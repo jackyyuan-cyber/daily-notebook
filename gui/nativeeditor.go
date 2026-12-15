@@ -77,6 +77,13 @@ type nativeDoc struct {
 	textTop             float32                            // where the text starts on the page
 	revealed            [3]uint64                          // the version and selection the page last scrolled to
 	keyed               bool                               // a key went to the text since
+	viewH               float32                            // how much of the page the pane shows
+	edited              bool                               // a key of writing changed the text (nativekeys.go)
+	typed               typedState                         // the text as the last frame left it
+	dragFrom            float32                            // where in the pane the press on the text began, and
+	dragging            bool                               // whether it has moved since: a selection dragged
+	dragAt              time.Time                          // when the page last scrolled under it
+	backspaceAt         time.Time                          // when ⌫ was last pressed in the text
 }
 
 // codeLanguage is the language of paragraph i, a line of code: read for
@@ -431,6 +438,7 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 	col.Children(func() {
 		sc := ui.Scroll(c.Key("native-scroll-" + pane)).Grow(1).MinHeight(0).MinWidth(0).TrackScroll(&nd.scroll)
 		viewH := sc.LayoutBounds().H
+		nd.viewH = viewH
 		sc.Children(func() {
 			page := ui.Column(c.Key("native-page")).FillWidth().AlignItems(ui.Stretch).MinHeight(viewH)
 			// The page around the text, as under a short note, has the
@@ -468,8 +476,9 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 					if in.Changed() {
 						a.nativeChanged(c, nd, true)
 					}
-					if in.Submitted() {
-						// Return in the title goes on in the text.
+					if in.Submitted() || in.Shortcut(0, ui.KeyDown) {
+						// Return in the title goes on in the text, and so
+						// does ↓, as ↑ on the text's first line comes back.
 						nd.rt.SetSelection(0, 0)
 						nd.focusText = true
 					}
@@ -487,7 +496,7 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 				opts.Theme.Padding = [2]float32{side, 0}
 				opts.NoScrollbar = true
 				opts.OnKey = func(key ui.Key, mods ui.Modifiers) bool {
-					return a.askKey(nd, key, mods) || nd.slash.key(nd.rt, key, mods)
+					return a.askKey(nd, key, mods) || nd.slash.key(nd.rt, key, mods) || a.writingKey(nd, key, mods)
 				}
 				opts.Menu = func(m *ui.Menu) { a.nativeMenu(c, m, nd, note) }
 				svc := c.Services()
@@ -546,10 +555,20 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 						a.nativeSlash(c, nd, box, shownTop, shownBottom)
 					}
 					a.revealCaret(nd, ed.Focused(), shownTop, viewH)
-					if nd.slash.picked {
-						nd.slash.picked = false
+					// What the typing left: a mark of a Chinese keyboard's to
+					// make a block of, formats that ended where they were typed.
+					if nd.afterTyping(ed.Focused()) {
+						nd.edited = true
+					}
+					if nd.slash.picked || nd.edited {
+						nd.slash.picked, nd.edited = false, false
 						a.nativeChanged(c, nd, false)
 					}
+					// A selection dragged to the pane's edge, or past it, scrolls
+					// the page: the press lasts wherever the pointer goes.
+					_, py, _ := ed.PointerPosition()
+					button, pressed := ed.PressedButton()
+					a.dragScroll(c, nd, pressed && button == 0, py, shownTop, viewH)
 					if nd.slash.image {
 						nd.slash.image = false
 						a.pickImages(nd)
@@ -611,6 +630,9 @@ func (a *App) revealCaret(nd *nativeDoc, focused bool, shownTop, viewH float32) 
 	switch {
 	case r.Y-room < shownTop:
 		nd.scroll.Y = max(0, nd.scroll.Y+r.Y-room-shownTop)
+		if nd.scroll.Y < nd.textTop {
+			nd.scroll.Y = 0 // the first lines show with the heading over them
+		}
 	case r.Y+r.H+room > shownTop+viewH:
 		nd.scroll.Y += r.Y + r.H + room - shownTop - viewH
 	default:
