@@ -3,6 +3,7 @@ package gui
 import (
 	"encoding/json"
 	"strings"
+	"unicode/utf16"
 
 	"daily-notebook/internal/richdoc"
 
@@ -12,7 +13,7 @@ import (
 
 // Tables in the native editor: a table block stays its JSON, carried whole
 // (internal/richdoc), and shows as the page's .prose table, its columns as
-// wide, its cells' text wrapped in them. A click in a cell edits the cell
+// wide, its cells' text wrapped in them. A press in a cell edits the cell
 // in place, in an editor of its own over it, its bold, links and lines
 // kept; Tab goes on to the next cell, and from the last adds a row, as in
 // the page. A bar over the table and the table's context menu add and take
@@ -30,7 +31,9 @@ type nativeTable struct {
 	rows  []float32
 	cells [][]*ui.TextLayout
 	rect  ui.Rect // where it was drawn last, in window DIPs
+	at    float32 // the page's scroll it was there at (scrolledBlocks)
 	shown bool
+	over  *tableCell // the cell the pointer was over last
 }
 
 // The page's th and td: 6 by 12 of padding, text of 14 on lines of 1.5.
@@ -239,7 +242,7 @@ func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
 		att.Name, att.Width, att.Height = "表格", nt.width, nt.height()
 		att.Draw = func(pt *ui.Painter, r ui.Rect) {
 			a.noteRoom(nd, att, r)
-			a.drawTable(pt, r, nt)
+			a.drawTable(pt, r, nt, nd.scroll.Y)
 		}
 		// Laid out again, if the text has it already: a table the / menu or
 		// a paste put in was laid out before it had a size, as a box of
@@ -256,7 +259,7 @@ func (a *App) nativeTables(nd *nativeDoc, t richtext.Text, textW float32) {
 
 // drawTable is .prose table: a header's cells on Surface2, a rule of
 // BorderStrong around every cell.
-func (a *App) drawTable(pt *ui.Painter, r ui.Rect, nt *nativeTable) {
+func (a *App) drawTable(pt *ui.Painter, r ui.Rect, nt *nativeTable, scrollY float32) {
 	if r.W < nt.width-0.5 || r.H < nt.height()-0.5 {
 		// A box smaller than the table: the text was laid out before the
 		// table had its size for this room (sizeBlocks), as while the
@@ -268,7 +271,7 @@ func (a *App) drawTable(pt *ui.Painter, r ui.Rect, nt *nativeTable) {
 		pt.Clip(r, 0, func() { a.paintTable(pt, r, nt) })
 		return
 	}
-	nt.rect, nt.shown = r, true
+	nt.rect, nt.at, nt.shown = r, scrollY, true
 	a.paintTable(pt, r, nt)
 }
 
@@ -389,7 +392,7 @@ func (a *App) changeTable(c *ui.Context, nd *nativeDoc, att *richtext.Attachment
 	old := nd.tables[att]
 	a.nativeTables(nd, nd.rt.Text(), a.blockW(nd))
 	if nt := nd.tables[next]; nt != nil && old != nil {
-		nt.rect, nt.shown = old.rect, old.shown // there until drawn again
+		nt.rect, nt.at, nt.shown = old.rect, old.at, old.shown // there until drawn again
 		nt.rect.H = nt.height()
 	}
 	a.nativeChanged(c, nd, false)
@@ -510,13 +513,16 @@ func (a *App) closeCell(c *ui.Context, nd *nativeDoc, focusText bool) {
 	}
 }
 
-// nativeBlockInput follows the pointer over the tables and starts editing
-// the cell a click lands in, or the code of an HTML block clicked. ed is
-// the editor; it runs after the editor is built.
-func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed ui.Element) {
+// nativeBlockInput follows the pointer over the cards and the tables: a
+// click runs a card's button, or opens the code of an HTML block clicked
+// elsewhere, and a press in a table's cell edits the cell. ed is the
+// editor, in box, with menu for its context menu; it runs after the editor
+// is built.
+func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed, box ui.Element, menu func(*ui.Menu)) {
 	if len(nd.tables) == 0 && len(nd.spots) == 0 {
 		return
 	}
+	nd.scrolledBlocks()
 	px, py, over := ed.PointerPosition()
 	b := ed.Bounds()
 	x, y := b.X+px, b.Y+py
@@ -545,29 +551,154 @@ func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed ui.Element) {
 			a.editHTML(nd, att)
 		}
 	}
-	if over && ed.Clicked() && !clicked {
-		return // a card's
+	a.tablePointers(c, nd, box, menu)
+}
+
+// scrolledBlocks moves where the tables and cards were drawn last with the
+// page: one scrolled out of the pane is not drawn again, and stayed where
+// it was, taking the clicks on the text that came there.
+func (nd *nativeDoc) scrolledBlocks() {
+	y := nd.scroll.Y
+	for _, nt := range nd.tables {
+		nt.rect.Y, nt.at = nt.rect.Y+nt.at-y, y
 	}
-	nd.hover = nil
-	if over {
-		for att, nt := range nd.tables {
-			if r, col, ok := nt.cellAt(x, y); ok && attachmentAt(nd.rt.Text(), att) >= 0 {
-				nd.hover = &tableCell{att: att, row: r, col: col}
-				break
+	for _, s := range nd.spots {
+		s.rect.Y, s.at = s.rect.Y+s.at-y, y
+	}
+}
+
+// cellPress is the press that opened a cell: its table and cell, and where
+// in the cell's text it landed, which a drag selects from.
+type cellPress struct {
+	att      *richtext.Attachment
+	row, col int
+	anchor   int
+}
+
+// tablePointers lays a box over each table, which takes the pointer there
+// in place of the text's editor. The editor, pressed on a table, put its
+// caret beside it, as tall as the table, and took the keyboard, which
+// closed the cell being edited and its bar; the cell pressed opened when
+// the button was let go, if the pointer had not moved. Now the press opens
+// the cell, with the caret where it landed, and a drag from there selects
+// in the cell; the bar stays from one cell to the next.
+func (a *App) tablePointers(c *ui.Context, nd *nativeDoc, box ui.Element, menu func(*ui.Menu)) {
+	origin := box.Bounds()
+	var hover *tableCell
+	pressing := false
+	for att, nt := range nd.tables {
+		if !nt.shown {
+			continue
+		}
+		hit := ui.Box(c.Key(att)).Absolute().Left(nt.rect.X - origin.X).Top(nt.rect.Y - origin.Y).
+			Width(nt.rect.W).Height(nt.rect.H).Cursor(ui.CursorText)
+		px, py, over := hit.PointerPosition()
+		at := hit.Bounds()
+		x, y := at.X+px, at.Y+py
+		row, col, in := nt.cellAt(x, y)
+		if over && in {
+			nt.over = &tableCell{att: att, row: row, col: col}
+			hover = nt.over
+		}
+		if menu != nil {
+			// The menu is the cell's the pointer was over last: it is open
+			// while the pointer goes to its items.
+			hit.ContextMenu(func(m *ui.Menu) {
+				nd.hover = nt.over
+				menu(m)
+			})
+		}
+		if hit.Clicked() && nd.press == nil && in {
+			// A click no frame saw pressed, the button let go as soon as
+			// it was down.
+			a.pressCell(c, nd, att, row, col, x, y)
+		}
+		button, pressed := hit.PressedButton()
+		if !pressed || button != 0 {
+			continue
+		}
+		pressing = true
+		if pr := nd.press; pr != nil {
+			// The drag goes on in the cell the press opened.
+			if ce := nd.cell; ce != nil && ce.att == pr.att && ce.row == pr.row && ce.col == pr.col {
+				_, caret := ce.doc.Selection()
+				if to := nt.cellIndex(pr.row, pr.col, x, y); pr.att == att && to != caret {
+					ce.doc.SetSelection(pr.anchor, to)
+				}
+			}
+			continue
+		}
+		nd.press = &cellPress{} // a press on nothing: no drag of it opens a cell
+		if in {
+			if pr := a.pressCell(c, nd, att, row, col, x, y); pr != nil {
+				nd.press = pr
 			}
 		}
 	}
-	if ed.Clicked() && nd.hover != nil {
-		if nd.cell != nil {
-			a.closeCell(c, nd, false)
-		}
-		h := nd.hover
-		att := h.att
-		if nd.tables[att] == nil {
-			return
-		}
-		a.editCell(nd, att, h.row, h.col)
+	nd.hover = hover
+	if !pressing {
+		nd.press = nil
 	}
+}
+
+// pressCell edits the cell of the table att stands for that a press at (x,
+// y) landed in, the caret where it landed, in place of the cell edited
+// before; it returns the press, or nil if the table is gone.
+func (a *App) pressCell(c *ui.Context, nd *nativeDoc, att *richtext.Attachment, row, col int, x, y float32) *cellPress {
+	nt := nd.tables[att]
+	if nt == nil || attachmentAt(nd.rt.Text(), att) < 0 {
+		return nil
+	}
+	anchor := nt.cellIndex(row, col, x, y)
+	if ce := nd.cell; ce != nil {
+		if ce.att == att && ce.row == row && ce.col == col {
+			return nil // its own editor has the pointer there
+		}
+		// What was typed in the cell before goes into its table first,
+		// which another attachment stands for then.
+		same := ce.att == att
+		a.saveCell(c, nd)
+		if same {
+			att = ce.att
+		}
+		nd.cell = nil
+	}
+	if nd.tables[att] == nil {
+		return nil
+	}
+	a.editCell(nd, att, row, col)
+	nd.cell.doc.SetSelection(anchor, anchor)
+	a.Invalidate()
+	return &cellPress{att: att, row: row, col: col, anchor: anchor}
+}
+
+// cellIndex is where (x, y), in window DIPs, lands in a cell's text, as
+// the cell's editor counts: in runes.
+func (nt *nativeTable) cellIndex(row, col int, x, y float32) int {
+	if row >= len(nt.cells) || col >= len(nt.cells[row]) {
+		return 0
+	}
+	box := nt.cellRect(row, col)
+	units := nt.cells[row][col].IndexAt(ui.Point{X: x - box.X - cellPadX, Y: y - box.Y - cellPadY})
+	// The layout counts in UTF-16.
+	n := 0
+	for _, para := range nt.tb.Rows[row][col].Paras {
+		for _, r := range para.Runs {
+			for _, ch := range r.Text {
+				if units <= 0 {
+					return n
+				}
+				units -= utf16.RuneLen(ch)
+				n++
+			}
+		}
+		if units <= 0 {
+			return n
+		}
+		units-- // the line's end
+		n++
+	}
+	return max(0, n-1)
 }
 
 // tableCell is a cell of the table att stands for.
@@ -631,9 +762,12 @@ func (a *App) nativeCellEditor(c *ui.Context, nd *nativeDoc, box ui.Element, edF
 		return true
 	}
 	frame := ui.Box(c.Key("cell-edit")).Absolute().Left(cell.X-origin.X).Top(cell.Y-origin.Y).Width(cell.W).MinHeight(cell.H).
-		Padding(cellPadY-2, cellPadX-2).Background(bg).Border(2, p.Accent).Radius(2).AlignItems(ui.Stretch) // the text where the cell's is
+		Padding(cellPadY-2, cellPadX-2).Background(bg).Border(2, p.Accent).Radius(2).AlignItems(ui.Stretch). // the text where the cell's is
+		Cursor(ui.CursorText)
 	frame.Children(func() {
-		ed := richtext.EditorBase(c.Key(ce), ce.doc, opts).Grow(1)
+		// The frame is the cell's ring: none of the keyboard's inside it,
+		// as after Tab.
+		ed := richtext.EditorBase(c.Key(ce), ce.doc, opts).Grow(1).FocusRing(false)
 		if ce.focus {
 			ed.Focus()
 			ce.focus = false

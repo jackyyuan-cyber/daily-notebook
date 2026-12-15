@@ -170,6 +170,7 @@ const nativeRuleH = 2 * 1.6 * FsLg
 // a click on the card runs where it lands.
 type cardSpot struct {
 	rect    ui.Rect
+	at      float32 // the page's scroll it was drawn there at (scrolledBlocks)
 	shown   bool
 	html    bool // an HTML block's: a click elsewhere on it opens its code
 	buttons []cardButton
@@ -336,7 +337,7 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 		}
 		nd.spots[att], present[att] = spot, true
 		att.Draw = func(pt *ui.Painter, r ui.Rect) {
-			spot.rect, spot.shown = r, true
+			spot.rect, spot.at, spot.shown = r, nd.scroll.Y, true
 			a.noteRoom(nd, att, r)
 			a.drawCard(pt, r, cd, spot)
 		}

@@ -71,6 +71,7 @@ type nativeDoc struct {
 	rooms               map[*richtext.Attachment]blockRoom // the blocks in lines narrower than the column
 	cell                *cellEdit                          // the cell being edited
 	hover               *tableCell                         // the cell under the pointer
+	press               *cellPress                         // the press on a table that lasts
 	spots               map[*richtext.Attachment]*cardSpot // the HTML blocks' cards, which a click opens
 	html                *htmlEdit                          // the HTML block being edited
 	scroll              ui.ScrollState                     // the page's, heading and text
@@ -590,7 +591,7 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 							}
 						}
 					}
-					a.nativeBlockInput(c, nd, ed)
+					a.nativeBlockInput(c, nd, ed, box, opts.Menu)
 					a.nativePictureTools(c, nd, box, ed, shownTop, nd.colW)
 					a.nativeCellEditor(c, nd, box, ed.Focused())
 					a.nativeHTMLDialog(c, nd)
