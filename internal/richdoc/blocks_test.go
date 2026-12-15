@@ -86,3 +86,48 @@ func TestHTMLCode(t *testing.T) {
 		t.Errorf("wrote %s", got)
 	}
 }
+
+// TestMermaid: a block of Mermaid code is carried whole, and written back
+// as it came; other code stays lines of text.
+func TestMermaid(t *testing.T) {
+	block := `{"type":"codeBlock","attrs":{"language":"mermaid"},"content":[{"type":"text","text":"graph TD\n  A-->B"}]}`
+	src := `{"type":"doc","content":[` + block + `,{"type":"codeBlock","attrs":{"language":"go"},"content":[{"type":"text","text":"x := 1"}]}]}`
+	d := Parse(src)
+	var kinds []string
+	for _, p := range d.Text.Paragraphs() {
+		raw, ok := Carried(p)
+		switch code, chart := MermaidCode(raw); {
+		case ok && chart:
+			kinds = append(kinds, "chart:"+code)
+		case p.Style.CodeBlock:
+			kinds = append(kinds, "code")
+		default:
+			kinds = append(kinds, "?")
+		}
+	}
+	if got := strings.Join(kinds, "|"); got != "chart:graph TD\n  A-->B|code" {
+		t.Errorf("opened as %q", got)
+	}
+	if back, err := d.Encode(d.Text); err != nil || back != src {
+		t.Errorf("wrote %s, %v", back, err)
+	}
+
+	if got := string(NewMermaid("graph TD\n  A-->B")); got != block {
+		t.Errorf("new %s", got)
+	}
+	if got := string(NewMermaid("")); got != `{"type":"codeBlock","attrs":{"language":"mermaid"}}` {
+		t.Errorf("new, empty %s", got)
+	}
+	changed := WithMermaidCode(json.RawMessage(`{"type":"codeBlock","attrs":{"language":"Mermaid"},"content":[{"type":"text","text":"a"}]}`), "pie")
+	if got := string(changed); got != `{"type":"codeBlock","attrs":{"language":"Mermaid"},"content":[{"type":"text","text":"pie"}]}` {
+		t.Errorf("changed %s", got)
+	}
+	if code, ok := MermaidCode(changed); !ok || code != "pie" {
+		t.Errorf("code %q %v", code, ok)
+	}
+	for _, raw := range []string{`{"type":"codeBlock","attrs":{"language":null}}`, `{"type":"codeBlock","attrs":{"language":"go"}}`, `{"type":"paragraph"}`} {
+		if _, ok := MermaidCode(json.RawMessage(raw)); ok {
+			t.Errorf("%s is no diagram", raw)
+		}
+	}
+}

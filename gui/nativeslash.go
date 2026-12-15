@@ -13,8 +13,8 @@ import (
 // of a line or after a space opens a list of blocks under the caret, which
 // what is typed after it filters; the arrows move in it, Enter or Tab
 // turns the paragraph into the block, Escape closes it. The blocks are
-// those the native editor edits, tables and pictures among them, and files
-// (nativefiles.go); videos stay the page's.
+// those the native editor edits, tables, pictures and Mermaid diagrams among
+// them, and files (nativefiles.go); videos stay the page's.
 
 // slashItem is a block of the menu: its title, the Markdown that types it,
 // the words (and pinyin) it is found by, and what it does to the paragraph.
@@ -45,9 +45,10 @@ var slashItems = []slashItem{
 	{"有序列表", "1.", "ordered number list ol liebiao", "list-ordered", slashBlock(func(p *richtext.ParagraphStyle) { p.List = richtext.Numbers })},
 	{"引用", ">", "quote blockquote yinyong", "quote", slashBlock(func(p *richtext.ParagraphStyle) { p.Quote = true })},
 	{"代码块", "```", "code block daima", "code", slashBlock(func(p *richtext.ParagraphStyle) { p.CodeBlock = true })},
-	{"图片", "", "image picture photo tupian zhaopian", "image", nil},            // pickImages
-	{"文件", "", "file attachment markdown md wenjian fujian", "paperclip", nil}, // pickFiles
-	{"表格", "", "table biaoge grid", "table-2", nil},                            // insertTable
+	{"图片", "", "image picture photo tupian zhaopian", "image", nil},                                 // pickImages
+	{"文件", "", "file attachment markdown md wenjian fujian", "paperclip", nil},                      // pickFiles
+	{"表格", "", "table biaoge grid", "table-2", nil},                                                 // insertTable
+	{chartName, "```mermaid", "mermaid diagram chart flowchart tubiao liuchengtu", "workflow", nil}, // insertChart
 	{"今天日期", "", "date today riqi jintian", "calendar-days", func(d *richtext.Document) { d.InsertText(longDate(time.Now()) + " ") }},
 	{"当前时间", "", "time now shijian", "clock", func(d *richtext.Document) { d.InsertText(time.Now().Format("15:04") + " ") }},
 }
@@ -82,6 +83,7 @@ type slashState struct {
 	scroll    bool   // the item picked moved: scroll it into view
 	picked    bool   // an item changed the document, which Changed doesn't report
 	table     int    // a table the menu put in, where it is plus 1, to edit its first cell
+	chart     int    // a diagram put in, where it is plus 1, to open its code
 	image     bool   // 图片 was picked: ask for pictures
 	file      bool   // 文件 was picked: ask for files
 	over      bool   // the pointer is on the menu: a press there, which takes the keyboard from the text, is still the menu's
@@ -147,6 +149,8 @@ func (s *slashState) pick(d *richtext.Document, it slashItem) {
 		s.image = true
 	case it.title == "文件":
 		s.file = true
+	case it.title == chartName:
+		s.chart = insertChart(d, chartTemplate)
 	default:
 		s.table = insertTable(d) + 1
 	}

@@ -309,8 +309,8 @@ func (a *App) paintTable(pt *ui.Painter, r ui.Rect, nt *nativeTable) {
 	}
 }
 
-// tablesText is the text of the document's tables, which the page counts
-// in its words.
+// tablesText is the text of the document's tables and diagrams, which the
+// page counts in its words.
 func tablesText(nd *nativeDoc) string {
 	var b strings.Builder
 	for att, nt := range nd.tables {
@@ -321,6 +321,12 @@ func tablesText(nd *nativeDoc) string {
 			for _, c := range row {
 				b.WriteString("\n" + c.Plain())
 			}
+		}
+	}
+	// And the code of its diagrams, which the page counts as code.
+	for att, s := range nd.charts {
+		if attachmentAt(nd.rt.Text(), att) >= 0 {
+			b.WriteString("\n" + s.code)
 		}
 	}
 	return b.String()
@@ -513,13 +519,13 @@ func (a *App) closeCell(c *ui.Context, nd *nativeDoc, focusText bool) {
 	}
 }
 
-// nativeBlockInput follows the pointer over the cards and the tables: a
-// click runs a card's button, or opens the code of an HTML block clicked
-// elsewhere, and a press in a table's cell edits the cell. ed is the
+// nativeBlockInput follows the pointer over the cards, the diagrams and the
+// tables: a click runs a card's button, or opens the code of an HTML block
+// clicked elsewhere or of a diagram, and a press in a table's cell edits the cell. ed is the
 // editor, in box, with menu for its context menu; it runs after the editor
 // is built.
 func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed, box ui.Element, menu func(*ui.Menu)) {
-	if len(nd.tables) == 0 && len(nd.spots) == 0 {
+	if len(nd.tables) == 0 && len(nd.spots) == 0 && len(nd.charts) == 0 {
 		return
 	}
 	nd.scrolledBlocks()
@@ -551,6 +557,8 @@ func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed, box ui.Element,
 			a.editHTML(nd, att)
 		}
 	}
+	// A diagram lights under the pointer too, and a click opens its code.
+	a.chartInput(nd, x, y, over, clicked)
 	a.tablePointers(c, nd, box, menu)
 }
 
@@ -563,6 +571,9 @@ func (nd *nativeDoc) scrolledBlocks() {
 		nt.rect.Y, nt.at = nt.rect.Y+nt.at-y, y
 	}
 	for _, s := range nd.spots {
+		s.rect.Y, s.at = s.rect.Y+s.at-y, y
+	}
+	for _, s := range nd.charts {
 		s.rect.Y, s.at = s.rect.Y+s.at-y, y
 	}
 }

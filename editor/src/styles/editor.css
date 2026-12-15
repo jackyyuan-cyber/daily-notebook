@@ -211,6 +211,34 @@
   margin: 0;
 }
 
+/* The diagram of Mermaid code, under it (lib/mermaid.ts). */
+.prose .mermaid-chart {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0 4px;
+  overflow-x: auto;
+  user-select: none;
+}
+
+.prose .mermaid-chart:empty {
+  display: none;
+}
+
+.prose .mermaid-chart svg {
+  flex: none;
+  height: auto;
+}
+
+.prose .mermaid-chart.failed {
+  justify-content: flex-start;
+  padding: 8px 2px 0;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 .code-copy {
   position: absolute;
   top: 8px;

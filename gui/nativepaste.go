@@ -61,7 +61,7 @@ func (a *App) pasteMarkdown(svc ui.Services, nd *nativeDoc) bool {
 	if nd.rt.Text().ParagraphStyleAt(start).CodeBlock {
 		return false // code stays verbatim
 	}
-	t := markdownPictures(richtext.ParseMarkdown(s))
+	t := markdownPictures(parseMarkdown(s))
 	a.adoptImages(nd, t, nd.colW) // sized before the text is laid out
 	nd.rt.Edit(func(e *richtext.Edit) {
 		e.Replace(start, end, t)

@@ -20,7 +20,7 @@ import (
 // text editor, drawn with the rest of the window, instead of the Tiptap page
 // in a web view. It opens the documents whose every block it edits or shows
 // (internal/richdoc: text, headings, lists, tasks, quotes, code; tables,
-// pictures and cards carried whole) and leaves the others, as those with
+// pictures, cards and Mermaid diagrams carried whole) and leaves the others, as those with
 // merged cells, to the page, which also takes a document the user hands it, to edit what
 // only it edits. What it saves is the page's JSON, with the text, tags and
 // open tasks the page derives (mcptools.DocPatch), so sync, search, the todo
@@ -66,25 +66,27 @@ type nativeDoc struct {
 	spansGen            int
 	pasted              *nativePasted // the last paste as Markdown, which the toast takes back
 	tables              map[*richtext.Attachment]*nativeTable
-	tablesAt            uint64                             // the version the tables, cards and rules were looked for in
-	rules               []*richtext.Attachment             // the rules of the text
-	rooms               map[*richtext.Attachment]blockRoom // the blocks in lines narrower than the column
-	cell                *cellEdit                          // the cell being edited
-	hover               *tableCell                         // the cell under the pointer
-	press               *cellPress                         // the press on a table that lasts
-	spots               map[*richtext.Attachment]*cardSpot // the HTML blocks' cards, which a click opens
-	html                *htmlEdit                          // the HTML block being edited
-	scroll              ui.ScrollState                     // the page's, heading and text
-	textTop             float32                            // where the text starts on the page
-	revealed            [3]uint64                          // the version and selection the page last scrolled to
-	keyed               bool                               // a key went to the text since
-	viewH               float32                            // how much of the page the pane shows
-	edited              bool                               // a key of writing changed the text (nativekeys.go)
-	typed               typedState                         // the text as the last frame left it
-	dragFrom            float32                            // where in the pane the press on the text began, and
-	dragging            bool                               // whether it has moved since: a selection dragged
-	dragAt              time.Time                          // when the page last scrolled under it
-	backspaceAt         time.Time                          // when ⌫ was last pressed in the text
+	tablesAt            uint64                              // the version the tables, cards and rules were looked for in
+	rules               []*richtext.Attachment              // the rules of the text
+	rooms               map[*richtext.Attachment]blockRoom  // the blocks in lines narrower than the column
+	cell                *cellEdit                           // the cell being edited
+	hover               *tableCell                          // the cell under the pointer
+	press               *cellPress                          // the press on a table that lasts
+	spots               map[*richtext.Attachment]*cardSpot  // the HTML blocks' cards, which a click opens
+	html                *htmlEdit                           // the HTML block being edited
+	charts              map[*richtext.Attachment]*chartSpot // the Mermaid diagrams, which a click opens
+	chart               *chartEdit                          // the diagram being edited
+	scroll              ui.ScrollState                      // the page's, heading and text
+	textTop             float32                             // where the text starts on the page
+	revealed            [3]uint64                           // the version and selection the page last scrolled to
+	keyed               bool                                // a key went to the text since
+	viewH               float32                             // how much of the page the pane shows
+	edited              bool                                // a key of writing changed the text (nativekeys.go)
+	typed               typedState                          // the text as the last frame left it
+	dragFrom            float32                             // where in the pane the press on the text began, and
+	dragging            bool                                // whether it has moved since: a selection dragged
+	dragAt              time.Time                           // when the page last scrolled under it
+	backspaceAt         time.Time                           // when ⌫ was last pressed in the text
 }
 
 // codeLanguage is the language of paragraph i, a line of code: read for
@@ -198,7 +200,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		nd.pics, nd.pic = nil, picTools{}
 		a.nativeImages(nd, doc.Text, textW)
 		keepBitmaps(was, nd.images)
-		nd.tables, nd.cell, nd.spots, nd.html = nil, nil, nil, nil
+		nd.tables, nd.cell, nd.spots, nd.html, nd.charts, nd.chart = nil, nil, nil, nil, nil, nil
 		a.nativeCards(nd, doc.Text, textW)
 		a.nativeTables(nd, doc.Text, textW)
 		nd.rt.SetText(doc.Text)
@@ -253,7 +255,7 @@ func (a *App) refreshBlocks(nd *nativeDoc) {
 		a.nativeTables(nd, nd.rt.Text(), nd.colW)
 		a.nativeCards(nd, nd.rt.Text(), nd.colW)
 		for att := range nd.rooms {
-			if nd.spots[att] == nil && nd.tables[att] == nil {
+			if nd.spots[att] == nil && nd.tables[att] == nil && nd.charts[att] == nil {
 				delete(nd.rooms, att)
 			}
 		}
@@ -315,6 +317,10 @@ func (a *App) sizeBlocks(nd *nativeDoc, colW float32) {
 	}
 	for _, att := range nd.rules {
 		size(att, colW, nativeRuleH)
+	}
+	for att, s := range nd.charts {
+		w := nd.roomFor(att, colW)
+		size(att, w, a.chartHeight(s, w))
 	}
 	for att, nt := range nd.tables {
 		w := nd.roomFor(att, colW)
@@ -595,6 +601,15 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 					a.nativePictureTools(c, nd, box, ed, shownTop, nd.colW)
 					a.nativeCellEditor(c, nd, box, ed.Focused())
 					a.nativeHTMLDialog(c, nd)
+					if at := nd.slash.chart; at > 0 {
+						nd.slash.chart = 0
+						if t := nd.rt.Text(); at-1 < t.Len() {
+							if att := t.AttributesAt(at - 1).Attachment; att != nil {
+								a.editChart(nd, att)
+							}
+						}
+					}
+					a.nativeChartDialog(c, nd)
 					a.nativePasteToast(c, nd)
 				})
 				// The room under the text, a screen's at least, as the page's: a

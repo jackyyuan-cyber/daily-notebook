@@ -47,6 +47,10 @@ func (a *App) writingKey(nd *nativeDoc, key ui.Key, mods ui.Modifiers) bool {
 		// Elsewhere Tab does nothing, and the keyboard stays in the text:
 		// ⇧Tab went to the button before it, and the typing after with it.
 		return true
+	case key == ui.KeyEnter && mods == 0 && fenceChart(nd):
+		// ```mermaid: a diagram, whose code opens.
+		nd.edited = true
+		return true
 	case key == ui.KeyEnter && mods == 0 && st.CodeBlock && lo == hi:
 		if !codeEnter(d) {
 			return false

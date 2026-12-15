@@ -3,6 +3,7 @@ package richdoc
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 
 	"github.com/egoist/mygo/ui/richtext"
 )
@@ -235,6 +236,51 @@ func WithImageWidth(raw json.RawMessage, pct float64) json.RawMessage {
 		n.Attrs["widthPct"] = pct
 	} else {
 		n.Attrs["widthPct"] = nil
+	}
+	return encode(n)
+}
+
+// IsMermaid reports whether lang, a code block's language, is Mermaid's: its
+// code describes a diagram, which the editors show drawn.
+func IsMermaid(lang any) bool {
+	s, _ := lang.(string)
+	return strings.EqualFold(strings.TrimSpace(s), "mermaid")
+}
+
+// MermaidCode is the code of raw, if it is a block of Mermaid code.
+func MermaidCode(raw json.RawMessage) (string, bool) {
+	var n node
+	if json.Unmarshal(raw, &n) != nil || n.Type != "codeBlock" || !IsMermaid(n.Attrs["language"]) {
+		return "", false
+	}
+	var code strings.Builder
+	for _, c := range n.Content {
+		var t node
+		if json.Unmarshal(c, &t) == nil {
+			code.WriteString(t.Text)
+		}
+	}
+	return code.String(), true
+}
+
+// NewMermaid is a block of Mermaid code, as the page writes one.
+func NewMermaid(code string) json.RawMessage {
+	n := node{Type: "codeBlock", Attrs: map[string]any{"language": "mermaid"}}
+	if code != "" {
+		n.Content = []json.RawMessage{encode(node{Type: "text", Text: code})}
+	}
+	return encode(n)
+}
+
+// WithMermaidCode is the block of Mermaid code raw with code for its code.
+func WithMermaidCode(raw json.RawMessage, code string) json.RawMessage {
+	var n node
+	if json.Unmarshal(raw, &n) != nil {
+		return raw
+	}
+	n.Content = nil
+	if code != "" {
+		n.Content = []json.RawMessage{encode(node{Type: "text", Text: code})}
 	}
 	return encode(n)
 }

@@ -7,7 +7,8 @@
 // indent), quotes and blocks of code, with bold, italic, underline,
 // strikethrough, code, highlight and links on runs of text. Every other
 // block (pictures, videos, files, tables, sheets, HTML, link cards, rules,
-// and any list or quote holding more than lines of text) is carried whole:
+// Mermaid diagrams, and any list or quote holding more than lines of text)
+// is carried whole:
 // a paragraph holding one attachment whose Data is the block's JSON, written
 // back as it came, as the iOS editor keeps the blocks it cannot edit.
 //
@@ -175,6 +176,9 @@ func decodeBlock(n node) ([]richtext.Paragraph, bool) {
 		runs, ok := decodeInline(n.Content)
 		return []richtext.Paragraph{{Style: richtext.ParagraphStyle{Heading: level}, Runs: runs}}, ok
 	case "codeBlock":
+		if IsMermaid(n.Attrs["language"]) {
+			return nil, false // a diagram: carried whole, and shown drawn
+		}
 		var text strings.Builder
 		for _, raw := range n.Content {
 			var t node

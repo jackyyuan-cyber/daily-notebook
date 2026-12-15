@@ -265,7 +265,7 @@ func (a *App) insertMarkdown(nd *nativeDoc, s string) {
 	if strings.TrimSpace(s) == "" {
 		return
 	}
-	t := markdownPictures(richtext.ParseMarkdown(strings.TrimRight(s, "\n")))
+	t := markdownPictures(parseMarkdown(strings.TrimRight(s, "\n")))
 	d := nd.rt
 	_, caret := d.Selection()
 	start, end := d.Text().ParagraphRange(caret)

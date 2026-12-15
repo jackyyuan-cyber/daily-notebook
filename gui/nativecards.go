@@ -29,8 +29,9 @@ var nativeCardTypes = map[string]bool{
 	"video": true, "htmlBlock": true, "sheet": true, "pdf": true, "attachment": true, "linkCard": true, "horizontalRule": true,
 }
 
-// nativeShows reports whether the native editor shows a block it carries
-// whole: a picture, a card or a rule. Other blocks carried whole hold text
+// nativeShows reports whether the native editor shows a block of type typ
+// it carries whole: a picture, a card or a rule; it shows Mermaid diagrams
+// too, which are code by their type (pageOnly). Other blocks carried whole hold text
 // in a shape the editor has no paragraphs for, as a table or a list item of
 // two paragraphs; documents with them stay the page's.
 func nativeShows(typ string) bool { return typ == "image" || nativeCardTypes[typ] }
@@ -310,6 +311,10 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 		}
 		typ := blockType(raw)
 		att := p.Runs[0].Attributes.Attachment
+		if a.nativeChart(nd, att, raw, textW) {
+			present[att] = true // a Mermaid diagram (nativemermaid.go)
+			continue
+		}
 		if !nativeCardTypes[typ] {
 			continue
 		}
@@ -346,6 +351,11 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 	for att := range nd.spots {
 		if !present[att] {
 			delete(nd.spots, att)
+		}
+	}
+	for att := range nd.charts {
+		if !present[att] {
+			delete(nd.charts, att)
 		}
 	}
 }
@@ -448,6 +458,17 @@ func (a *App) nativeMenu(c *ui.Context, m *ui.Menu, nd *nativeDoc, note *store.N
 		m.Separator()
 	} else if a.pictureMenu(c, m, nd) {
 		m.Separator()
+		if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
+			a.toPage(nd)
+		}
+		m.Separator()
+	} else if att := caretAttachment(nd.rt); att != nil && nd.charts[att] != nil {
+		if nlIcon(m.Item("编辑图表").ID("chart"), "pencil").Chosen() {
+			a.editChart(nd, att)
+		}
+		if nlIcon(m.Item("复制代码").ID("chart-code"), "copy").Chosen() {
+			c.WriteClipboard(nd.charts[att].code)
+		}
 		if nlIcon(m.Item("在网页编辑器中编辑").ID("page"), "app-window").Chosen() {
 			a.toPage(nd)
 		}

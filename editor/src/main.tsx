@@ -3,11 +3,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { isMyGo } from "mygo-runtime";
+import { installMermaid } from "./lib/mermaid";
 import "./styles/theme.css";
 import "./styles/app.css";
 import "./styles/page.css";
 import "./styles/editor.css";
 import "./styles/journal.css";
+
+// The native editor asks the page for the pictures of Mermaid diagrams.
+installMermaid();
 
 async function start() {
   // The quick capture panel (/?quick) is not a document pane: it is native
