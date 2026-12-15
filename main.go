@@ -223,21 +223,24 @@ func tabMenu() []*mygo.MenuItem {
 }
 
 func openWindow() {
+	// The 14pt traffic lights, centred in the 52pt toolbar, 20pt in: the
+	// sidebar card floats 6pt in from the window's edges, which this clears.
+	lights := mygo.Point{X: 20, Y: 19}
 	w := mygo.NewWindow(mygo.WindowOptions{
-		Title:          "Daily Notebook",
-		Width:          1280,
-		Height:         820,
-		MinWidth:       900,
-		MinHeight:      560,
-		TitleBarStyle:  mygo.TitleBarHidden,
-		TitleBarHeight: gui.TitlebarH,
-		// The 14pt traffic lights, centred in the 52pt toolbar, 20pt in:
-		// the sidebar card floats 6pt in from the window's edges, which this clears.
-		TrafficLightPosition: &mygo.Point{X: 20, Y: 19},
+		Title:                "Daily Notebook",
+		Width:                1280,
+		Height:               820,
+		MinWidth:             900,
+		MinHeight:            560,
+		TitleBarStyle:        mygo.TitleBarHidden,
+		TitleBarHeight:       gui.TitlebarH,
+		TrafficLightPosition: &lights,
 		BackgroundColor:      "light-dark(#f6f6f7, #212123)", // BgList in gui/theme.go
 		StateKey:             "main",
 		Content:              ui.View(app.View),
 	})
+	// AppKit puts them back in the corner at times MyGo does not hear of.
+	keepTrafficLights(w, lights)
 	app.Attach(w)
 	w.OnFocus(syncFocused)
 	winMu.Lock()
