@@ -2,6 +2,7 @@ package sharer
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -360,6 +361,71 @@ func TestReconcile(t *testing.T) {
 	h.svc.Reconcile()
 	if h.server.count("publish:") != publishes+1 {
 		t.Fatal(h.server.log)
+	}
+}
+
+const chartDoc = `{"type":"doc","content":[{"type":"codeBlock","attrs":{"language":"mermaid"},"content":[{"type":"text","text":"graph TD; A-->B"}]}]}`
+
+func TestDiagramsAreDrawnOrWaitedFor(t *testing.T) {
+	var mu sync.Mutex
+	page := true // the editor page is there
+	h := newHarness(t, func(c *Config) {
+		c.Chart = func(code string, dark bool) (*sharerender.Chart, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			if !page {
+				return nil, errors.New("no editor page")
+			}
+			return &sharerender.Chart{PNG: fmt.Append(nil, code, dark), Width: 100, Height: 50}, nil
+		}
+	})
+	setPage := func(on bool) {
+		mu.Lock()
+		page = on
+		mu.Unlock()
+	}
+	edit := func(id, content string) {
+		t.Helper()
+		time.Sleep(2 * time.Millisecond) // a later updated_at
+		if err := h.st.SaveNoteContent(id, store.NoteContentPatch{Content: content, Plain: "x"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id := h.note("Chart", chartDoc)
+	_, warnings, err := h.svc.Publish(id)
+	if err != nil || len(warnings) != 0 {
+		t.Fatal(warnings, err)
+	}
+	slug := h.share(id).Slug
+	if p := h.server.pages[slug]; !strings.Contains(p.html, `<figure class="chart">`) || len(p.files) != 2 {
+		t.Fatalf("no diagram: %s %v", p.html, p.files)
+	}
+	h.svc.SetAutoUpdate(id, true)
+
+	// The page is gone (the window closed): the automatic upload waits, and
+	// the published page keeps its diagram.
+	setPage(false)
+	edit(id, strings.Replace(chartDoc, "A-->B", "A-->C", 1))
+	publishes := h.server.count("publish:")
+	was := *h.share(id).PublishedAt
+	h.svc.Reconcile()
+	if h.server.count("publish:") != publishes || *h.share(id).PublishedAt != was {
+		t.Fatal("uploaded without its diagram", h.server.log)
+	}
+	// It is back: the next check uploads.
+	setPage(true)
+	h.svc.Reconcile()
+	if p := h.server.pages[slug]; h.server.count("publish:") != publishes+1 || !strings.Contains(p.html, `<figure class="chart">`) {
+		t.Fatal(h.server.log)
+	}
+
+	// Published by hand with no page: as code, and the user is told.
+	setPage(false)
+	if _, warnings, err = h.svc.Publish(id); err != nil || !slices.Equal(warnings, []string{sharerender.UndrawnChartWarning}) {
+		t.Fatal(warnings, err)
+	}
+	if p := h.server.pages[slug]; strings.Contains(p.html, "<figure") || !strings.Contains(p.html, "graph TD; A--&gt;C") || len(p.files) != 0 {
+		t.Fatalf("not code: %s", p.html)
 	}
 }
 

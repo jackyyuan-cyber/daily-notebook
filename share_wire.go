@@ -52,6 +52,13 @@ func startSharing(app *gui.App, st *store.Store, share *Share, media *Media) *sh
 		},
 		Flush:   func() { app.FlushEditors(3 * time.Second) },
 		Changed: app.Invalidate,
+		Chart: func(code string, dark bool) (*sharerender.Chart, error) {
+			png, w, h, err := app.ShareChart(code, dark)
+			if err != nil || png == nil {
+				return nil, err
+			}
+			return &sharerender.Chart{PNG: png, Width: w, Height: h}, nil
+		},
 	})
 	go s.Start() // reading the token may wait on the Keychain
 	return s

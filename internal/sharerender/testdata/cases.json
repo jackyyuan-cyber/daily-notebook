@@ -2015,6 +2015,148 @@
      ]
     }
    }
+  },
+  {
+   "name": "mermaid",
+   "note": {
+    "title": "图表",
+    "updated_at": 1764680820123,
+    "doc": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "流程"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "mermaid"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "flowchart TD\n    A[开始] --> B{判断}\n    B -->|是| C[处理]\n    B -->|否| D[结束]"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "Mermaid"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "sequenceDiagram\n    A->>B: <hi> & \"bye\""
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": " MERMAID "
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "flowchart TD\n    A[开始] --> B{判断}\n    B -->|是| C[处理]\n    B -->|否| D[结束]"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "mermaid"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "flowchart TD\n    A --> <b>"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "mermaid"
+       }
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "mermaid"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "   \n"
+        }
+       ]
+      },
+      {
+       "type": "codeBlock",
+       "attrs": {
+        "language": "mermaidx"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "flowchart TD\n    A[开始] --> B{判断}\n    B -->|是| C[处理]\n    B -->|否| D[结束]"
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "codeBlock",
+         "attrs": {
+          "language": "mermaid"
+         },
+         "content": [
+          {
+           "type": "text",
+           "text": "sequenceDiagram\n    A->>B: <hi> & \"bye\""
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
   }
- ]
+ ],
+ "charts": {
+  "flowchart TD\n    A[开始] --> B{判断}\n    B -->|是| C[处理]\n    B -->|否| D[结束]": {
+   "light": {
+    "png": "iVBORw0KGgpmbG93IGxpZ2h0",
+    "width": 412.5,
+    "height": 300
+   },
+   "dark": {
+    "png": "iVBORw0KGgpmbG93IGRhcms=",
+    "width": 412.5,
+    "height": 300
+   }
+  },
+  "sequenceDiagram\n    A->>B: <hi> & \"bye\"": {
+   "light": {
+    "png": "iVBORw0KGgpzZXEgbGlnaHQ=",
+    "width": 1200,
+    "height": 640
+   },
+   "dark": {
+    "png": "iVBORw0KGgpzZXEgZGFyaw==",
+    "width": 1200,
+    "height": 640
+   }
+  }
+ }
 }

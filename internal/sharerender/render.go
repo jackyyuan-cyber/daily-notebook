@@ -7,8 +7,10 @@
 // script, and the page's CSP runs nothing else). Images stored in the
 // database become files of the page, stored media files (videos, PDFs,
 // spreadsheets, attachments) are sent from the media folder, and HTML
-// blocks become sandboxed pages of their own. Everything is escaped here;
-// nothing relies on the CSP alone.
+// blocks become sandboxed pages of their own. A block of Mermaid code shows
+// as its diagram: two pictures drawn when the page is made (Options.Chart),
+// one for each look, so the page runs no script for them. Everything is
+// escaped here; nothing relies on the CSP alone.
 //
 // The page sets <base href="/s/<slug>/">, so every file it uses is
 // referenced as "f/<name>" and served by the share server at
@@ -26,6 +28,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"daily-notebook/internal/richdoc"
 )
 
 // Note is what the page is made from (a notes row).
@@ -59,6 +63,14 @@ type Attachment struct {
 	Data []byte
 }
 
+// Chart is a Mermaid diagram drawn for one look of the page.
+type Chart struct {
+	PNG []byte
+	// Width and Height are its size on the page, in CSS pixels; the
+	// picture may hold more, for sharp screens.
+	Width, Height float64
+}
+
 // Options are what rendering needs from outside.
 type Options struct {
 	// Attachment loads a stored image by id; nil (and no error) when it is
@@ -69,6 +81,13 @@ type Options struct {
 	Location *time.Location
 	// Highlight renders code blocks; nil means Highlight.
 	Highlight Highlighter
+	// Chart draws the diagram a block of Mermaid code describes, for the
+	// light look or the dark one. Nil (and no error) is code that describes
+	// no diagram; an error is that nothing can be drawn now (no editor page
+	// to draw on). Either way, and with no Chart, the block shows as its
+	// code; after an error Chart is not asked again and Result.Undrawn is
+	// set.
+	Chart func(code string, dark bool) (*Chart, error)
 }
 
 // Result is the page and its files.
@@ -79,6 +98,10 @@ type Result struct {
 	// Warnings are things that could not be included, to tell the user
 	// (deduplicated, in order).
 	Warnings []string
+	// Undrawn reports a diagram that shows as its code only because
+	// Options.Chart failed: the page is whole, and would be better made
+	// again later.
+	Undrawn bool
 }
 
 // Esc escapes text for HTML text and double- or single-quoted attributes.
@@ -112,6 +135,9 @@ const (
 
 // MissingImageWarning is the warning for a stored image not on this device.
 const MissingImageWarning = "有一张图片不在这台设备上，没有包含"
+
+// UndrawnChartWarning is the warning for diagrams Options.Chart failed on.
+const UndrawnChartWarning = "图表暂时画不出来，显示为代码"
 
 func fmtSize(n float64) string {
 	switch {
@@ -158,6 +184,10 @@ type renderer struct {
 	fileIdx  map[string]int
 	warnings []string
 	err      error
+	// charts holds the diagrams made, by code ("" for one that shows as
+	// its code); undrawn is set once Options.Chart failed.
+	charts  map[string]string
+	undrawn bool
 }
 
 func (r *renderer) setFile(f File) {
@@ -290,6 +320,11 @@ func (r *renderer) node(n any) string {
 			code.WriteString(jsString(prop(c, "text")))
 		}
 		lang, _ := get(a, "language").(string)
+		if richdoc.IsMermaid(lang) {
+			if fig := r.chart(code.String()); fig != "" {
+				return fig
+			}
+		}
 		attr := ""
 		if lang != "" {
 			attr = ` data-lang="` + Esc(lang) + `"`
@@ -418,6 +453,57 @@ func (r *renderer) video(a map[string]any) string {
 		return ""
 	}
 	return `<div class="video"` + style + `><video src="` + Esc(src) + `" controls preload="metadata" playsinline></video></div>`
+}
+
+// ChartName is the file a diagram's picture is published as.
+func ChartName(png []byte) string {
+	sum := sha256.Sum256(png)
+	return "m-" + hex.EncodeToString(sum[:8]) + ".png"
+}
+
+// chart is the diagram code describes: a picture for each look, the
+// reader's system choosing between them. It is "" when there is none to
+// show, and the block stays code.
+func (r *renderer) chart(code string) string {
+	if r.opt.Chart == nil || jsTrim(code) == "" {
+		return ""
+	}
+	if fig, ok := r.charts[code]; ok {
+		return fig
+	}
+	if r.undrawn {
+		return "" // not asked again: each failure may be a long wait
+	}
+	var pics [2]*Chart
+	for i := range pics {
+		pic, err := r.opt.Chart(code, i == 1)
+		if err != nil {
+			r.undrawn = true
+			r.warnings = append(r.warnings, UndrawnChartWarning)
+			return ""
+		}
+		if pic == nil || len(pic.PNG) == 0 || !(pic.Width > 0) || !(pic.Height > 0) {
+			pics[0] = nil
+			break
+		}
+		pics[i] = pic
+	}
+	fig := ""
+	if light, dark := pics[0], pics[1]; light != nil {
+		size := func(c *Chart) string {
+			return ` width="` + numStr(math.Round(c.Width)) + `" height="` + numStr(math.Round(c.Height)) + `"`
+		}
+		ln, dn := ChartName(light.PNG), ChartName(dark.PNG)
+		r.setFile(File{Name: ln, Data: light.PNG})
+		r.setFile(File{Name: dn, Data: dark.PNG})
+		fig = `<figure class="chart"><picture><source media="(prefers-color-scheme:dark)" srcset="f/` + dn + `"` + size(dark) +
+			`><img src="f/` + ln + `" alt="图表"` + size(light) + ` loading="lazy"></picture></figure>`
+	}
+	if r.charts == nil {
+		r.charts = map[string]string{}
+	}
+	r.charts[code] = fig
+	return fig
 }
 
 // HTMLBlockName is the file an HTML block's code is published as.
@@ -656,13 +742,16 @@ func stamp(ms int64, loc *time.Location) string {
 var jsSpaceRun = regexp.MustCompile(`[\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]+`)
 
 // summary is plain text for the description meta tag (link previews in
-// chat apps).
+// chat apps). A diagram's code is not part of it.
 func summary(doc any) string {
 	var parts []string
 	total := 0
 	var walk func(n any)
 	walk = func(n any) {
 		if total > 200 {
+			return
+		}
+		if prop(n, "type") == "codeBlock" && richdoc.IsMermaid(prop(prop(n, "attrs"), "language")) {
 			return
 		}
 		if t := prop(n, "text"); truthy(t) {
@@ -761,5 +850,5 @@ func Render(n Note, slug string, opt Options) (Result, error) {
 			warnings = append(warnings, w)
 		}
 	}
-	return Result{HTML: html, Files: r.files, Warnings: warnings}, nil
+	return Result{HTML: html, Files: r.files, Warnings: warnings, Undrawn: r.undrawn}, nil
 }

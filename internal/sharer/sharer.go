@@ -7,9 +7,15 @@
 // published; notes set to update automatically are uploaded again shortly
 // after they change. A note moved to the trash (or deleted on another
 // device) is taken down by the same check.
+//
+// Mermaid diagrams are drawn when the page is made (Config.Chart), which
+// takes the editor page. When that is not there, a page the user publishes
+// shows them as code, with a warning; the automatic upload waits for a
+// later check instead, so a page that has its diagrams keeps them.
 package sharer
 
 import (
+	"errors"
 	"log"
 	"sync"
 	"time"
@@ -76,6 +82,9 @@ type Config struct {
 	Changed func()
 	// Location is the time zone of the page's "updated at" (nil: local).
 	Location *time.Location
+	// Chart draws a Mermaid diagram for the light or the dark look
+	// (sharerender.Options.Chart); nil shows diagrams as their code.
+	Chart func(code string, dark bool) (*sharerender.Chart, error)
 
 	// Timing; zero values take service.ts's.
 	StartDelay time.Duration // first check after Start: 10 s
@@ -198,9 +207,14 @@ func (s *Service) flush() {
 	}
 }
 
+// errChartsLater is the automatic upload of a note whose diagrams cannot be
+// drawn now.
+var errChartsLater = errors.New("图表暂时画不出来，稍后再更新")
+
 // upload renders the note and puts it on the server under slug. It returns
-// the page's address, the render's warnings and the note's updated_at.
-func (s *Service) upload(noteID, slug string) (string, []string, int64, error) {
+// the page's address, the render's warnings and the note's updated_at. One
+// in the background uploads nothing when a diagram could not be drawn.
+func (s *Service) upload(noteID, slug string, background bool) (string, []string, int64, error) {
 	n, err := s.cfg.Store.GetNote(noteID)
 	if err != nil {
 		return "", nil, 0, err
@@ -221,9 +235,13 @@ func (s *Service) upload(noteID, slug string) (string, []string, int64, error) {
 			return &sharerender.Attachment{Mime: a.Mime, Data: a.Data}, nil
 		},
 		Location: s.cfg.Location,
+		Chart:    s.cfg.Chart,
 	})
 	if err != nil {
 		return "", nil, 0, err
+	}
+	if background && page.Undrawn {
+		return "", nil, 0, errChartsLater
 	}
 	ensure := s.cfg.Ensure
 	if ensure == nil {
@@ -257,7 +275,7 @@ func (s *Service) Publish(noteID string) (url string, warnings []string, err err
 		if slug == "" {
 			slug = sharerender.NewSlug()
 		}
-		u, w, published, err := s.upload(noteID, slug)
+		u, w, published, err := s.upload(noteID, slug, false)
 		if err != nil {
 			return err
 		}
@@ -303,7 +321,7 @@ func (s *Service) Rotate(noteID string) (string, error) {
 			return s.cfg.Store.SaveShare(noteID, store.SharePatch{Slug: &slug, Public: ptr[int64](0)})
 		}
 		s.flush()
-		u, _, published, err := s.upload(noteID, slug)
+		u, _, published, err := s.upload(noteID, slug, false)
 		if err != nil {
 			return err
 		}
@@ -376,7 +394,7 @@ func (s *Service) Reconcile() {
 		case sharerender.Republish:
 			id, slug := sh.ID, sh.Slug
 			err = s.serial(id, func() error {
-				_, _, published, err := s.upload(id, slug)
+				_, _, published, err := s.upload(id, slug, true)
 				if err != nil {
 					return err
 				}

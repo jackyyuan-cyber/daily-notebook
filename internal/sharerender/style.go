@@ -1,7 +1,7 @@
 // The stylesheet inlined into every shared page: the app's reading look
 // (system type, graphite neutrals, amber accent), light or dark by the
-// reader's system, and narrow screens first. Ported verbatim from
-// src/share/style.ts.
+// reader's system, and narrow screens first. Ported from src/share/style.ts;
+// figure.chart (Mermaid diagrams) came after.
 
 package sharerender
 
@@ -56,6 +56,8 @@ a:hover{text-decoration:underline}
 .prose td p,.prose th p{margin:0}
 figure.image{margin:1em 0}
 figure.image img{display:block;max-width:100%;height:auto;border-radius:6px}
+figure.chart{margin:1em 0}
+figure.chart img{display:block;max-width:100%;height:auto;margin:0 auto}
 .video{margin:1em 0;max-width:100%}
 .video video{display:block;width:100%;max-height:80vh;border-radius:8px;background:#000}
 .video.embed{position:relative;aspect-ratio:16/9}

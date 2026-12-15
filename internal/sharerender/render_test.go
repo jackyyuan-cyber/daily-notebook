@@ -263,3 +263,94 @@ func TestPublishHelpers(t *testing.T) {
 		t.Error("PageURL")
 	}
 }
+
+func mermaidDoc(codes ...string) string {
+	var blocks []any
+	for _, c := range codes {
+		blocks = append(blocks, jm{"type": "codeBlock", "attrs": jm{"language": "mermaid"}, "content": []any{text(c)}})
+	}
+	return doc(blocks...)
+}
+
+func TestMermaidShowsAsAPictureForEachLook(t *testing.T) {
+	opt := testOpts()
+	var asked []string
+	opt.Chart = func(code string, dark bool) (*Chart, error) {
+		asked = append(asked, code)
+		if code == "bad" {
+			return nil, nil
+		}
+		png := []byte("light " + code)
+		if dark {
+			png = []byte("dark " + code)
+		}
+		return &Chart{PNG: png, Width: 320, Height: 180.4}, nil
+	}
+	r, err := Render(testNote(mermaidDoc("graph TD; A-->B", "bad", "graph TD; A-->B")), testSlug, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	light, dark := ChartName([]byte("light graph TD; A-->B")), ChartName([]byte("dark graph TD; A-->B"))
+	fig := `<figure class="chart"><picture><source media="(prefers-color-scheme:dark)" srcset="f/` + dark + `" width="320" height="180">` +
+		`<img src="f/` + light + `" alt="图表" width="320" height="180" loading="lazy"></picture></figure>`
+	if strings.Count(r.HTML, fig) != 2 {
+		t.Errorf("the diagram is not there twice:\n%s", r.HTML)
+	}
+	// Code that describes no diagram stays code, and says nothing.
+	mustContain(t, r.HTML, `<pre data-lang="mermaid"><code>bad</code></pre>`)
+	// Its code is nowhere in the page, the link preview's text included.
+	mustNotContain(t, r.HTML, "graph TD")
+	if len(r.Files) != 2 || r.Files[0].Name != light || r.Files[1].Name != dark || string(r.Files[1].Data) != "dark graph TD; A-->B" {
+		t.Errorf("files %+v", r.Files)
+	}
+	if r.Undrawn || len(r.Warnings) != 0 {
+		t.Errorf("undrawn %v, warnings %v", r.Undrawn, r.Warnings)
+	}
+	// Each code is drawn once: light, dark, and the bad one's light.
+	if !slices.Equal(asked, []string{"graph TD; A-->B", "graph TD; A-->B", "bad"}) {
+		t.Errorf("asked %q", asked)
+	}
+	if !nameOK.MatchString(light) {
+		t.Errorf("name %q", light)
+	}
+}
+
+func TestMermaidStaysCodeWithNothingToDrawOn(t *testing.T) {
+	// No drawer at all: code, and nothing to say.
+	r := render(t, testNote(mermaidDoc("graph TD; A-->B")))
+	mustContain(t, r.HTML, `<pre data-lang="mermaid"><code>graph TD; A--&gt;B</code></pre>`)
+	if r.Undrawn || len(r.Warnings) != 0 || len(r.Files) != 0 {
+		t.Errorf("undrawn %v, warnings %v, files %v", r.Undrawn, r.Warnings, r.Files)
+	}
+	// A drawer that fails: code, a warning, and it is asked once.
+	opt := testOpts()
+	asked := 0
+	opt.Chart = func(string, bool) (*Chart, error) {
+		asked++
+		return nil, errors.New("no editor page")
+	}
+	r, err := Render(testNote(mermaidDoc("graph TD; A-->B", "graph LR; C-->D")), testSlug, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, r.HTML, `<code>graph TD; A--&gt;B</code>`)
+	mustContain(t, r.HTML, `<code>graph LR; C--&gt;D</code>`)
+	mustNotContain(t, r.HTML, "<figure")
+	if !r.Undrawn || !slices.Equal(r.Warnings, []string{UndrawnChartWarning}) || asked != 1 || len(r.Files) != 0 {
+		t.Errorf("undrawn %v, warnings %v, asked %d, files %v", r.Undrawn, r.Warnings, asked, r.Files)
+	}
+	// One look drawn and the other not: no half of a diagram.
+	opt.Chart = func(code string, dark bool) (*Chart, error) {
+		if dark {
+			return nil, errors.New("gone")
+		}
+		return &Chart{PNG: testPNG, Width: 10, Height: 10}, nil
+	}
+	if r, err = Render(testNote(mermaidDoc("graph TD; A-->B")), testSlug, opt); err != nil {
+		t.Fatal(err)
+	}
+	mustNotContain(t, r.HTML, "<figure")
+	if !r.Undrawn || len(r.Files) != 0 {
+		t.Errorf("undrawn %v, files %v", r.Undrawn, r.Files)
+	}
+}
