@@ -63,6 +63,8 @@ type nativeDoc struct {
 	headingsAt          uint64
 	langs               []string // the code's languages by paragraph, read at langsAt
 	langsAt             uint64
+	kinds               []paraKind // the paragraphs' kinds, read at kindsAt (nativetype.go)
+	kindsAt             uint64
 	spansGen            int
 	pasted              *nativePasted // the last paste as Markdown, which the toast takes back
 	tables              map[*richtext.Attachment]*nativeTable
@@ -73,6 +75,7 @@ type nativeDoc struct {
 	hover               *tableCell                          // the cell under the pointer
 	press               *cellPress                          // the press on a table that lasts
 	spots               map[*richtext.Attachment]*cardSpot  // the HTML blocks' cards, which a click opens
+	videos              map[*richtext.Attachment]*videoSpot // the videos that play here (nativevideo.go)
 	html                *htmlEdit                           // the HTML block being edited
 	charts              map[*richtext.Attachment]*chartSpot // the Mermaid diagrams, which a click opens
 	chart               *chartEdit                          // the diagram being edited
@@ -191,6 +194,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		// Changed elsewhere, as by a sync: show what the store holds now.
 		doc := richdoc.Parse(content)
 		if pageOnly(doc.Text) {
+			nd.closeVideos()
 			delete(docs, key)
 			return false
 		}
@@ -201,6 +205,7 @@ func (a *App) nativePane(c *ui.Context, pane string) bool {
 		a.nativeImages(nd, doc.Text, textW)
 		keepBitmaps(was, nd.images)
 		nd.tables, nd.cell, nd.spots, nd.html, nd.charts, nd.chart = nil, nil, nil, nil, nil, nil
+		nd.closeVideos()
 		a.nativeCards(nd, doc.Text, textW)
 		a.nativeTables(nd, doc.Text, textW)
 		nd.rt.SetText(doc.Text)
@@ -255,7 +260,7 @@ func (a *App) refreshBlocks(nd *nativeDoc) {
 		a.nativeTables(nd, nd.rt.Text(), nd.colW)
 		a.nativeCards(nd, nd.rt.Text(), nd.colW)
 		for att := range nd.rooms {
-			if nd.spots[att] == nil && nd.tables[att] == nil && nd.charts[att] == nil {
+			if nd.spots[att] == nil && nd.tables[att] == nil && nd.charts[att] == nil && nd.videos[att] == nil {
 				delete(nd.rooms, att)
 			}
 		}
@@ -318,6 +323,10 @@ func (a *App) sizeBlocks(nd *nativeDoc, colW float32) {
 	for _, att := range nd.rules {
 		size(att, colW, nativeRuleH)
 	}
+	for att, v := range nd.videos {
+		w, h := videoSize(nd.roomFor(att, colW), v.ratio)
+		size(att, w, h)
+	}
 	for att, s := range nd.charts {
 		w := nd.roomFor(att, colW)
 		size(att, w, a.chartHeight(s, w))
@@ -363,6 +372,7 @@ func (a *App) nativeLeave() {
 			continue
 		}
 		a.saveNative(nd)
+		nd.closeVideos()
 		delete(docs, key)
 		if nd.journal || nd.trashed || nd.id == "" || !nd.empty() {
 			continue
@@ -403,6 +413,7 @@ func (a *App) toPage(nd *nativeDoc) {
 		key = "journal:" + nd.date
 	}
 	a.saveNative(nd)
+	nd.closeVideos()
 	delete(a.nativeDocs(), key)
 	a.pageDocs()[key] = true
 	if nd.id != "" {
@@ -525,8 +536,13 @@ func (a *App) nativeColumn(c *ui.Context, pane string, d EditorDoc, nd *nativeDo
 					if !st.CodeBlock {
 						return tags(i, st, spans)
 					}
-					return codeSpans(spans, nd.codeLanguage(i), colors)
+					lang := nd.codeLanguage(i)
+					if lang == "" && proseLine(spans) {
+						return spans
+					}
+					return codeSpans(spans, lang, colors)
 				}
+				opts.Space = nd.blockSpace
 				opts.SpansVersion = nd.spansGen * 2
 				if p.Dark {
 					opts.SpansVersion++
@@ -679,7 +695,7 @@ func (a *App) nativeOptions() richtext.EditorOptions {
 			if st.CodeBlock {
 				return spans
 			}
-			return tagSpans(spans, p.Accent)
+			return uprightHan(tagSpans(spans, p.Accent), p.Text2)
 		},
 	}
 }

@@ -315,6 +315,10 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 			present[att] = true // a Mermaid diagram (nativemermaid.go)
 			continue
 		}
+		if typ == "video" && a.nativeVideo(nd, att, raw) {
+			present[att] = true // one that plays here (nativevideo.go)
+			continue
+		}
 		if !nativeCardTypes[typ] {
 			continue
 		}
@@ -356,6 +360,14 @@ func (a *App) nativeCards(nd *nativeDoc, t richtext.Text, textW float32) {
 	for att := range nd.charts {
 		if !present[att] {
 			delete(nd.charts, att)
+		}
+	}
+	for att, v := range nd.videos {
+		if !present[att] {
+			if v.player != nil {
+				v.player.Close()
+			}
+			delete(nd.videos, att)
 		}
 	}
 }

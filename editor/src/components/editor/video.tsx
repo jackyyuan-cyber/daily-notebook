@@ -158,7 +158,25 @@ export const VideoBlock = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: "div[data-video]" }];
+    return [
+      { tag: "div[data-video]" },
+      {
+        // HTML's own video, as pasted or written in Markdown: its src, or its
+        // first <source>'s.
+        tag: "video",
+        getAttrs: (el) => {
+          const src = el.getAttribute("src") ?? el.querySelector("source[src]")?.getAttribute("src") ?? "";
+          if (!/^https?:\/\//i.test(src)) return false;
+          const size = (k: string) => Math.max(0, parseInt(el.getAttribute(k) ?? "", 10) || 0);
+          return {
+            ...linkAttrs(parseVideoUrl(src) ?? { kind: "direct", url: src }),
+            name: el.getAttribute("title") ?? "",
+            width: size("width"),
+            height: size("height"),
+          };
+        },
+      },
+    ];
   },
 
   renderHTML({ node }) {

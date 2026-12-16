@@ -525,7 +525,7 @@ func (a *App) closeCell(c *ui.Context, nd *nativeDoc, focusText bool) {
 // editor, in box, with menu for its context menu; it runs after the editor
 // is built.
 func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed, box ui.Element, menu func(*ui.Menu)) {
-	if len(nd.tables) == 0 && len(nd.spots) == 0 && len(nd.charts) == 0 {
+	if len(nd.tables) == 0 && len(nd.spots) == 0 && len(nd.charts) == 0 && len(nd.videos) == 0 {
 		return
 	}
 	nd.scrolledBlocks()
@@ -560,6 +560,7 @@ func (a *App) nativeBlockInput(c *ui.Context, nd *nativeDoc, ed, box ui.Element,
 	// A diagram lights under the pointer too, and a click opens its code.
 	a.chartInput(nd, x, y, over, clicked)
 	a.tablePointers(c, nd, box, menu)
+	a.videoOverlays(c, nd, box, menu)
 }
 
 // scrolledBlocks moves where the tables and cards were drawn last with the

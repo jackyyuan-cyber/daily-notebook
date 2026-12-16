@@ -199,7 +199,7 @@ func noteTools() []*tool {
 		{
 			name:        "create_note",
 			title:       "新建笔记",
-			description: "新建一篇笔记。正文用 Markdown：标题、列表、任务清单（- [ ] 事项）、表格、代码块、链接都会变成对应格式；图片 ![说明](https://…) 会嵌入成图片块（默认引用网络地址，download_images=true 则下载保存进笔记）；正文里的 #标签 会被识别为标签。",
+			description: "新建一篇笔记。正文用 Markdown：标题、列表、任务清单（- [ ] 事项）、表格、代码块、链接都会变成对应格式；图片 ![说明](https://…) 会嵌入成图片块（默认引用网络地址，download_images=true 则下载保存进笔记）；视频单独一行写 <video src=\"https://…/a.mp4\" width=\"1280\" height=\"720\"></video>（src 也可以是 B 站、YouTube 页面地址）会嵌入成可播放的视频块；正文里的 #标签 会被识别为标签。",
 			inputSchema: schema(obj{
 				{"title", sStr("标题")},
 				{"markdown", sStr("正文（Markdown）")},
@@ -257,7 +257,7 @@ func noteTools() []*tool {
 		{
 			name:        "update_note",
 			title:       "修改笔记",
-			description: "修改笔记或日记：改标题、用 markdown 替换全部正文、用 append_markdown 在末尾追加、移动文件夹、置顶。只传要改的字段。替换正文前先用 get_note 读取，以免丢掉原有内容；读到的 ![…](attachment:…) 是笔记里已有的图片，原样写回即可保留。",
+			description: "修改笔记或日记：改标题、用 markdown 替换全部正文、用 append_markdown 在末尾追加、移动文件夹、置顶。只传要改的字段。替换正文前先用 get_note 读取，以免丢掉原有内容；读到的 ![…](attachment:…) 是笔记里已有的图片、单独一行的 [视频：…](…) 是视频，原样写回即可保留。",
 			inputSchema: schema(obj{
 				{"id", sStr("笔记 id")},
 				{"title", sStr("新标题")},

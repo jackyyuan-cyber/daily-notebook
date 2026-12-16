@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 
 	"daily-notebook/gui"
 	"daily-notebook/internal/sharer"
@@ -45,6 +46,15 @@ func (filesAPI) Pick(ctx context.Context) ([]string, error) {
 		Title:    "选择文件",
 		Multiple: true,
 	})
+}
+
+// VideoPath is where a stored video is on this Mac, fetched from the cloud
+// first if it is not, for the native editor to play it.
+func (f filesAPI) VideoPath(ctx context.Context, file string) (string, error) {
+	if ok, err := f.Ensure(ctx, file); err != nil || !ok {
+		return "", errors.Join(errors.New("视频未同步到这台设备"), err)
+	}
+	return mediaPath(file)
 }
 
 // Import copies the file at path into the media folder.

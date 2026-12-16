@@ -64,3 +64,15 @@ func (s *Store) RetireUnusedMedia() ([]string, error) {
 	})
 	return files, err
 }
+
+// MediaIDByFile is the ID of the live video stored as file, "" for none:
+// what a video written back as Markdown ([视频：…](media:file)) refers to.
+func (s *Store) MediaIDByFile(file string) (string, error) {
+	r, err := queryOne[struct {
+		ID string `json:"id"`
+	}](s, `SELECT id FROM media WHERE `+live+` AND file = ? LIMIT 1`, file)
+	if err != nil || r == nil {
+		return "", err
+	}
+	return r.ID, nil
+}

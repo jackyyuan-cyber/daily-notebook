@@ -111,6 +111,9 @@ var downloadImagesSchema = sBool(
 // withImages is the blocks with their web images stored, when the agent
 // asked for download_images; images is undef otherwise.
 func (c *call) withImages(blocks []*jnode) ([]*jnode, any, error) {
+	if err := c.linkVideos(blocks); err != nil {
+		return nil, nil, err
+	}
 	dl, err := c.a.flag("download_images")
 	if err != nil || !dl {
 		return blocks, undef, err
@@ -121,6 +124,33 @@ func (c *call) withImages(blocks []*jnode) ([]*jnode, any, error) {
 		failed[i] = obj{{"url", f.URL}, {"error", f.Error}}
 	}
 	return r.Blocks, obj{{"downloaded", r.Kept}, {"failed", failed}}, nil
+}
+
+// linkVideos gives the videos of this notebook's files written back
+// ([视频：…](media:file)) the ID of their media row, which keeps the file
+// from being retired as unused (store.RetireUnusedMedia).
+func (c *call) linkVideos(blocks []*jnode) error {
+	for _, b := range blocks {
+		if b.Type == "blockquote" {
+			if err := c.linkVideos(b.Content); err != nil {
+				return err
+			}
+			continue
+		}
+		file := b.Attrs.str("file")
+		if b.Type != "video" || file == "" || b.Attrs.str("media") != "" {
+			continue
+		}
+		id, err := c.st.MediaIDByFile(file)
+		if err != nil {
+			return err
+		}
+		if id == "" {
+			return terr("找不到视频文件 media:" + file + "：只能写回笔记里已有的视频")
+		}
+		b.Attrs = b.Attrs.set("media", rawStr(id))
+	}
+	return nil
 }
 
 // jsSlice is the indexes of Array.prototype.slice(start, end) on n items.

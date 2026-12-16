@@ -13,7 +13,8 @@ type mdParser struct {
 	lx *mdLexer // the parse's lexer, for tokenizeInline
 }
 
-// parseMarkdownDoc is editor.markdown.parse(md) followed by liftImages.
+// parseMarkdownDoc is editor.markdown.parse(md) followed by liftImages,
+// then liftVideos (mdvideo.go), which the editor has no counterpart of.
 func parseMarkdownDoc(md string) *jnode {
 	p := &mdParser{lx: newLexer()}
 	tokens := p.lx.lex(md)
@@ -21,8 +22,9 @@ func parseMarkdownDoc(md string) *jnode {
 	if content == nil {
 		content = []*jnode{}
 	}
-	doc := &jnode{Type: "doc", Content: content}
-	return liftImages(doc)
+	doc := liftImages(&jnode{Type: "doc", Content: content})
+	doc.Content = liftVideos(doc.Content)
+	return doc
 }
 
 var trailingBlankLines = mustRe(`\n[^\S\n]*(?:\n[^\S\n]*)+$`, "")
