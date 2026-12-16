@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -270,7 +271,9 @@ func (s *mailView) list(c *ui.Context, msgs []store.MailMessage, showAccount boo
 			emails[acct.ID] = acct.Email
 		}
 	}
-	ui.Scroll(c.Key("mail-list:" + s.cat + ":" + s.account)).Grow(1).Children(func() {
+	sc := ui.Scroll(c.Key("mail-list:" + s.cat + ":" + s.account)).Grow(1)
+	fresh := s.see(c, sc, msgs)
+	sc.Children(func() {
 		ui.Column(c).Padding(0, 20, 24, 20).AlignItems(ui.Stretch).Children(func() {
 			for at := 0; at < len(msgs); {
 				day := mailDay(msgs[at])
@@ -285,7 +288,7 @@ func (s *mailView) list(c *ui.Context, msgs []store.MailMessage, showAccount boo
 				Txt(c, friendlyDay(day), FsSm, p.Text3).FontWeight(500).Padding(top, 8, 6, 8)
 				ui.Column(c.Key("day:" + day)).Padding(4).Gap(1).Radius(RadiusLg).Background(p.Surface2).AlignItems(ui.Stretch).Children(func() {
 					for _, m := range msgs[at:end] {
-						s.row(c, m, emails[m.AccountID])
+						s.row(c, m, emails[m.AccountID], len(fresh) > 0, fresh[m.ID])
 					}
 				})
 				at = end
@@ -293,6 +296,32 @@ func (s *mailView) list(c *ui.Context, msgs []store.MailMessage, showAccount boo
 		})
 	})
 	s.reveal = false
+}
+
+// see records the listed messages as seen once the window has focus, so
+// the sidebar's count of new mail drops, and returns the ones that were new
+// on this visit to the list: they keep a dot until the list is left (the
+// list's element holds them, and a frame that does not build it drops them).
+func (s *mailView) see(c *ui.Context, list ui.Element, msgs []store.MailMessage) map[string]bool {
+	a := s.a
+	fresh := ui.Local(list, "fresh", func() map[string]bool { return map[string]bool{} })
+	if fresh == nil {
+		return nil
+	}
+	if !c.WindowActive() || a.Store == nil {
+		return *fresh
+	}
+	var ids []string
+	for _, m := range msgs {
+		if m.Seen == 0 && !(*fresh)[m.ID] {
+			(*fresh)[m.ID] = true
+			ids = append(ids, m.ID)
+		}
+	}
+	if err := a.Store.SeeMail(ids); err != nil {
+		log.Printf("gui: mail seen: %v", err)
+	}
+	return *fresh
 }
 
 // mailLine is what a row says of a message: the sort's line, else its subject.
@@ -307,8 +336,10 @@ func mailLine(m store.MailMessage) string {
 }
 
 // row is a message: who wrote and what it is; a bill shows what is owed
-// and by when in place of the time.
-func (s *mailView) row(c *ui.Context, m store.MailMessage, account string) {
+// and by when in place of the time. A message new on this visit has a dot
+// at the right end; in a list with one, every row keeps its place (slot),
+// so the times stay in line.
+func (s *mailView) row(c *ui.Context, m store.MailMessage, account string, slot, fresh bool) {
 	a, p := s.a, s.a.P()
 	active := m.ID == s.sel
 	r := ui.ButtonBase(c.Key(m.ID)).FillWidth().MinHeight(48).Padding(6, 12).Gap(12).Radius(Radius).
@@ -344,20 +375,34 @@ func (s *mailView) row(c *ui.Context, m store.MailMessage, account string) {
 			})
 			Txt(c, mailLine(m), FsSm, p.Text2).SingleLine().MinWidth(0)
 		})
-		if m.Category == store.MailBill && (m.BillAmount != "" || m.BillDue != nil) {
-			ui.Column(c).Shrink(0).Gap(2).AlignItems(ui.End).Children(func() {
-				if m.BillAmount != "" {
-					Money(Txt(c, m.BillAmount, Fs, p.Text)).FontWeight(500).NoWrap()
-				}
-				if m.BillDue != nil {
-					text, color := s.dueLabel(m)
-					Txt(c, text, FsSm, color).FontFeatures("tnum").NoWrap()
-				}
-			})
-			return
-		}
-		Txt(c, time.UnixMilli(m.ReceivedAt).Format("15:04"), FsSm, p.Text3).FontFeatures("tnum").NoWrap().Shrink(0)
+		ui.Row(c).Shrink(0).Gap(8).AlignItems(ui.Center).Children(func() {
+			s.rowEnd(c, m)
+			switch {
+			case fresh:
+				ui.Box(c).Size(6, 6).Shrink(0).Radius(3).Background(p.Accent).Role(ui.RoleImage).Label("新邮件")
+			case slot:
+				ui.Box(c).Size(6, 6).Shrink(0)
+			}
+		})
 	})
+}
+
+// rowEnd is the right of a row: the time, or what a bill owes and by when.
+func (s *mailView) rowEnd(c *ui.Context, m store.MailMessage) {
+	p := s.a.P()
+	if m.Category == store.MailBill && (m.BillAmount != "" || m.BillDue != nil) {
+		ui.Column(c).Gap(2).AlignItems(ui.End).Children(func() {
+			if m.BillAmount != "" {
+				Money(Txt(c, m.BillAmount, Fs, p.Text)).FontWeight(500).NoWrap()
+			}
+			if m.BillDue != nil {
+				text, color := s.dueLabel(m)
+				Txt(c, text, FsSm, color).FontFeatures("tnum").NoWrap()
+			}
+		})
+		return
+	}
+	Txt(c, time.UnixMilli(m.ReceivedAt).Format("15:04"), FsSm, p.Text3).FontFeatures("tnum").NoWrap()
 }
 
 // todoOf is the live todo made of a bill, nil when there is none.

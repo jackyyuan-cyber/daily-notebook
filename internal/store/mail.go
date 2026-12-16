@@ -64,6 +64,8 @@ type MailMessage struct {
 	// TodoID is the todo made of the bill.
 	TodoID    *string `json:"todo_id"`
 	CreatedAt int64   `json:"created_at"`
+	// Seen is 1 once the message, sorted, was on screen in 邮件.
+	Seen int64 `json:"seen"`
 }
 
 // MailID is a message's id here.
@@ -295,6 +297,37 @@ func (s *Store) MailCounts(accountID string) (map[string]int64, error) {
 		out[r.Category] = r.N
 	}
 	return out, nil
+}
+
+// MailNew are the categories whose unseen messages the sidebar counts: what
+// a person wrote or a bill, not the receipts, newsletters and marketing.
+var MailNew = []string{MailImportant, MailBill}
+
+// UnseenMail counts the sorted messages in MailNew not yet on screen.
+func (s *Store) UnseenMail() (int64, error) {
+	row, err := queryOne[struct {
+		N int64 `json:"n"`
+	}](s, `SELECT COUNT(*) AS n FROM mail_messages WHERE seen = 0 AND category IN (`+marks(len(MailNew))+`)`, strArgs(MailNew)...)
+	if err != nil || row == nil {
+		return 0, err
+	}
+	return row.N, nil
+}
+
+// SeeMail records that messages were on screen.
+func (s *Store) SeeMail(ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return s.mailWrite("mail_messages", func() error {
+		var stmts []sqliteStatement
+		for len(ids) > 0 {
+			n := min(len(ids), 500)
+			stmts = append(stmts, stmt(`UPDATE mail_messages SET seen = 1 WHERE seen = 0 AND id IN (`+marks(n)+`)`, strArgs(ids[:n])...))
+			ids = ids[n:]
+		}
+		return s.tx(stmts)
+	})
 }
 
 // PruneMail forgets messages that arrived before the given time (ms) and

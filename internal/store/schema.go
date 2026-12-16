@@ -250,6 +250,12 @@ var migrations = [][]string{
 		`CREATE INDEX IF NOT EXISTS mail_by_time ON mail_messages(received_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS mail_by_account ON mail_messages(account_id, received_at DESC)`,
 	},
+	{
+		// Whether a sorted message was on screen in 邮件, for the sidebar's
+		// count of new mail. What was sorted before this counts as seen.
+		`ALTER TABLE mail_messages ADD COLUMN seen INTEGER NOT NULL DEFAULT 0`,
+		`UPDATE mail_messages SET seen = 1 WHERE category <> ''`,
+	},
 }
 
 // clockTables are the tables migration 11 gives an updated_at clock trigger.

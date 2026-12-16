@@ -186,6 +186,56 @@ func TestMailLists(t *testing.T) {
 	}
 }
 
+// TestMailNewBadge: the sidebar's 邮件 counts what was sorted into 值得看
+// and 账单 and not yet on screen; a list on screen in the focused window
+// counts as seen, its new rows keeping a dot until the list is left.
+func TestMailNewBadge(t *testing.T) {
+	a, _, _ := mailApp(t, "light", true)
+	a.Go(SecTodos)
+	tt := newTester(a)
+	settle(tt)
+	// Three in 值得看, three bills; the notice, news and promo are not counted.
+	if _, ok := tt.Find("6 封新邮件"); !ok {
+		t.Fatalf("no badge of 6; texts %q", tt.Texts())
+	}
+
+	// Looked at while another window has the focus, the mail stays new.
+	tt.SetWindowActive(false)
+	a.Go(SecMail)
+	settle(tt)
+	if _, ok := tt.Find("6 封新邮件"); !ok {
+		t.Errorf("an unfocused window saw the mail")
+	}
+	tt.SetWindowActive(true)
+	waitFor(t, tt, "值得看 to be seen", func() bool { _, ok := tt.Find("3 封新邮件"); return ok })
+	if _, ok := tt.Find("新邮件"); !ok {
+		t.Error("the new rows have no dot")
+	}
+	snapshot(t, tt, "mail-light-new")
+
+	// The bills too: the badge goes.
+	if err := tt.Click("账单"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "the badge to go", func() bool { return a.mailUnseen() == 0 })
+	settle(tt)
+	if _, ok := tt.Find("3 封新邮件"); ok {
+		t.Error("the badge stayed")
+	}
+	if _, ok := tt.Find("新邮件"); !ok {
+		t.Error("the bills just seen have no dot")
+	}
+
+	// Back later, nothing is new.
+	a.Go(SecTodos)
+	settle(tt)
+	a.Go(SecMail)
+	settle(tt)
+	if _, ok := tt.Find("新邮件"); ok {
+		t.Error("a dot outlived the visit")
+	}
+}
+
 // TestMailBillBecomesTodo: a bill's drawer makes a todo due on its day,
 // once.
 func TestMailBillBecomesTodo(t *testing.T) {

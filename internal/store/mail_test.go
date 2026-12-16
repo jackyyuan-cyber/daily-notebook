@@ -1,7 +1,12 @@
 package store
 
 import (
+	"context"
+	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/egoist/mygo/plugins/sqlite"
 )
 
 func TestMailAccountsAndMessages(t *testing.T) {
@@ -92,4 +97,57 @@ func TestMailAccountsAndMessages(t *testing.T) {
 			t.Fatalf("change %+v is not ChangeSystem", c)
 		}
 	}
+}
+
+// TestMailSeen: the sidebar counts what was sorted into 值得看 or 账单 and
+// not yet on screen; a message waiting for a sort, or of another category,
+// is not counted.
+func TestMailSeen(t *testing.T) {
+	s, _ := openTest(t)
+	a := must[MailAccount](t)(s.AddMailAccount("me@gmail.com"))
+	ok(t, s.AddMail([]MailMessage{
+		{AccountID: a.ID, GmailID: "p", Sender: "某人", ReceivedAt: 1},
+		{AccountID: a.ID, GmailID: "b", Sender: "银行", ReceivedAt: 2},
+		{AccountID: a.ID, GmailID: "ad", Sender: "商城", ReceivedAt: 3},
+		{AccountID: a.ID, GmailID: "wait", Sender: "还没整理", ReceivedAt: 4},
+	}))
+	eq(t, must[int64](t)(s.UnseenMail()), int64(0))
+	p, b, ad := MailID(a.ID, "p"), MailID(a.ID, "b"), MailID(a.ID, "ad")
+	ok(t, s.SortMail([]MailVerdict{{ID: p, Category: MailImportant}, {ID: b, Category: MailBill}, {ID: ad, Category: MailPromo}}))
+	eq(t, must[int64](t)(s.UnseenMail()), int64(2))
+
+	var changes []Change
+	s.OnChange(func(c Change) { changes = append(changes, c) })
+	ok(t, s.SeeMail([]string{p, ad}))
+	eq(t, must[int64](t)(s.UnseenMail()), int64(1))
+	eq(t, must[*MailMessage](t)(s.GetMail(p)).Seen, int64(1))
+	eq(t, must[*MailMessage](t)(s.GetMail(b)).Seen, int64(0))
+	ok(t, s.SeeMail(nil))
+	ok(t, s.SeeMail([]string{b}))
+	eq(t, must[int64](t)(s.UnseenMail()), int64(0))
+	if len(changes) != 2 || changes[0].Source != ChangeSystem {
+		t.Fatalf("changes %+v", changes)
+	}
+}
+
+// TestMailSeenUpgrade: mail sorted before the count existed is not new.
+func TestMailSeenUpgrade(t *testing.T) {
+	path := filepath.Join(t.TempDir(), DBFileName)
+	db, err := sqlite.Open(context.Background(), path, sqlite.OpenOptions{})
+	ok(t, err)
+	old := &Store{db: db, clock: time.Now, listeners: map[int]func(Change){}}
+	ok(t, migrateTo(old, 14))
+	_, err = old.exec(`INSERT INTO mail_messages(id, account_id, gmail_id, received_at, category, created_at) VALUES
+      ('a:1', 'a', '1', 1, 'important', 1), ('a:2', 'a', '2', 2, '', 1)`)
+	ok(t, err)
+	ok(t, db.Close())
+
+	s, err := Open(path)
+	ok(t, err)
+	defer s.Close()
+	eq(t, must[int64](t)(s.UnseenMail()), int64(0))
+	eq(t, must[*MailMessage](t)(s.GetMail("a:1")).Seen, int64(1))
+	// The one still waiting counts once it is sorted.
+	ok(t, s.SortMail([]MailVerdict{{ID: "a:2", Category: MailBill}}))
+	eq(t, must[int64](t)(s.UnseenMail()), int64(1))
 }

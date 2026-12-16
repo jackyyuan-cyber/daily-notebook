@@ -102,6 +102,14 @@ func (a *App) counts() store.Counts {
 	return Load(a, "counts", a.Store.Counts)
 }
 
+// mailUnseen counts the new mail the sidebar's 邮件 shows (store.MailNew).
+func (a *App) mailUnseen() int64 {
+	if a.Store == nil {
+		return 0
+	}
+	return Load(a, "mail-unseen", a.Store.UnseenMail)
+}
+
 func (a *App) tags() []store.TagCount {
 	if a.Store == nil {
 		return nil
@@ -425,6 +433,23 @@ func (a *App) navCount(c *ui.Context, n int64) {
 	}
 }
 
+// navBadge is a row's count of something new, in the accent, gone at zero;
+// unit says what is counted, for VoiceOver.
+func (a *App) navBadge(c *ui.Context, n int64, unit string) {
+	if n <= 0 {
+		return
+	}
+	p := a.P()
+	text := fmt.Sprint(n)
+	if n > 99 {
+		text = "99+"
+	}
+	ui.Row(c).Shrink(0).Height(18).MinWidth(18).Padding(0, 6).Radius(9).Background(p.AccentSoft).Center().
+		Role(ui.RoleImage).Label(fmt.Sprint(n) + " " + unit).Children(func() {
+		Txt(c, text, FsXs, p.Accent).FontWeight(600).FontFeatures("tnum").NoWrap()
+	})
+}
+
 // navGroupHeader is a section header of a source list (文件夹, 标签).
 func (a *App) navGroupHeader(c *ui.Context, label string, mt float32) ui.Element {
 	return ui.Row(c).Height(CtlSm).Shrink(0).Margin(mt, 0, 0, 0).Padding(0, 4, 0, 8).AlignItems(ui.Center).Radius(Radius).Children(func() {
@@ -488,8 +513,11 @@ func (a *App) sidebar(c *ui.Context) {
 			ui.Column(c).AlignItems(ui.Stretch).Children(func() {
 				for _, m := range macModules {
 					r := a.navRow(c.Key(m.Sec), look, m.Icon, m.Label, a.Section == m.Sec, false, 8, nil, func(bool) {
-						if m.Sec == SecTodos {
+						switch m.Sec {
+						case SecTodos:
 							a.navCount(c, n.Todos)
+						case SecMail:
+							a.navBadge(c, a.mailUnseen(), "封新邮件")
 						}
 					})
 					r.Tooltip(m.Label + "  " + m.Keys)
